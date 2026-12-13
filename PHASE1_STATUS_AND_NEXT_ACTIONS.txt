@@ -11,7 +11,7 @@ Gates: G1–G6 all remain OPEN. No gate moved.
 0. RUNTIME UPDATE — 2026-12-13
 ======================================================================
 
-The owner directed that the product run on this Alpine container, not a
+The owner directed that the product run on this Alpine VM, not a
 separate VM/VPS. The agent already had root; the password shared in chat
 is NOT stored and should be rotated.
 
@@ -25,7 +25,8 @@ What now runs here:
 What this does NOT prove:
 - MySQL 8.4 parity; MariaDB is a documented substitution (ADR-011)
 - PHP-FPM, TLS, durable storage, production readiness
-- The root is tmpfs; container recreation can lose data and config.
+- The VM boots the Alpine ISO; the root is tmpfs (RAM) and /dev/sda is
+  blank, so a VM reboot loses data and config.
 
 ======================================================================
 1. WHAT WAS DONE

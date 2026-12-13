@@ -6,7 +6,7 @@ A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initi
 
 > **Current status: Phase 0 local scaffold complete; target-host parity pending. No payroll feature, domain migration, or production data exists.**
 >
-> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. On 2026-12-13 the owner directed use of this Alpine container; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** now run locally. It is **not** a working payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) and ADR-011.
+> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** now run locally. It is **not** a working payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) and ADR-011.
 
 ---
 
@@ -115,7 +115,7 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 
 The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, Apache 2.4.72 + mod_php, **MariaDB 11.8.10**, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded; migrations and DB-backed sessions work.
 
-**Not installed here:** MySQL 8.4, PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Tests use in-memory SQLite. MariaDB is a **documented substitution**, not **MySQL 8.4** parity. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. The root is **tmpfs** and loses data on container recreation.
+**Not installed here:** MySQL 8.4, PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Tests use in-memory SQLite. MariaDB is a **documented substitution**, not **MySQL 8.4** parity. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. The VM boots from the Alpine ISO and its root is **tmpfs (RAM)**, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` (7 GiB) is blank.
 
 Start/stop the local services with:
 
@@ -145,7 +145,7 @@ Do not treat a passing local shell test as evidence of payroll correctness, MySQ
 
 **Decision requested:** provide a **MySQL 8.4** host or persistent VM when parity is required, and provide durable storage/backups for the current tmpfs host; confirm the application license.
 
-On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine container**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; framework migrations and DB-backed sessions are verified. The local scaffold is committed at `6e9980a`.
+On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine VM**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; framework migrations and DB-backed sessions are verified. The VM still boots from the Alpine live ISO, so see [`docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md) for the persistence plan. The local scaffold is committed at `6e9980a`.
 
 The next executable steps are:
 

@@ -4,7 +4,7 @@
 **Date:** 2026-12-13
 **Related:** `docs/plans/IMPLEMENTATION_PLAN.md` §2, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §6/§9, `docs/handoff/NEXT_STEPS.md` N2–N4a
 
-> This record replaces the template for the fields that are actually evidenced. **On 2026-12-13 the owner directed that the product be built and run on this Alpine container, not on a separate VM/VPS.** Apache and MariaDB now run here. MySQL 8.4 parity, PHP-FPM, TLS, and the fresh-machine rehearsal remain **NOT DONE**. Do not read this document as final Phase 0 acceptance.
+> This record replaces the template for the fields that are actually evidenced. **On 2026-12-13 the owner directed that the product be built and run on this Alpine VM, not on a separate VM/VPS.** Apache and MariaDB now run here, inside the VM's live-ISO/RAM session. MySQL 8.4 parity, PHP-FPM, TLS, persistent disk, and the fresh-machine rehearsal remain **NOT DONE**. Do not read this document as final Phase 0 acceptance.
 
 ---
 
@@ -13,7 +13,7 @@
 - Owner approval reference (dated): `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1 — Phase 0 start authorized 2026-12-13.
 - Approved scope: Git hygiene / local toolchain / Laravel 13 scaffold / Persian RTL shell / local assets / quality baseline / handoff.
 - Explicitly out of scope: payroll or insurance logic; 1405/1406 rule values; real employee or payroll data; authentication/RBAC implementation; database domain schema; statutory exports; production deployment; VPS provisioning in this container.
-- Overrides or exceptions: on 2026-12-13 the owner directed use of **this Alpine container** and supplied root credentials. Alpine provides **MariaDB 11.8.10**, not Oracle MySQL 8.4, so the local runtime uses MariaDB with a documented deviation (ADR-011). Tests still use in-memory SQLite. **This is not MySQL 8.4 parity** and must not be cited as MySQL evidence.
+- Overrides or exceptions: on 2026-12-13 the owner directed use of **this Alpine VM** and supplied root credentials. Alpine provides **MariaDB 11.8.10**, not Oracle MySQL 8.4, so the local runtime uses MariaDB with a documented deviation (ADR-011). Tests still use in-memory SQLite. **This is not MySQL 8.4 parity** and must not be cited as MySQL evidence.
 
 ## 2. Operator and repository
 
@@ -224,11 +224,11 @@ verified=30 mismatched=0 missing=0
 
 ## 10. Owner-directed local running environment (not MySQL 8.4 parity)
 
-On 2026-12-13 the owner directed that the product run **on this Alpine container**, not on another VM/VPS, and supplied root credentials. This section records what actually runs. The earlier temporary Apache/MariaDB smoke is retained as history; the current state is the running local environment, which is **tmpfs-backed and ephemeral**.
+On 2026-12-13 the owner directed that the product run **on this Alpine VM**, not on another VM/VPS, and supplied root credentials. This section records what actually runs. The earlier temporary Apache/MariaDB smoke is retained as history; the current state is the running local environment, which is **a live-ISO session with a tmpfs root backed by RAM**.
 
 ### Apache 2.4.72 + mod_php
 
-- Installed `apache2 2.4.72-r0` + `php84-apache2` (mod_php) in the Alpine container.
+- Installed `apache2 2.4.72-r0` + `php84-apache2` (mod_php) in the Alpine VM.
 - Vhost: `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, `DocumentRoot /home/project/public`, `FallbackResource /index.php`.
 - Current results: `/` 200, CSS 200, Bootstrap RTL CSS 200, Vazirmatn woff2 200, Alpine JS 200, unknown path 404 with the Persian shell, `Server: Apache/2.4.72 (Unix)`, no CDN URL.
 - The earlier temporary 500 was a SQLite session-write permission error (`attempt to write a readonly database`); the runtime now uses MariaDB, and the Laravel log is empty after the switch.
@@ -245,7 +245,7 @@ On 2026-12-13 the owner directed that the product run **on this Alpine container
 - HTTP request through Apache wrote a row to `sessions` via MariaDB; this proves the Apache → PHP → MariaDB path works locally.
 - Start/stop/status: `sh scripts/dev-services {start|stop|restart|status}`.
 - **This is MariaDB, not MySQL 8.4.** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, its own `sql_mode`), replication, and MySQL-specific behaviour remain unverified.
-- **Ephemeral storage:** `/` and `/home/project` are on a 1.2 GB **tmpfs**. Container recreation loses packages, database data, and `.env`. This cannot be the production host without persistent storage and backups.
+- **Ephemeral storage:** `/` and `/home/project` are on a 1.2 GB **tmpfs (RAM)**. The VM boots from the `alpine-virt 3.25.0` ISO; `/dev/sda` (7 GiB) is **blank**. A **VM reboot** loses packages, database data, and `.env`. This cannot be the production host without a disk installation and backups. Plan: [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md).
 - Disk after install: about **143 MB free**; avoid adding large packages.
 
 ## 11. Known gaps and next steps

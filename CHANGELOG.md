@@ -4,6 +4,13 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 
 ## [Unreleased]
 
+### Added — 2026-12-13 (infrastructure assessment and persistence plan)
+
+- Inspected the runtime read-only: it is a **VMware VM** (not Docker/LXC) booted from the **`alpine-virt 3.25.0` ISO**; `/` is tmpfs in RAM and `/dev/sda` (7 GiB) is **blank and unused**.
+- Added [`docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md): storage map, ephemerality, VMware persistence options, `setup-disk -m sys /dev/sda` plan, Windows/NAT access, and security notes. **Nothing was executed.**
+- Corrected environment wording from “container” to “VM/live ISO” in ADR-011, `CURRENT_STATE.md`, `KNOWN_ISSUES.md`, `PHASE0_COMPLETION.md`, `README.md`, `TECH_STACK.md`, `NEXT_STEPS.md`, and the plain-text Phase 1 status file.
+- No database, MariaDB, or Phase 1/2 changes.
+
 ### Added — 2026-12-13 (Phase 0 local scaffold)
 
 - Installed PHP 8.4.28 with required extensions, Composer 2.11.4 PHAR, Git 2.56.1, and Bash 5.3.9 in the Alpine agent; enabled Alpine `community`.

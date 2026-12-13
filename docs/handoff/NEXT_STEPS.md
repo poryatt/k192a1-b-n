@@ -1,6 +1,6 @@
 # Next Steps
 
-**Status:** The Alpine container is now the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10, with migrations and DB-backed sessions verified. **MySQL 8.4, PHP-FPM, TLS, persistent storage, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
+**Status:** The Alpine VM is now the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10, with migrations and DB-backed sessions verified. The VM boots the Alpine ISO with a tmpfs root and `/dev/sda` is blank; **persistent storage, MySQL 8.4, PHP-FPM, TLS, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
 **Rule:** Do not start production implementation before G1, G2 and G4, or a documented override.
 
 > **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1) and later directed that the product run **on this Alpine container**. The local scaffold is committed at `6e9980a`; Apache, PHP 8.4.28, Laravel 13.46.0, and MariaDB 11.8.10 now run locally. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md) and ADR-011. MySQL 8.4, PHP-FPM, TLS, browser checks, persistent storage, and N4a remain open.
@@ -10,7 +10,7 @@
 ## 0. Decisions / inputs requested
 
 1. **MySQL 8.4 parity:** provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB 11.8 with the deviation labelled (ADR-011).
-2. **Durability:** the current root is tmpfs; provide a persistent volume or approve off-host database exports/backups.
+2. **Durability:** the VM boots the Alpine ISO with a tmpfs root and `/dev/sda` (7 GiB) is blank. Approve [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md): snapshot + off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative), plus backups.
 3. Confirm the **license** for the application (currently unspecified; `composer.json` warns).
 4. After Phase 0 parity, explicitly confirm whether to start the **Phase 2** synthetic-data prototype.
 5. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).

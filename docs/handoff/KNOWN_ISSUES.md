@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-13  
 **Rule:** An issue is not closed because it is documented; it is closed with evidence.
 
-> **Current container note (2026-12-13):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, and **MariaDB 11.8.10** are present and running; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, TLS, Chromium, Playwright, Node, Python, and jq remain absent. The owner directed use of this container; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. `/` is tmpfs and loses data on container recreation. See `CURRENT_STATE.md` §8, `PHASE0_COMPLETION.md`, and ADR-011.
+> **Current VM note (2026-12-13):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, and **MariaDB 11.8.10** are present and running; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, TLS, Chromium, Playwright, Node, Python, and jq remain absent. The owner directed use of this VM; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. The VM boots from the **Alpine live ISO** and `/` is tmpfs, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), `CURRENT_STATE.md` §7, `PHASE0_COMPLETION.md`, and ADR-011.
 
 ---
 
@@ -53,7 +53,7 @@
 | E5 | Playwright is not installed in the current container; prior session had 1.57.0 | No browser automation/E2E is runnable here; bundled glibc browsers are not the Alpine runtime | Install per handoff §3.8; use `executablePath: '/usr/bin/chromium'`; write app E2E after scaffold |
 | E6 | PHP 8.4 active support ends 2026-12-31 | Security-only runtime soon | Review PHP 8.5/XAMPP before production |
 | E7 | No CI provider chosen | Verification inconsistent | Choose CI with MySQL 8.4 or local script |
-| E8 | 2.3 GB RAM / ~143 MB free on a 1.2 GB tmpfs after MariaDB | Limits heavy builds and further packages; Chromium adds ~1 GB | Use a durable external host for browser/production work; avoid large installs |
+| E8 | 2.3 GB RAM / ~129 MB free on a 1.2 GB tmpfs after MariaDB | Limits heavy builds and further packages; Chromium adds ~1 GB; tmpfs consumes ~1.1 GB of RAM | Move the root to disk (frees the tmpfs), avoid large installs, add swap |
 | E9 | Alpine `composer` package depends on PHP 8.5 | Wrong runtime for PHP 8.4 checks | Install Composer PHAR under PHP 8.4 |
 | E10 | No verified target-OS runbook | The Debian/Ubuntu and Fedora procedures are reference-only; a fresh model must choose and verify | Execute on a durable VPS; record exact distro/commands |
 | E11 | Phase 0 completion record incomplete | MySQL 8.4/PHP-FPM/TLS/browser/N4a fields are not done | Finish on a parity host; owner acceptance of gaps if deferred |
@@ -62,8 +62,12 @@
 | E14 | Application license unspecified | Composer warns; distribution terms unclear | Owner decides; add `license` to `composer.json` |
 | E15 | No browser/keyboard/contrast/zoom pass | RTL shell visually unverified beyond HTML/CSS and HTTP smoke | Run Playwright/manual pass when Chromium or a staging URL exists |
 | E16 | Apache uses mod_php, not PHP-FPM; no TLS | PHP-FPM/TLS behaviour is unverified | Add PHP-FPM + TLS and record it |
-| E17 | Root filesystem is tmpfs; no persistent volume | Container recreation loses packages, database data, and `.env` | Attach persistent storage; export/back up the database off-host |
-| E18 | Root password was shared in chat | Credential exposure | Rotate it; never store it in Git or docs |
+| E17 | Root filesystem is tmpfs; `/dev/sda` (7 GiB) is blank | A VM reboot returns to the live ISO and loses packages, database data, and `.env` | Install Alpine to `/dev/sda` (`setup-disk -m sys`) or attach a persistent disk; back up off-host |
+| E18 | OS root password was shared in chat; SSH allows root password login | Credential exposure; remote access risk | Rotate it; prefer key-based auth; keep the VM on NAT; never store it in Git or docs |
+| E19 | VM boots the `alpine-virt 3.25.0` ISO in live/RAM mode | Nothing is written to disk; the virtual disk is unused | Install to `/dev/sda` and disconnect the ISO; see the infrastructure assessment |
+| E20 | No swap; ~78 MB RAM available; tmpfs root uses ~1.1 GB | OOM risk under builds/browser work | Move root to disk, then add a 1 GB swap file if needed |
+| E21 | No VMware Tools / open-vm-tools in the guest | No graceful host shutdown, shared folders, or time sync integration | Install `open-vm-tools` after disk persistence if needed |
+| E22 | Windows access relies on the VMware NAT/bridged network | `192.168.184.131` may be unreachable without port-forwarding | Check the adapter mode; add a VMnet8 NAT port-forward if required |
 
 ## 4. Product and architecture risks
 

@@ -22,7 +22,7 @@ An Oracle MySQL 8.4 glibc tarball would require a compatibility layer and enough
 
 ## Decision
 
-1. Treat this Alpine container as the **current development/runtime host** for the project, per the owner's instruction.
+1. Treat this VMware VM (running Alpine from the live ISO in RAM) as the **current development/runtime host** for the project, per the owner's instruction.
 2. Use **MariaDB 11.8.10** as the runtime database:
    - bound to `127.0.0.1:3306` only;
    - `utf8mb4` / `utf8mb4_unicode_ci`;
@@ -34,7 +34,7 @@ An Oracle MySQL 8.4 glibc tarball would require a compatibility layer and enough
 5. Add `scripts/dev-services {start|stop|restart|status}` for the local services. Tests continue to use in-memory SQLite via `phpunit.xml`.
 6. Store the generated database password only in the git-ignored `.env` (`640 root:apache`); never in docs or Git.
 7. Do **not** store or reuse the root password supplied in chat. The agent already had root; the password should be rotated by the owner.
-8. Treat the current host as **ephemeral**: tmpfs loses packages, database data, and `.env` on container recreation. Production use requires persistent storage, backups, PHP-FPM, TLS, and MySQL 8.4 (or an approved equivalent).
+8. Treat the current host as **ephemeral**: it boots from the Alpine ISO with a tmpfs root, so a VM reboot loses packages, database data, and `.env`. Production use requires a disk installation, persistent storage, backups, PHP-FPM, TLS, and MySQL 8.4 (or an approved equivalent).
 
 ## Alternatives considered
 
@@ -58,7 +58,7 @@ An Oracle MySQL 8.4 glibc tarball would require a compatibility layer and enough
 
 - MySQL 8.4-specific behaviour, defaults, and `sql_mode` remain unverified.
 - No PHP-FPM or TLS; mod_php is not the target runtime.
-- tmpfs is not durable; a container restart/recreation can destroy the database and configuration.
+- The VM boots from the Alpine ISO into a tmpfs root; a VM reboot destroys the database, packages, and configuration.
 - Only ~143 MB free after the database install; further packages are risky.
 - Root password was shared in chat and must be rotated.
 
@@ -74,5 +74,18 @@ An Oracle MySQL 8.4 glibc tarball would require a compatibility layer and enough
 - The owner provides a persistent Linux VM/VPS or attaches a persistent volume.
 - MySQL 8.4 becomes available on Alpine or through an approved service.
 - TLS or external access is required.
-- The container is recreated and the environment must be rebuilt.
+- The VM is rebooted or recreated and the environment must be rebuilt.
 - Phase 2/3 work needs production-like durability or concurrency.
+
+## Addendum — 2026-12-13 infrastructure inspection
+
+A read-only inspection corrected the earlier assumption that this was a container:
+
+- The shell runs **directly on the VMware VM** (DMI: `VMware Virtual Platform`; PID 1 is OpenRC `/sbin/init`; initial namespaces; no Docker/LXC markers or sockets; full capabilities; seccomp off).
+- The VM **boots from the `alpine-virt 3.25.0` ISO** (`/dev/sr0`, 68 MB, mounted at `/media/cdrom`), not from its virtual hard disk.
+- `/dev/sda` is a **blank 7.0 GiB virtual disk** (first kilobyte all zeros, no partition table, not mounted).
+- The root filesystem is **tmpfs (RAM)**: 1.2 GB, ~1.0 GB used, ~129 MB free. RAM is 2.3 GB with no swap; ~1.1 GB is consumed by the tmpfs root.
+- `/home/project`, `/var/lib/mysql`, `.env`, Apache/MariaDB configs, and all packages are therefore in RAM and do not survive a reboot.
+- Network: `eth0 192.168.184.131/24`, gateway `192.168.184.2` (VMware NAT); Apache listens on ports 80 and 8080; MariaDB on loopback only; no guest firewall.
+
+The persistence plan (install Alpine to `/dev/sda`, optional second disk for backups, Windows access) is in [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md). **No disk change has been executed; it awaits owner approval.**

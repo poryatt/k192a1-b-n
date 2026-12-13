@@ -111,6 +111,9 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Item | State |
 |---|---|
 | Agent OS | Alpine Linux 3.25.0 (musl), kernel 7.3.7-1-virt, x86_64 |
+| Host type | **VMware VM** (DMI: `VMware Virtual Platform`), BIOS; not Docker/LXC |
+| Boot mode | **Alpine live ISO in RAM**: `/dev/sr0` = `alpine-virt 3.25.0`; `/` is tmpfs |
+| Boot disk | `/dev/sda` = 7.0 GiB virtual disk, **blank and unused** |
 | OpenCode | 2.5.1 |
 | PHP | **8.4.28** (CLI; required extensions present, Zend OPcache loaded) |
 | Composer | **2.11.4** (PHAR under PHP 8.4; not Alpine's php85 package) |
@@ -121,12 +124,12 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ❌ Not installed in this container (skill helpers requiring them are not run) |
 | Chromium / Playwright | ❌ Not installed; no browser/a11y pass performed |
-| Disk / RAM / CPU | ~1.2 GB tmpfs, ~143 MB free after MariaDB / 2.3 GB / 2 vCPU |
+| Disk / RAM / CPU | 1.2 GB tmpfs, ~129 MB free; 2.3 GB RAM (~1.1 GB shared by tmpfs), no swap / 2 vCPU |
 | Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, clean working tree |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
-The Alpine container is the **owner-directed local runtime**, not production parity. `/` is tmpfs, so packages, database data, and `.env` are lost if the container is recreated. See ADR-007, ADR-010, and ADR-011.
+The Alpine VM is the **owner-directed local runtime**, not production parity. The VM boots from the Alpine ISO and `/` is tmpfs (RAM), so packages, database data, and `.env` are lost on a VM reboot. The 7 GiB `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), ADR-007, ADR-010, and ADR-011.
 
 ## 8. Tests and verification executed
 
@@ -173,7 +176,7 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 ## 10. Known gaps and risks (summary)
 
 - **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity.
-- The host root is **tmpfs**; database data and configuration are lost on container recreation. No off-host backup exists.
+- The VM boots from the Alpine ISO with a **tmpfs root**; database data and configuration are lost on a VM reboot. `/dev/sda` (7 GiB) is blank, so no on-disk copy exists and no off-host backup exists yet.
 - Tests run on in-memory SQLite only; they are not MySQL 8.4 evidence.
 - No browser, keyboard, screen-reader, contrast, or 320px/200% zoom pass has been run.
 - Fresh-machine rehearsal (N4a) has not been performed.
@@ -203,7 +206,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 
 ## 12. Session handoff record (2026-12-13, owner-directed local runtime)
 
-- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed Apache 2.4.72 + mod_php; then, on the owner's instruction, installed **MariaDB 11.8.10** permanently on `127.0.0.1:3306`, created `kabin_payroll`, ran framework migrations (9 tables), switched `.env` to MariaDB, verified Apache → PHP → MariaDB session writes, and added `scripts/dev-services`. Phase 1 prep: execution checklist, G1 tracker/coding templates, synthetic dry run, and kit/consent/rubric v0.2.
+- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed Apache 2.4.72 + mod_php; then, on the owner's instruction, installed **MariaDB 11.8.10** on `127.0.0.1:3306` (for the running session only — the VM boots from ISO into RAM), created `kabin_payroll`, ran framework migrations (9 tables), switched `.env` to MariaDB, verified Apache → PHP → MariaDB session writes, and added `scripts/dev-services`. Phase 1 prep: execution checklist, G1 tracker/coding templates, synthetic dry run, and kit/consent/rubric v0.2.
 - **Unfinished:** MySQL 8.4, PHP-FPM, TLS, persistent storage/backup; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all real validation interviews and product work.
 - **Status:** local runtime verified; **MySQL 8.4 parity not complete**; all gates open.
 - **Skills:** 30 restored under `/root/.agents/skills`; 26 AAS@`a947cc0` plus EMIL `animate`, TASTE `design-taste-frontend`, FIND `find-skills`, IMP `impeccable`; manifest verification recorded in `PHASE0_COMPLETION.md`.
@@ -211,18 +214,19 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Dependency/config changes:** PHP 8.4.28 + extensions, Composer 2.11.4, bash 5.3.9, Apache 2.4.72 + mod_php, MariaDB 11.8.10; Node absent; MySQL 8.4/Chromium absent; Laravel 13.46.0 with PHPUnit 12.5.48 and Pint 1.32.3; no Vite/npm.
 - **Decisions:** stack target retained; **MariaDB substitution recorded in ADR-011**; MySQL 8.4 parity remains open; no payroll logic or real data.
 - **Known issues:** see §10 and [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
-- **Exact next steps:** run `sh scripts/dev-services start`; verify `sh scripts/verify` + HTTP; continue Phase 1. For MySQL 8.4 parity, provide a MySQL 8.4 host or approve a persistent VM. See [`NEXT_STEPS.md`](NEXT_STEPS.md).
+- **Exact next steps:** review [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md); approve or reject installing Alpine to the blank `/dev/sda` (with snapshot + off-VM copies first). Until then, run `sh scripts/dev-services start`; verify `sh scripts/verify` + HTTP. For MySQL 8.4 parity, provide a MySQL 8.4 host or approve a persistent VM. See [`NEXT_STEPS.md`](NEXT_STEPS.md).
 - **Resources still needed:** original `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md`; MySQL 8.4 parity host; persistent storage/backup; official rule sources and accountant review. No secrets are stored here.
 - **Security:** the root password shared in chat is **not** stored; rotate it. `.env` is `640 root:apache`; MariaDB listens on loopback only.
 
 ## 13. Next action
 
-1. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
-2. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
-3. Run the browser/a11y/print pass once Chromium or a staging URL is available.
-4. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
-5. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
-6. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
+1. Decide on the persistence plan in [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md): snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative).
+2. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
+3. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
+4. Run the browser/a11y/print pass once Chromium or a staging URL is available.
+5. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
+6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
+7. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 
