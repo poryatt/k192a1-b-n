@@ -1,9 +1,31 @@
 PHASE 1 PREPARATION — STATUS AND NEXT ACTIONS
 Project: کابین حقوق و بیمه ۱۴۰۵
 Date: 2026-12-13
-Commit: 36f1092
+Commit: 36f1092 + e0a8f9d
 Status: Phase 1 execution pack ready; 0 of 15 real interviews completed.
+Runtime: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 run on this Alpine
+container by owner direction. MySQL 8.4 parity is NOT complete.
 Gates: G1–G6 all remain OPEN. No gate moved.
+
+======================================================================
+0. RUNTIME UPDATE — 2026-12-13
+======================================================================
+
+The owner directed that the product run on this Alpine container, not a
+separate VM/VPS. The agent already had root; the password shared in chat
+is NOT stored and should be rotated.
+
+What now runs here:
+- Apache 2.4.72 + mod_php 8.4.28 on 127.0.0.1:8080
+- MariaDB 11.8.10 on 127.0.0.1:3306 (loopback only)
+- database kabin_payroll, user kabin; password only in git-ignored .env
+- 9 framework tables; migrations and DB-backed sessions verified
+- start/stop/status: sh scripts/dev-services {start|stop|restart|status}
+
+What this does NOT prove:
+- MySQL 8.4 parity; MariaDB is a documented substitution (ADR-011)
+- PHP-FPM, TLS, durable storage, production readiness
+- The root is tmpfs; container recreation can lose data and config.
 
 ======================================================================
 1. WHAT WAS DONE
@@ -145,7 +167,8 @@ Commit:
 
 Phase 0
     Environment and scaffold.
-    Remaining: Linux VM/VPS with MySQL 8.4, Apache/PHP-FPM, TLS,
+    Done locally: Apache + PHP 8.4 + MariaDB 11.8, migrations, sessions.
+    Remaining for parity: MySQL 8.4, PHP-FPM, TLS, durable storage,
     browser/accessibility pass, and the N4a fresh-machine rehearsal.
 
 Phase 1  <-- ACTIVE
@@ -161,37 +184,31 @@ Phase 3
     Production MVP. Blocked by G1, G2, and G4.
 
 ======================================================================
-5. WHAT IS NEEDED TO FINISH N3
+5. WHAT IS NEEDED TO FINISH N3 / REACH MYSQL 8.4 PARITY
 ======================================================================
 
-N3 cannot be completed from the current Alpine container: there is no
-VPS/SSH access, and Alpine does not ship MySQL 8.4 (its mysql package
-is MariaDB 11.8).
+The current Alpine host runs the app on MariaDB 11.8.10. It cannot claim
+MySQL 8.4 parity, and its root is tmpfs. To close N3:
 
-Please provide:
+- Provide a MySQL 8.4 host (or approve a persistent VM), OR explicitly
+  accept the MariaDB deviation for the current phase.
+- If a host is provided: host/IP, SSH user and key/password, distro,
+  domain, TLS preference, MySQL database/user names. Do NOT send the
+  database password in chat; put it in .env on the host.
+- Provide persistent storage and an off-host backup target if this
+  container is to hold real data.
 
-- host / IP address
-- SSH user and key or password
-- distro and version
-- domain name
-- TLS preference: Let's Encrypt or an existing certificate
-- MySQL 8.4 database name and user name
-  (do NOT send the password in chat; put it in .env on the host)
-
-With that, the remaining work is:
-
-1. Install/verify PHP 8.4 with required extensions and Composer.
-2. Install MySQL 8.4 and create the database/user.
+On that host:
+1. Install/verify PHP 8.4 + extensions and Composer.
+2. Install MySQL 8.4; create the database/user.
 3. Install Apache with PHP-FPM and the project vhost.
 4. Configure TLS and verify HTTPS.
 5. Run migrations on MySQL 8.4.
 6. Record charset, collation, timezone, SQL mode, and service status.
-7. Run the HTTP, asset, 404, and TLS checks on the real host.
-8. Update PHASE0_COMPLETION.md, CURRENT_STATE.md, and NEXT_STEPS.md
-   with the real evidence.
+7. Run the HTTP, asset, 404, and TLS checks.
+8. Update PHASE0_COMPLETION.md, CURRENT_STATE.md, and NEXT_STEPS.md.
 
-Local Apache 2.4.72 and the temporary MariaDB 11.8 smoke are NOT
-MySQL 8.4/Apache parity evidence.
+MariaDB 11.8.10 is the current local runtime, not MySQL 8.4 evidence.
 
 ======================================================================
 6. IMPORTANT LIMITS
@@ -203,6 +220,8 @@ MySQL 8.4/Apache parity evidence.
 - No real employee, payroll, national-ID, bank, or insurance data is in
   the repository.
 - No production payroll or insurance logic has been implemented.
-- SQLite/MariaDB runs are smoke checks only.
+- SQLite/MariaDB runs are not MySQL 8.4 evidence.
+- The current host is tmpfs and is not production-ready.
+- The root password shared in chat must be rotated.
 - Do not start production implementation before G1, G2, and G4, or a
   documented owner override.
