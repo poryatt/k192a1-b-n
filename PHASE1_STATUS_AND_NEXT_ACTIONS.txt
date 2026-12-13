@@ -1,0 +1,208 @@
+PHASE 1 PREPARATION — STATUS AND NEXT ACTIONS
+Project: کابین حقوق و بیمه ۱۴۰۵
+Date: 2026-12-13
+Commit: 36f1092
+Status: Phase 1 execution pack ready; 0 of 15 real interviews completed.
+Gates: G1–G6 all remain OPEN. No gate moved.
+
+======================================================================
+1. WHAT WAS DONE
+======================================================================
+
+Phase 1 preparation is complete and committed. No real interview, no
+payroll logic, and no gate evidence was produced.
+
+Added files
+-----------
+
+docs/validation/PHASE1_EXECUTION_CHECKLIST.md
+    Protocol lock, roles, 10+5 interview quota, 5-week schedule,
+    per-interview workflow, coding QA, G1 formula, exit criteria.
+
+docs/validation/G1_TRACKER.tsv
+    15 empty slots with company_key, consent, top-three codes,
+    evidence, coding, and second-review columns.
+
+docs/validation/G1_CODING_SHEET.csv
+    15 empty coding rows with sensitivity/companion codes and
+    disagreement tracking.
+
+docs/validation/MOCK_INTERVIEW_DRY_RUN_FA.md
+    Two FABRICATED interviews used only to test the tools.
+    Findings D1–D7. This is NOT G1 evidence and is not counted.
+
+scripts/g1-count
+    Reproducible G1 count: dedupes by company, requires valid status +
+    consent + three top pains, recomputes P01/P03/P04, and flags
+    g1_hit column mismatches.
+
+Revised to v0.2
+---------------
+
+docs/validation/INTERVIEW_KIT_FA.md
+    - companion-code field in the notes template
+    - reminder not to compute G1 during the interview
+    - has_evidence field
+
+docs/validation/CONSENT_FORM_FA.md
+    - data controller and contact fields
+    - retention periods for notes, consent forms, and audio
+    - right of access and correction
+    - authority confirmation
+    - oral-consent script
+    - section numbering updated
+
+docs/validation/PAIN_CODING_RUBRIC_FA.md
+    - explicit companion-code rule
+    - protocol-lock section (commit + date + owner)
+    - companion-code reporting
+    - amendment log section
+
+Also updated
+------------
+
+docs/validation/VALIDATION_PLAN.md
+docs/handoff/CURRENT_STATE.md
+docs/handoff/NEXT_STEPS.md
+docs/handoff/COMPLETED_TASKS.md
+CHANGELOG.md
+scripts/verify  (adds G1 template field-count check)
+
+======================================================================
+2. VERIFICATION EVIDENCE
+======================================================================
+
+Command:
+    sh scripts/verify
+
+Result:
+    exit 0
+    4 tests / 16 assertions passed
+    Pint passed
+    Composer audit: no security vulnerability advisories
+    G1 templates: 17 fields per row
+
+Empty tracker check:
+    sh scripts/g1-count
+
+Result:
+    rows: 15
+    valid_interviews: 0
+    g1_hits: 0
+    duplicate_company_excluded: 0
+    invalid_or_incomplete: 15
+    g1_hit_column_mismatch: 0
+    G1_status: INCOMPLETE (need 15 valid, have 0)
+
+g1-count test:
+    Run on synthetic TSV fixtures only (not real data).
+    9 of 15 -> PASS.
+    Duplicate-company and invalid-consent exclusion worked.
+    g1_hit mismatch produced a warning.
+
+Documentation checks:
+    No broken relative links.
+    Balanced code fences.
+    G1_TRACKER.tsv: 17 columns per row.
+    G1_CODING_SHEET.csv: 17 fields per row.
+
+Commit:
+    36f1092  docs: add Phase 1 execution pack and G1 counting tool
+    Working tree clean.
+
+======================================================================
+3. WHAT PHASE 1 STILL NEEDS FROM THE OWNER
+======================================================================
+
+1. Fill the [...] fields in docs/validation/CONSENT_FORM_FA.md:
+   - data controller name/organization
+   - data controller contact
+   - storage location outside Git
+   - retention period for raw notes
+   - retention period for signed consent forms
+   - retention period for audio files
+
+2. Lock the protocol:
+   - run: git rev-parse HEAD
+   - record the commit hash and date in
+     docs/validation/PAIN_CODING_RUBRIC_FA.md section 1.1
+   - after the first real interview, change definitions or the 8/15
+     threshold only with a written, dated amendment.
+
+3. Schedule the first 3 interviews:
+   - 2 HR/finance/accountant professionals
+   - 1 owner/manager
+
+4. Run at least one real pilot interview with a colleague before the
+   15 formal interviews, and record what needs fixing.
+
+5. Update G1_TRACKER.tsv after every interview and report the count
+   weekly.
+
+======================================================================
+4. PHASE ORDER
+======================================================================
+
+Phase 0
+    Environment and scaffold.
+    Remaining: Linux VM/VPS with MySQL 8.4, Apache/PHP-FPM, TLS,
+    browser/accessibility pass, and the N4a fresh-machine rehearsal.
+
+Phase 1  <-- ACTIVE
+    Validation evidence: 15 interviews, pain coding (G1), rule-source
+    verification, accountant engagement (G4 prep), pilot recruitment
+    (G2). Can proceed now without the VPS.
+
+Phase 2
+    Synthetic-data prototype. Starts only after Phase 0 parity is
+    recorded AND the owner explicitly confirms it.
+
+Phase 3
+    Production MVP. Blocked by G1, G2, and G4.
+
+======================================================================
+5. WHAT IS NEEDED TO FINISH N3
+======================================================================
+
+N3 cannot be completed from the current Alpine container: there is no
+VPS/SSH access, and Alpine does not ship MySQL 8.4 (its mysql package
+is MariaDB 11.8).
+
+Please provide:
+
+- host / IP address
+- SSH user and key or password
+- distro and version
+- domain name
+- TLS preference: Let's Encrypt or an existing certificate
+- MySQL 8.4 database name and user name
+  (do NOT send the password in chat; put it in .env on the host)
+
+With that, the remaining work is:
+
+1. Install/verify PHP 8.4 with required extensions and Composer.
+2. Install MySQL 8.4 and create the database/user.
+3. Install Apache with PHP-FPM and the project vhost.
+4. Configure TLS and verify HTTPS.
+5. Run migrations on MySQL 8.4.
+6. Record charset, collation, timezone, SQL mode, and service status.
+7. Run the HTTP, asset, 404, and TLS checks on the real host.
+8. Update PHASE0_COMPLETION.md, CURRENT_STATE.md, and NEXT_STEPS.md
+   with the real evidence.
+
+Local Apache 2.4.72 and the temporary MariaDB 11.8 smoke are NOT
+MySQL 8.4/Apache parity evidence.
+
+======================================================================
+6. IMPORTANT LIMITS
+======================================================================
+
+- G1 is still open. No interview has been conducted.
+- The dry-run cases are synthetic and must never be reported as market
+  evidence.
+- No real employee, payroll, national-ID, bank, or insurance data is in
+  the repository.
+- No production payroll or insurance logic has been implemented.
+- SQLite/MariaDB runs are smoke checks only.
+- Do not start production implementation before G1, G2, and G4, or a
+  documented owner override.
