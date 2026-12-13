@@ -1,0 +1,67 @@
+# Environment and secrets
+.env
+.env.backup
+.env.production
+.env.*.local
+auth.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# PHP / Composer
+/vendor
+/composer.phar
+.phpunit.result.cache
+.phpunit.cache/
+.phpactor.json
+/build
+/coverage
+
+# Node
+/node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Laravel runtime
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/storage/logs/*.log
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/framework/testing/*
+!/storage/framework/cache/.gitignore
+!/storage/framework/sessions/.gitignore
+!/storage/framework/views/.gitignore
+!/storage/framework/testing/.gitignore
+!/storage/logs/.gitignore
+
+# Local databases and exports
+*.sqlite
+*.sqlite3
+/database/*.sqlite
+/database/*.sqlite3
+/database/dumps/
+/storage/app/private/exports/
+/storage/app/private/backups/
+/storage/app/backups/
+
+# Local tooling and editor state
+/.idea
+/.vscode
+/.fleet
+/.nova
+/.zed
+/.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Keep the repository free of real payroll data
+# (documented policy, not enforceable by .gitignore alone)

@@ -1,0 +1,308 @@
+# Requirements and Traceability
+
+**Status:** Proposed baseline, derived from `FINAL_REPORT_FA.md`  
+**Rule:** No feature is “done” because a screen exists. Acceptance must be evidenced by tests and, where relevant, accountant review.
+
+---
+
+## 1. Traceability chain
+
+Every requirement must keep this chain intact:
+
+```
+Report pain ID → Feature ID → Workflow → Screen → Application service
+→ Database entity → Permission/policy → Acceptance test → Evidence
+```
+
+Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a report identifier is ambiguous, record the ambiguity rather than renaming it.
+
+## 2. Functional requirements — MVP (F01–F18)
+
+### F01 — Organization setup
+
+- **Module:** Organization.
+- **Requirement:** Create one company, at least two branches/organizational units, departments, and positions. Every record carries `company_id`.
+- **Acceptance:**
+  - a company can be created with a unique national/registration identifier;
+  - branches/departments/positions are tenant-scoped;
+  - cross-tenant access returns 404/403 without data leakage;
+  - deleting an organization entity with financial history is restricted.
+- **Primary tables:** `companies`, `branches`, `departments`, `positions`.
+
+### F02 — Employee file
+
+- **Module:** People.
+- **Requirement:** Create and maintain an employee file with encrypted national ID and bank details, insurance number, job/position, dependents, and documents.
+- **Acceptance:**
+  - duplicate national ID inside a company is blocked using a blind-index hash;
+  - invalid format is rejected with a Persian message;
+  - raw national ID/bank values never appear in logs, list pages, or audit payloads;
+  - employee status transitions are audited.
+- **Primary tables:** `employees`, `documents`, `dependents`.
+
+### F03 — Contracts, allowances, salary changes
+
+- **Module:** People.
+- **Requirement:** Effective-dated contracts and allowances; approved salary changes; overlapping active contracts blocked.
+- **Acceptance:**
+  - contract start/end dates are validated; overlap in the same company is blocked;
+  - allowance amount/percentage has an effective date and source;
+  - a salary change requires an approver and reason;
+  - historical payslips do not change when the employee profile changes later.
+- **Primary tables:** `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`.
+
+### F04 — Attendance import
+
+- **Module:** Integrations / Time.
+- **Requirement:** Import Excel/CSV attendance with column mapping, preview, row-level errors, duplicate-file detection, and idempotent commit.
+- **Acceptance:**
+  - a 250-row file produces per-row errors without silently saving bad rows;
+  - duplicate file hash is warned before commit;
+  - unmatched employee identifiers are listed, not dropped;
+  - formula/CSV-injection payloads are neutralized in previews and exports.
+- **Primary tables:** `attendance_import_batches`, `attendance_punches`.
+
+### F05 — Attendance records and exceptions
+
+- **Module:** Time.
+- **Requirement:** Consolidate punches into attendance days; record basic leave entries; show missing punches, orphans, and pending corrections. Full leave workflow/balances are V2 (F22).
+- **Acceptance:**
+  - `employee_id + work_date` is unique;
+  - a day with incomplete punches is flagged, not guessed;
+  - imported vs manual records are distinguishable;
+  - basic leave entry records type/date/approval and flows into payroll;
+  - totals used by payroll are visible before calculation.
+- **Primary tables:** `attendance_days`, `attendance_punches`, `leave_types`, `leave_entries`.
+
+### F06 — Attendance correction
+
+- **Module:** Time.
+- **Requirement:** Correct attendance with a mandatory reason and an immutable audit entry.
+- **Acceptance:**
+  - reason is required;
+  - before/after values are recorded;
+  - correction is blocked after the payroll run is locked;
+  - corrected values flow into a new calculation version, not a locked run.
+- **Primary tables:** `attendance_days`, `audit_logs`.
+
+### F07 — Jalali pay period
+
+- **Module:** Payroll.
+- **Requirement:** Create a Jalali year/month pay period with correct month length, holidays, and working days; duplicate periods blocked.
+- **Acceptance:**
+  - 29/30/31-day months handled, including leap years;
+  - official holidays configurable per company/year;
+  - `UNIQUE(company_id, year_jalali, month_jalali)`;
+  - period stores both Jalali labels and Gregorian boundaries.
+- **Primary tables:** `pay_periods`, `holidays` (proposed addition).
+
+### F08 — Versioned rule pack
+
+- **Module:** Rules.
+- **Requirement:** Store rates, thresholds, ceilings, exemptions, brackets, and insurance components in effective-dated packs with source references and checksums.
+- **Acceptance:**
+  - no legal rate/ceiling/formula hard-coded in PHP, Blade, or config;
+  - resolver selects by payroll period, not “latest row”;
+  - overlapping active packs or missing packs fail closed;
+  - pack activation is permission-controlled and audited;
+  - checksum detects unauthorized changes.
+- **Primary tables:** `rule_packs`, `rule_values`, `tax_brackets`, `insurance_rates`.
+
+### F09 — Basis confirmation
+
+- **Module:** Rules.
+- **Requirement:** On first use and on ambiguity, show every legal basis with source and rial impact; require an explicit, audited choice.
+- **Acceptance:**
+  - housing 30,000,000 vs 9,000,000 is shown side by side when unresolved;
+  - insurance total 30% vs 33% is an explicit `list_total_basis`;
+  - pending-notification bonus is not applied silently;
+  - no hidden default exists in code or database seed.
+- **Primary tables:** `rule_packs`, `audit_logs`, company settings.
+
+### F10 — Preflight
+
+- **Module:** Payroll.
+- **Requirement:** Blocking errors prevent calculation/export; warnings are visible with reasons and entity links.
+- **Acceptance:**
+  - active contract missing, duplicate national ID, invalid insurance number, missing attendance, duplicate period, and no active rule pack are blocking;
+  - each issue has a stable code, Persian message, and entity reference;
+  - export cannot proceed while a blocking issue exists;
+  - warnings require acknowledgment, not silent dismissal.
+- **Primary tables:** `payroll_runs` (preflight result), `statutory_filings`.
+
+### F11 — Payroll calculation
+
+- **Module:** Payroll.
+- **Requirement:** Calculate payroll from a resolved input and an immutable rule-pack snapshot; persist itemized lines with rule references and a reproducible hash.
+- **Acceptance:**
+  - 20 golden cases match accountant-approved expected values with zero unexplained difference;
+  - money is integer rials; rounding policy is explicit;
+  - same input + same pack yields the same calculation hash;
+  - employer/employee insurance components and tax brackets are itemized;
+  - calculation never reads “latest” mutable values.
+- **Primary tables:** `payroll_items`, `payroll_item_lines`, `payroll_runs`.
+
+### F12 — Review, approval, lock
+
+- **Module:** Payroll.
+- **Requirement:** Review variances, joiners/leavers, negative net, insurance ceiling, and payslip/list differences; approve with authorization; lock immutably.
+- **Acceptance:**
+  - approval re-checks run status/version and writes an audit record;
+  - approved/locked runs reject edits;
+  - correction creates a new run (`run_no + 1`, `supersedes_run_id`) or an adjustment;
+  - no delete path exists for approved runs.
+- **Primary tables:** `payroll_runs`, `payroll_adjustments`, `audit_logs`.
+
+### F13 — Payslip
+
+- **Module:** Payroll / Reporting.
+- **Requirement:** Produce a Persian A4 payslip per employee and a batch print for up to 250 employees; totals reconcile with payroll items.
+- **Acceptance:**
+  - earnings − deductions − statutory = net, with no unexplained rounding gap;
+  - employee/company snapshot data is used, not live profile data;
+  - A4 print does not split an employee's totals;
+  - 250 payslips print without broken layout;
+  - only authorized users can view/print others' payslips.
+- **Primary tables:** `payroll_items`, `payroll_item_lines` (with snapshot columns).
+
+### F14 — Insurance list
+
+- **Module:** Statutory.
+- **Requirement:** Build the monthly insurance list with expected columns, preflight known error codes, and a versioned export.
+- **Acceptance:**
+  - required identity/contract/insurance fields are validated before export;
+  - known error codes are reported with row references;
+  - no claim of portal acceptance until a real accepted file is tested;
+  - export is authorized, audited, and checksummed.
+- **Primary tables:** `statutory_filings`, `filing_errors`.
+
+### F15 — Payroll tax
+
+- **Module:** Statutory / Reporting.
+- **Requirement:** Calculate monthly tax with effective-dated exemption and brackets; produce monthly/annual reports.
+- **Acceptance:**
+  - tax total matches accountant-approved golden cases;
+  - bracket boundaries are tested (below/at/above);
+  - exemption is applied by rule pack, not a constant;
+  - annual report reconciles with monthly filings.
+- **Primary tables:** `rule_values`, `tax_brackets`, `statutory_filings`.
+
+### F16 — Roles, permissions, audit
+
+- **Module:** Identity / Shared.
+- **Requirement:** Server-side RBAC with record-level policies and an append-only audit log for sensitive changes and approvals.
+- **Acceptance:**
+  - every route/action is authorized server-side;
+  - cross-tenant and IDOR attempts are denied;
+  - audit entries include actor, action, entity, before/after (redacted), reason, request ID, timestamp;
+  - application code has no update/delete path for audit rows.
+- **Primary tables:** `users`, `roles`, `permissions`, `model_has_roles`, `role_has_permissions`, `audit_logs`.
+
+### F17 — Backup and restore
+
+- **Module:** Operations.
+- **Requirement:** Encrypted backup of database and private files; tested restore; export of employee/contract/run data.
+- **Acceptance:**
+  - restore is exercised before pilot and at least quarterly;
+  - backup is outside the web root and access-controlled;
+  - failure raises an operator notification;
+  - restore does not silently drop audit history.
+- **Primary tables:** storage + `audit_logs` (no domain table required).
+
+### F18 — Deadlines and penalty visibility
+
+- **Module:** Statutory / Notifications.
+- **Requirement:** Show statutory due dates, warnings, and a penalty scenario on the dashboard; notify responsible roles.
+- **Acceptance:**
+  - due dates come from effective-dated rules/calendar, not hard-coded UI;
+  - warnings distinguish “due soon” from “overdue” with text + icon;
+  - notification recipients are permission-scoped;
+  - a missed deadline shows an estimated penalty scenario clearly labelled as an estimate.
+- **Primary tables:** `notifications`, `rule_values`.
+
+## 3. V2 requirements (F19–F24)
+
+| ID | Feature | Why deferred |
+|---|---|---|
+| F19 | Employee self-service PWA | Not the primary buyer; wait for calculation stability and security review |
+| F20 | Attendance-device adapter | Requires real device/file samples and field testing |
+| F21 | Accounting journal export | Requires customer chart-of-accounts mapping |
+| F22 | Leave workflow and balances | Full workflow/balances; basic `leave_entries` are already MVP (F05) |
+| F23 | Lightweight performance review | Weak SME purchase priority; scope creep risk |
+| F24 | Management dashboard | After data cleanliness and statutory reports stabilize |
+
+## 4. Non-functional requirements
+
+| ID | Area | Requirement |
+|---|---|---|
+| NFR-01 | Money | Integer rials (`BIGINT UNSIGNED`); no float/double; percentages `DECIMAL(7,4)` |
+| NFR-02 | Dates | Gregorian storage; Jalali presentation; period stores both; UTC timestamps |
+| NFR-03 | Rules | Effective-dated; resolved by payroll period; immutable after activation |
+| NFR-04 | Immutability | Approved runs/statutory records immutable; corrections versioned |
+| NFR-05 | Audit | Append-only sensitive-change log; no update/delete path |
+| NFR-06 | Tenancy | `company_id` on every operational row; enforced in queries/jobs/exports/policies |
+| NFR-07 | Privacy | Encrypt national ID/bank; blind index for exact search; no PII in logs |
+| NFR-08 | Performance | 250 employees × 12 months × ~100 lines ≈ 300k lines/year with indexed queries |
+| NFR-09 | Concurrency | Per-employee transaction; optimistic run version; approval re-check |
+| NFR-10 | Availability | Single-server MVP with tested backup/restore; no false HA claim |
+| NFR-11 | Accessibility | WCAG 2.2 AA target; keyboard, focus, labels, errors, contrast, 320px reflow, 200% zoom |
+| NFR-12 | RTL | `dir="rtl"`; logical CSS properties; mixed-direction text handled |
+| NFR-13 | Localization | Persian UI, Jalali dates, explicit rial/toman labels; Latin digits in machine exports |
+| NFR-14 | Offline/on-prem | Local assets; no runtime CDN |
+| NFR-15 | Browsers | Current Chrome/Edge/Firefox/Safari; no IE11 |
+| NFR-16 | Security | See `SECURITY.md`; server-side authz, CSRF, validation, encryption, audit |
+| NFR-17 | Maintainability | Modular monolith; small services; no hard-coded legal values |
+| NFR-18 | Testability | Domain logic pure; golden cases; reproducible calculation hash |
+| NFR-19 | Observability | Correlation IDs; health checks; no sensitive values in logs |
+| NFR-20 | Deployability | Apache + PHP-FPM + MySQL on VPS/on-prem; no Docker requirement |
+
+## 5. Roles and permissions (baseline)
+
+| Capability | Owner | Accountant | HR/admin | Employee | Support |
+|---|---:|---:|---:|---:|---:|
+| Company settings | write | read | read | — | consented, audited |
+| Employee file | read | write | write | own only (V2) | consented, audited |
+| Contracts/salary | approve | write draft | limited | own (V2) | no |
+| Attendance import/correct | read | write | write | — | no |
+| Rule pack activation | approve | propose | — | — | no |
+| Calculate payroll | — | run | — | — | no |
+| Approve/lock payroll | approve | configurable | — | — | no |
+| Payslips (all) | read | read | limited | own (V2) | consented |
+| Insurance/tax export | read | write | — | — | no |
+| Audit log | read | read | — | — | read (own actions) |
+| Backup/restore | approve | — | — | — | operations only |
+
+Hiding a menu is not authorization. Every capability is enforced by policy/ability on the server.
+
+## 6. Open requirement questions
+
+These must not be guessed; they require owner/accountant decisions:
+
+1. Exact payroll formula specification and interpretation of each 1405 rule.
+2. Housing allowance basis and insurance total basis defaults.
+3. Mehr 1405 bonus application date after official notification.
+4. National ID / insurance number validation rules and vectors.
+5. Workweek, holidays, and Friday/overtime treatment per company.
+6. Bank payment file format.
+7. Reconciliation export vs formal accounting journal (F21 is V2).
+8. Negative net pay: warning vs blocking.
+9. Segregation of duties for approval.
+10. Data retention and deletion policy.
+11. Support access and consent mechanism.
+12. PHP 8.4 vs 8.5 before production.
+13. Dev environment choice.
+14. CI provider and MySQL 8.4 service availability.
+15. Pricing/pilot terms (G6).
+
+## 7. Acceptance evidence rule
+
+A requirement is complete only when:
+
+- the acceptance criteria are demonstrated;
+- automated tests exist and were run (or the absence is explicitly reported);
+- authorization and tenant isolation were checked;
+- accessibility was checked for user-facing flows;
+- documentation and handoff were updated;
+- no gate or legal rule is claimed passed without evidence.
+
+See [`testing/TEST_STRATEGY.md`](testing/TEST_STRATEGY.md).

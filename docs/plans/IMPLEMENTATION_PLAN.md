@@ -1,0 +1,195 @@
+# Implementation Plan
+
+**Status:** Proposed  
+**Scope:** Phase 0, Phase 1, and the Phase 2 prototype outline. Phase 3 is summarized and remains blocked by G1/G2/G4.
+
+---
+
+## 1. Working agreement
+
+- One coherent vertical slice at a time.
+- Code, migrations, tests, and docs change together.
+- No legal/rate value without an approved, sourced rule pack.
+- No real PII in development or tests.
+- Every task ends with exact commands and results, not claims.
+- Update `docs/handoff/` after each meaningful task.
+
+## 2. Phase 0 — Repository and environment readiness
+
+### P0-01 Initialize Git and repository hygiene
+
+- **Actions:** `git init`; add `.gitignore` (`.env`, `vendor/`, `node_modules/`, storage exports/backups, IDE files), `.editorconfig`, license/notice decision.
+- **Acceptance:** `git status` clean after initial commit; no secrets committed.
+- **Evidence:** commit hash; file list.
+
+### P0-02 Provision the verification environment
+
+- **Actions:** Choose Windows/XAMPP or Linux VM/VPS (recommended: Linux VM/VPS). Install PHP 8.4 with required extensions, Composer, MySQL 8.4, Apache/PHP-FPM, Git. Configure TLS for staging.
+- **Acceptance:** `php -v`, `php -m` (required extensions), `composer check-platform-reqs`, MySQL 8.4 version/connection, Apache serving a static page.
+- **Evidence:** command outputs; versions recorded in handoff.
+- **Do not:** call Alpine/MariaDB “MySQL 8.4”.
+
+### P0-03 Scaffold Laravel 13
+
+- **Actions:** create Laravel 13 project; commit `composer.lock`; configure `.env.example` (no secrets); set timezone UTC, locale `fa`, `APP_ENV` per environment.
+- **Acceptance:** `php artisan about` runs; `php artisan serve` (or Apache vhost) shows the welcome page.
+- **Evidence:** command output; resolved Laravel/PHP versions.
+
+### P0-04 Base quality tooling
+
+- **Actions:** PHPUnit config; Pint; optional PHPStan/Larastan (requires approval); `scripts/verify` running test + Pint + `composer audit`.
+- **Acceptance:** a trivial test passes; `vendor/bin/pint --test` passes; `composer audit` output recorded.
+- **Evidence:** exact commands/results.
+
+### P0-05 Static assets and RTL shell
+
+- **Actions:** vendor Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3 under `public/vendor/` with licenses; base layout `<html lang="fa" dir="rtl">`; tokens CSS; login/error pages.
+- **Acceptance:** no runtime CDN requests; RTL layout renders; keyboard focus visible; assets cache-busted.
+- **Evidence:** browser screenshot; network log showing local-only requests.
+
+### P0-06 Database and migration baseline
+
+- **Actions:** create dev/staging databases with `utf8mb4`; configure strict SQL mode; run framework migrations; verify timezone/charset.
+- **Acceptance:** `php artisan migrate` succeeds on empty DB; `SHOW VARIABLES` confirms charset/timezone.
+- **Evidence:** command output.
+
+### P0-07 CI or local verification command
+
+- **Actions:** CI (if available) or `scripts/verify`; MySQL 8.4 service where feasible; no secrets in logs.
+- **Acceptance:** one command reproduces install/test/style/audit checks.
+- **Evidence:** pipeline run or local output.
+
+### P0-08 Handoff completion and fresh-machine rehearsal
+
+- **Actions:** copy [`../handoff/PHASE0_COMPLETION_TEMPLATE.md`](../handoff/PHASE0_COMPLETION_TEMPLATE.md) to `PHASE0_COMPLETION.md` and fill every required field; copy the repository (including `.git`) to a clean VM/container; follow `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §6 without using prior chat; record every failed or ambiguous step and fix the docs.
+- **Acceptance:** a different operator/model can install, verify, run the trivial test, and identify the next step from the repository alone; no required field is blank; no secrets or real data are present.
+- **Evidence:** completed Phase 0 record; rehearsal notes; list of doc fixes; exact commands/results.
+
+**Phase 0 exit:** clean install, passing trivial test, local RTL shell, documented environment parity, completed Phase 0 record, and a successful fresh-machine rehearsal (or documented gaps and owner acceptance of them). No payroll logic.
+
+## 3. Phase 1 — Validation and rule evidence
+
+### P1-01 Interview instrument
+
+- **Actions:** finalize consent, screening, 15-question script, pain-coding rubric, artifact request; Persian translation.
+- **Acceptance:** instrument reviewed; no leading price questions; consent covers notes/anonymization.
+- **Evidence:** instrument version/date.
+
+### P1-02 Recruit and run 15 interviews
+
+- **Actions:** 10 HR/finance/accountants + 5 owners/managers; ICP screen; record notes; code pains P01–P25; collect anonymized artifacts where consented.
+- **Acceptance:** 15 completed; G1 threshold calculated (≥8/15 top-3 payroll/insurance pain).
+- **Evidence:** anonymized notes; coded table; G1 result.
+
+### P1-03 Paid-pilot recruitment
+
+- **Actions:** define pilot offer/terms; obtain ≥3 credible commitments with payment terms (even discounted); no false delivery promises.
+- **Acceptance:** signed LOI/commitment with scope, price, and dates.
+- **Evidence:** count and terms (no unnecessary personal data).
+
+### P1-04 Rule source register
+
+- **Actions:** collect official 1405 sources; map each rule value to source/date; record ambiguities; do not invent missing values.
+- **Acceptance:** every proposed value has a source ID or is explicitly `unresolved`.
+- **Evidence:** rule register; source list.
+
+### P1-05 Accountant engagement and rule specification
+
+- **Actions:** engage two independent accountants; co-write calculation order, rounding, insurance/tax treatment, ambiguity choices; define golden-case inputs/expected outputs.
+- **Acceptance:** written specification; issue log; both reviewers' comments addressed or logged.
+- **Evidence:** review forms; versioned spec (G4 preparation, not yet approval).
+
+### P1-06 Open-decision workshop
+
+- **Actions:** decide housing basis, 30/33, pending bonus, workweek/holidays, national-ID validation, retention, negative net, segregation of duties, bank/portal formats.
+- **Acceptance:** each decision recorded with owner/accountant and rationale; unresolved items remain explicit.
+- **Evidence:** decision log/ADR updates.
+
+### P1-07 Validation report
+
+- **Actions:** summarize G1–G6 status, evidence, risks, and go/no-go recommendation.
+- **Acceptance:** no gate marked passed without artifacts.
+- **Evidence:** report + handoff update.
+
+**Phase 1 exit:** G1/G2 evidence; reviewed draft rule spec; G4 preparation; open decisions documented.
+
+## 4. Phase 2 — Non-production prototype (approval required)
+
+### P2-01 Scope and labelling
+
+- Define the narrow slice; add persistent non-production banner; synthetic data policy; no real PII.
+- **Acceptance:** written approval; banner visible on every screen; data seeder synthetic-only.
+
+### P2-02 Foundation slice
+
+- Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
+- **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
+
+### P2-03 Draft rule pack + basis screen
+
+- Draft 1405 pack with flags; first-run basis confirmation; checksum; audit choice.
+- **Acceptance:** no hard-coded values; ambiguity choices visible; pack not marked approved.
+
+### P2-04 Attendance import + preflight
+
+- Small CSV import; row errors; one period; preflight blocking/warning.
+- **Acceptance:** bad rows rejected; duplicate file warned; blocking issue prevents calculation.
+
+### P2-05 Calculation + payslip + audit
+
+- Pure calculator for a small synthetic population; itemized lines; printable payslip; audit.
+- **Acceptance:** totals reconcile; same input/pack → same hash; payslip prints A4.
+
+### P2-06 Accountant review
+
+- Walk through explainability, data model, ambiguities; capture feedback.
+- **Acceptance:** written feedback; issues logged; no gate claimed passed.
+
+## 5. Phase 3 — Production MVP outline (blocked)
+
+| Increment | Main work | Exit evidence |
+|---|---|---|
+| 3.1 Foundation | Shared/Identity/Organization/People; F01–F03; RBAC base | Tenant/IDOR/encryption tests; employee/contract acceptance |
+| 3.2 Time | F04–F07; import/correction/basic leave/period/holidays | Import row errors; period/holiday tests; audit |
+| 3.3 Rules | F08–F09; packs/resolver/basis | Resolver/checksum/ambiguity tests; accountant review |
+| 3.4 Payroll core | F10–F12; preflight/calculation/review/approve/lock | 20 golden cases; immutability/concurrency tests |
+| 3.5 Outputs | F13–F15; payslips/insurance/tax | Print/reconciliation/export tests |
+| 3.6 Operations | F17–F18; backup/deadlines | Restore drill; deadline/penalty tests |
+
+Each increment: code + migrations + tests + docs + security/a11y review + demo evidence.
+
+## 6. Task template
+
+```
+### Task ID — Title
+- Goal:
+- Files/modules:
+- Acceptance criteria:
+- Tests to add/run:
+- Security/tenant impact:
+- Accessibility impact:
+- Docs to update:
+- Evidence (command/result):
+- Status: Proposed | In progress | Done | Blocked
+```
+
+## 7. Definition of done
+
+- Acceptance criteria demonstrated.
+- Tests added and run; exact command/result recorded.
+- Tenant/authz reviewed.
+- Accessibility checked for UI.
+- Docs/ADRs/handoff updated.
+- No gate/legal rule claimed without evidence.
+- `verification-before-completion` applied.
+
+## 8. First executable action
+
+The first action is **not** scaffolding Laravel. It is:
+
+1. review the Phase 1 assets drafted on 2026-12-13 (`docs/validation/INTERVIEW_KIT_FA.md`, `CONSENT_FORM_FA.md`, `PAIN_CODING_RUBRIC_FA.md`, `RULE_SOURCE_REGISTER.md`, `PILOT_OFFER_AND_LOI_FA.md`, `ACCOUNTANT_REVIEW_PACK_FA.md`);
+2. obtain explicit approval for **Phase 0** (Git init, Linux VM/VPS provisioning, Laravel scaffold, RTL shell); Phase 0 is not approved yet;
+3. run mock interviews/review the instruments, then start P1-01/P1-02 with real participants;
+4. only after Phase 0 and explicit confirmation, start the Phase 2 synthetic-data prototype.
+
+The owner selected Linux VM/VPS as the future parity target on 2026-12-13, but no environment has been provisioned and no Git repository exists. If the owner wants code first, record the override and its risks before scaffolding.

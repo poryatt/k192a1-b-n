@@ -1,0 +1,142 @@
+# API and Internal Contracts
+
+**Status:** No public API in MVP (ADR-009)  
+**Purpose:** Document internal service contracts and future API conventions without building speculative endpoints.
+
+---
+
+## 1. MVP position
+
+- Server-rendered Blade application.
+- No `/api` routes for external consumers.
+- Internal boundaries are application services, DTOs, and domain events.
+- Controllers are thin adapters; they do not contain payroll logic.
+
+## 2. Internal service contracts (proposed)
+
+```php
+interface RulePackResolver {
+    public function forPeriod(CompanyId $company, PayPeriod $period): RulePackSnapshot;
+}
+
+interface PayrollCalculator {
+    public function calculate(PayrollInput $input, RulePackSnapshot $pack): PayrollResult;
+}
+
+interface PreflightChecker {
+    public function check(PayrollInput $input, RulePackSnapshot $pack): PreflightResult;
+}
+
+interface InsuranceExportBuilder {
+    public function build(PayrollRun $run, RulePackSnapshot $pack): ExportArtifact;
+}
+
+interface TaxReportBuilder {
+    public function build(PayrollRun $run, RulePackSnapshot $pack): TaxReport;
+}
+
+interface PayslipBuilder {
+    public function build(PayrollItem $item): PayslipView;
+}
+```
+
+### DTO principles
+
+- Immutable readonly classes where possible.
+- Money as integer rial value object; no floats.
+- Explicit `companyId` on every request DTO.
+- No Eloquent models in domain DTOs.
+- Stable error codes; Persian messages at the presentation boundary.
+
+### Domain events (examples)
+
+- `PayrollCalculated`, `PayrollApproved`, `PayrollLocked`
+- `AttendanceImported`, `AttendanceCorrected`
+- `FilingExportFailed`, `BackupFailed`
+- `RulePackActivated`
+
+Events are in-process; no message broker in MVP.
+
+## 3. Controller conventions (internal)
+
+- Route model binding + policy check.
+- FormRequest for writes.
+- Service call returns a result DTO; controller maps to view/redirect.
+- Flash messages in Persian; no PII.
+- Downloads stream through authorized controllers.
+
+## 4. Future public API (only if approved)
+
+### Versioning
+
+- `/api/v1/...`; breaking changes require a new version.
+- Deprecation policy documented before first consumer.
+
+### Authentication
+
+- Laravel Sanctum tokens; per-tenant scopes.
+- Token abilities map to permissions; no wildcard by default.
+- Tokens expire; revocation supported.
+
+### Conventions
+
+| Topic | Convention |
+|---|---|
+| Content type | `application/json; charset=utf-8` |
+| IDs | Opaque strings/ULIDs or integers; never expose sequential IDs without authorization |
+| Pagination | Cursor or page/size with stable ordering |
+| Filtering | Explicit allowlist; no raw SQL |
+| Errors | `{ "error": { "code": "...", "message": "...", "fields": {...}, "request_id": "..." } }` |
+| Idempotency | `Idempotency-Key` header for writes |
+| Rate limits | Per token/tenant; `429` with `Retry-After` |
+| Dates | ISO 8601 Gregorian in transport; Jalali presentation in UI |
+| Money | Integer rials; explicit `currency: "IRR"` |
+| PII | Masked by default; full value only with explicit scope and audit |
+
+### Candidate endpoints (not approved)
+
+- `POST /api/v1/auth/token`
+- `GET /api/v1/employees`
+- `GET /api/v1/payroll-runs/{id}`
+- `GET /api/v1/payslips/{id}`
+- `POST /api/v1/attendance/imports`
+
+Do not implement until a real consumer, threat model, and tests exist.
+
+## 5. Export/file contracts
+
+Files are the MVP integration surface:
+
+- Insurance list: versioned columns, header row, Latin digits, checksum, audit.
+- Tax report: monthly/annual, reconciled totals.
+- Payslip: A4 print/PDF via browser.
+- Reconciliation extract: documented columns; no hidden transformations.
+- CSV: UTF-8 with BOM where Excel requires it; formula-injection escaping.
+
+Exact column layouts are **unresolved** until real accepted samples are obtained.
+
+## 6. Error codes (internal baseline)
+
+| Code | Meaning |
+|---|---|
+| `AUTH_INVALID` | Invalid credentials |
+| `AUTH_FORBIDDEN` | Not authorized for this action/record |
+| `TENANT_MISMATCH` | Record not in the active company |
+| `VALIDATION_FAILED` | Field validation failed |
+| `RULE_PACK_MISSING` | No active pack for the period |
+| `RULE_PACK_OVERLAP` | Overlapping active packs |
+| `PREFLIGHT_BLOCKING` | Blocking issues prevent calculation/export |
+| `RUN_IMMUTABLE` | Run is approved/locked |
+| `RUN_VERSION_CONFLICT` | Stale optimistic version |
+| `IMPORT_ROW_ERROR` | Row-level import failure |
+| `EXPORT_FAILED` | Export generation failure |
+| `FILE_INVALID` | Upload type/size/content rejected |
+
+Messages are Persian at the UI; codes are stable for tests/logs.
+
+## 7. Contract testing
+
+- DTO/serialization tests for stable shapes.
+- Export header/column tests.
+- Calculation hash reproducibility tests.
+- Future API: OpenAPI + contract tests before external use.

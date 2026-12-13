@@ -1,0 +1,71 @@
+# Changelog
+
+All meaningful changes to this repository are recorded here. Dates are Gregorian (YYYY-MM-DD).
+
+## [Unreleased]
+
+### Added — 2026-12-13
+
+- Read and reconciled `AGENTS.md`, `OPENCODE_MASTER_PROMPT_HRM.md`, and the complete `FINAL_REPORT_FA.md`.
+- Recorded missing supporting sources: `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md`, `CHANGELOG.md`.
+- Inspected `https://github.com/sickn33/agentic-awesome-skills`; staged and reviewed candidate skills; installed 26 relevant skills under `~/.agents/skills`; preserved 4 pre-existing skills; verified `architecture` via OpenCode.
+- Verified current stack versions and support windows (Laravel 13.46.0, PHP 8.4.28, MySQL 8.4.13, spatie 8.6.1, PhpSpreadsheet 5.12.0, Verta 9.3, Bootstrap 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3).
+- Added `README.md` and `PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md`.
+- Added product, requirements, architecture, stack, UI/UX, security, database, API, testing, roadmap, implementation, and validation documents under `docs/`.
+- Added ADR-001 through ADR-009.
+- Added skill installation report and cross-model handoff documents.
+- Added `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`: 30-skill inventory with exact repositories/paths/pins, guarded install scripts, MCP status, toolchain provisioning for Alpine/Debian/Fedora, verification, troubleshooting, and maintenance contract.
+- Added `docs/skills/SKILLS_MANIFEST.tsv`: 30 tree digests and `SKILL.md` hashes, verified with a Python checker.
+- Added `ENVIRONMENT_SETUP_REPORT.md`: a concise session record of the delivered handoff, environment changes, skill provenance, verification results, open gates, and next actions.
+- Updated `AGENTS.md` startup/session-handoff steps to require reading the environment handoff and running its verification before development.
+- Validated the guarded skill-install scripts (`bash -n`); the external-skill test installed `animate` from its pinned SHA, while the larger Taste fetch aborted on a transient HTTP/2 reset without touching the existing installation.
+- Reconciled skill provenance: 26 AAS skills match commit `a947cc0` (not the `v22.2.0` tag commit); `animate` comes from `emilkowalski/skills@8191efe`; `design-taste-frontend` from `Leonxlnx/taste-skill@952435f`; `find-skills` from `vercel-labs/skills@d6a9216`; `impeccable` from `pbakaus/impeccable@skill-v4.13.11`.
+- Installed Python 3.14.11 and jq 1.8.2; verified all bundled Python files compile and four skill helper scripts exit `0` on an empty fixture.
+- Prior session: installed Chromium 158.0.8127.107 and Playwright 1.57.0 for browser tooling; system Chromium passed the headless Playwright smoke test, including Persian RTL text and the `playwright-skill` executor. These tools are absent in the current container (see the re-verification entry below).
+- Recorded all validation gates G1–G6 as open; no production implementation started.
+
+### Added — 2026-12-13 (fresh-container re-verification)
+
+- Re-ran the environment startup ritual in a fresh Alpine container after the previous session's installed tools were lost.
+- Reinstalled all 30 skills from the pinned commits: AAS `a947cc0`, `animate@8191efe`, `design-taste-frontend@952435f`, `find-skills@d6a9216`, `impeccable@d1820ca`.
+- Verified skill integrity: `manifest verified: 30 skills`; all 30 frontmatter names match directory names.
+- Corrected the environment records: Chromium/Playwright are not installed in the current container, the browser smoke test was not re-run, and PHP/Composer/MySQL 8.4/Apache remain absent. See `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §1, `docs/handoff/CURRENT_STATE.md` §14, and ADR-007.
+- No application code, migrations, tests, Git repository, or validation-gate evidence was created or changed.
+
+### Added — 2026-12-13 (Phase 1 validation assets)
+
+- Recorded the owner's partial N1 decision in `docs/validation/OWNER_DECISION_2026-12-13.md`: validation assets first; Linux VM/VPS as the future parity target; Phase 2 prototype only after Phase 0; Phase 0 not yet approved.
+- Added the Persian G1 interview kit (`docs/validation/INTERVIEW_KIT_FA.md`), consent form (`CONSENT_FORM_FA.md`), P01–P25 coding/G1 rules (`PAIN_CODING_RUBRIC_FA.md`), and print-ready pain cards (`PAIN_CARDS_FA.md`).
+- Added the 1405 rule-source register (`RULE_SOURCE_REGISTER.md`) with 20 rule rows; no value is approved, no 1406 value exists, and ambiguities are explicitly `UNRESOLVED`/`PENDING`.
+- Added the paid-pilot offer/LOI template (`PILOT_OFFER_AND_LOI_FA.md`) with blank price fields; no offer or commitment was made.
+- Added the G4 accountant review pack and independent review form (`ACCOUNTANT_REVIEW_PACK_FA.md`, `ACCOUNTANT_REVIEW_FORM_FA.md`); no reviewer was engaged.
+- Updated `VALIDATION_PLAN.md`, `NEXT_STEPS.md`, `CURRENT_STATE.md`, `COMPLETED_TASKS.md`, and `README.md` to distinguish tools from evidence.
+- No application code, migrations, tests, Git repository, environment provisioning, interviews, LOIs, accountant approvals, or gate passes.
+
+### Added — 2026-12-13 (handoff readiness)
+
+- Added `docs/handoff/PHASE0_COMPLETION_TEMPLATE.md`: a required record for Phase 0 facts, commands, versions, services, secrets locations, acceptance checks, and a fresh-machine rehearsal.
+- Added N4a to `NEXT_STEPS.md`: a clean-machine rehearsal that must pass (or have owner-accepted gaps) before Phase 0 is considered complete.
+- Updated `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` to require copying `.git` history, recording the target environment, and filling the Phase 0 record.
+- Added E10–E12 to `KNOWN_ISSUES.md`: no verified target-OS runbook, no Phase 0 completion record, and no fresh-machine rehearsal.
+- No application code, environment provisioning, or gate evidence was created.
+
+### Changed
+
+- Corrected stale package versions from the report (spatie 6.x → 8.6.1, PhpSpreadsheet 2.x → 5.12.0, Verta 1.x → 9.3, PHPUnit 11.x → 12.5.x) with evidence; architecture unchanged.
+- Resolved the report's module/table inconsistencies via ADR-001 (Operations module) and ADR-003 (holidays/workweek/snapshots/RBAC tables).
+
+### Security
+
+- No application code or real personal/financial data was created or processed.
+- No untrusted skill script was executed against the project.
+- Secrets were not committed.
+
+### Known limitations
+
+- No Git repository initialized yet.
+- No PHP/Composer/MySQL/Apache environment available in the agent.
+- Alpine `composer` depends on PHP 8.5; Alpine `mysql` is MariaDB 11.8, not MySQL 8.4. Neither is parity evidence.
+- Playwright is not installed in the current container; when installed, it works only with system Chromium via `executablePath` on Alpine. Playwright's bundled glibc browser is not the runtime.
+- 1405 rules remain unverified; no 1406 values.
+- No application tests exist or were run.

@@ -1,0 +1,97 @@
+PHASE 1 STATUS - 2026-12-13
+===========================
+
+Status: Phase 1 instruments are drafted; no gate has moved.
+
+
+NEW FILES
+---------
+
+docs/validation/PAIN_CODING_RUBRIC_FA.md
+  Operational definitions for P01-P25, the G1 counting rule, sensitivity
+  analysis, edge cases, and coding quality control.
+
+docs/validation/PAIN_CARDS_FA.md
+  25 printable pain cards plus a researcher key. No codes or ranks are
+  printed on the participant cards.
+
+docs/validation/RULE_SOURCE_REGISTER.md
+  20 rules/values for 1405 with source, effective date, and status:
+  UNRESOLVED / REPORTED / PENDING / LAW_TEXT.
+
+docs/validation/PILOT_OFFER_AND_LOI_FA.md
+  Pilot scope, G2 terms, and a commitment-letter template. The price is
+  intentionally blank.
+
+docs/validation/ACCOUNTANT_REVIEW_PACK_FA.md
+  G4 process, 15 review questions, and the 20 golden-case matrix.
+
+docs/validation/ACCOUNTANT_REVIEW_FORM_FA.md
+  Independent accountant approval/rejection form with a
+  conflict-of-interest declaration.
+
+INTERVIEW_KIT_FA.md and CONSENT_FORM_FA.md were also completed and
+corrected: links to the cards, a logic error in the ICP exclusion
+criterion, and clarification of the "one vote per company" rule and the
+target of 15 distinct companies.
+
+
+UPDATED DOCUMENTS
+-----------------
+
+VALIDATION_PLAN.md
+NEXT_STEPS.md (N1 marked partial)
+CURRENT_STATE.md, section 15
+COMPLETED_TASKS.md
+CHANGELOG.md
+KNOWN_ISSUES.md (L16-L19)
+README.md
+ADR-008
+ROADMAP.md
+IMPLEMENTATION_PLAN.md
+PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md
+
+
+VERIFICATION RESULTS
+--------------------
+
+links and code fences checked: 43 markdown files, no broken relative links
+table pipe counts consistent in all markdown files
+cyrillic scan: clean
+git rev-parse --is-inside-work-tree -> none
+artisan / composer.json / package.json / vendor -> absent
+
+The only Arabic Yeh/Kaf occurrence in docs/UI_UX_GUIDELINES.md is
+intentional and concerns display normalization. These checks verify
+formatting only, not the legal or field validity of the documents.
+
+
+EXPLICIT NON-CLAIMS
+-------------------
+
+- There are no interviews, signed consent forms, coded data, paid
+  commitments, signed LOIs, parallel runs, accountant reviews, support
+  drills, or pricing acceptance.
+- G1-G6 remain fully open.
+- No 1405 value is approved, and no 1406 value exists.
+- No application code, migrations, tests, Git repository, or runtime
+  environment has been created.
+- The pilot price is blank, and no price has been suggested or anchored.
+
+
+NEXT DECISION
+-------------
+
+It is recommended to first review the content of the Persian instruments,
+especially the interview kit, consent form, rule register, and LOI
+template, and then:
+
+1. Approve Phase 0: git init, prepare a Linux VM/VPS with PHP 8.4 +
+   MySQL 8.4 + Apache, and scaffold Laravel 13 plus the RTL shell.
+2. Before the 15 real interviews, run 1-2 mock interviews and revise the
+   instruments.
+3. Start Phase 2 only after Phase 0 and with a separate explicit
+   confirmation.
+
+Until Phase 0 is approved, no application code will be written and no
+gate will be marked as passed.

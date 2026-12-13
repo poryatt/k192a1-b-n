@@ -1,0 +1,194 @@
+# Database Schema
+
+**Status:** Proposed design; no migrations exist  
+**Database:** MySQL 8.4 LTS, InnoDB, `utf8mb4`  
+**Source:** Report's 35-table model plus documented refinements (ADR-003)
+
+---
+
+## 1. Conventions
+
+| Topic | Convention |
+|---|---|
+| Keys | `BIGINT UNSIGNED` auto-increment primary keys; natural keys as unique constraints |
+| Money | `BIGINT UNSIGNED` rials; never `FLOAT`/`DOUBLE`; signed only where a delta can be negative |
+| Percentages | `DECIMAL(7,4)` (e.g. 0.2300) |
+| Dates | `DATE` for business dates; `DATETIME(6)` UTC for timestamps |
+| Effective dating | `effective_from`, `effective_to` (nullable = open); resolve by payroll period |
+| Tenancy | `company_id` on every operational table; composite indexes lead with it |
+| Soft delete | Only where legally/operationally safe; never for financial history |
+| FKs | `RESTRICT` for legal/financial history; `SET NULL` for user references |
+| Charset | `utf8mb4_unicode_ci` (or `utf8mb4_0900_ai_ci` where appropriate) |
+| Naming | snake_case plural tables; `*_id` FKs; `*_at` timestamps |
+
+## 2. Table catalog (35 report-aligned tables + refinements)
+
+The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissions`/`user_roles` → spatie pivots). `holidays` and `rule_sources` are additive refinements; framework tables are excluded from the count. The catalog below contains 37 domain tables: 35 report-aligned + 2 additive refinements.
+
+### 2.1 Organization and identity
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `companies` | Tenant root | `name`, `national_id`, `registration_no`, `insurance_no?`, `tax_no?`, `housing_basis?` (`wage_table_30m`/`ss_circular_9m`/`custom`), `housing_custom_rial?`, `insurance_total_basis?` (30/33), `rounding_policy?` (`line_half_up`/`total_half_up`), `workweek` (JSON), `timezone`, `status`; `UNIQUE(national_id)`; basis fields stay null until explicitly confirmed and audited |
+| `branches` | Company locations | `company_id`, `name`, `code`, `insurance_no?`, `address`; `UNIQUE(company_id, code)` |
+| `departments` | Org units | `company_id`, `branch_id?`, `name`, `parent_id?`; `UNIQUE(company_id, name, parent_id)` |
+| `positions` | Job titles | `company_id`, `title`, `code`; `UNIQUE(company_id, code)` |
+| `users` | Login accounts | `company_id`, `employee_id?`, `name`, `email`, `password`, `status`; `UNIQUE(email)`; `last_login_at` |
+| `roles` | RBAC roles | spatie table; `company_id?` if per-tenant roles are enabled |
+| `permissions` | RBAC permissions | spatie table |
+| `model_has_roles` | User-role pivot | spatie standard |
+| `role_has_permissions` | Role-permission pivot | spatie standard |
+| `audit_logs` | Append-only sensitive events | `company_id`, `user_id?`, `action`, `entity_type`, `entity_id`, `before_json`, `after_json`, `reason`, `request_id`, `ip`, `created_at`; indexes `(company_id, created_at)`, `(entity_type, entity_id)`; no update/delete path |
+
+### 2.2 People
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `employees` | Employee master | `company_id`, `employee_no`, `first_name`, `last_name`, `national_id_encrypted`, `national_id_hash`, `national_id_last4`, `insurance_number`, `birth_date`, `hire_date`, `termination_date?`, `status`, `branch_id?`, `department_id?`, `position_id?`; `UNIQUE(company_id, employee_no)`, `UNIQUE(company_id, national_id_hash)`, indexes `(company_id, status)`, `(company_id, insurance_number)` |
+| `documents` | Files/metadata (report name) | `company_id`, `employee_id`, `type`, `path`, `file_hash`, `uploaded_by`, `created_at`; private storage |
+| `dependents` | Family/insurance dependents | `company_id`, `employee_id`, `name`, `national_id_encrypted`, `national_id_hash`, `relation`, `birth_date`, `is_insured` |
+| `contracts` | Employment contracts | `company_id`, `employee_id`, `contract_no`, `type`, `start_date`, `end_date?`, `base_salary_rial`, `status`, `signed_at?`; index `(employee_id, start_date, end_date)`; overlap prevented in service + DB-safe checks |
+| `allowance_types` | Allowance definitions | `company_id`, `code`, `name`, `calc_type` (`fixed`/`percent`/`formula`), `taxable`, `insurable`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
+| `contract_allowances` | Employee allowance values | `company_id`, `contract_id`, `allowance_type_id`, `amount_rial?`, `percent?`, `effective_from`, `effective_to?`; `UNIQUE(contract_id, allowance_type_id, effective_from)` |
+| `salary_changes` | Effective-dated salary history | `company_id`, `employee_id`, `contract_id`, `old_base_rial`, `new_base_rial`, `effective_date`, `reason`, `approved_by`, `approved_at`; index `(employee_id, effective_date)` |
+
+### 2.3 Time and attendance
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `attendance_import_batches` | Import audit | `company_id`, `imported_by`, `file_name`, `file_hash`, `row_count`, `success_count`, `error_count`, `errors_json`, `status`, `created_at`; index `(company_id, file_hash)` |
+| `attendance_punches` | Raw punches | `company_id`, `employee_id`, `batch_id?`, `punch_at`, `direction` (`in`/`out`), `source`, `source_hash`; `UNIQUE(employee_id, punch_at, direction, source_hash)` |
+| `attendance_days` | Consolidated day | `company_id`, `employee_id`, `work_date`, `worked_minutes`, `overtime_minutes`, `night_minutes`, `leave_minutes`, `status`, `source`, `corrected_by?`, `correction_reason?`; `UNIQUE(employee_id, work_date)` |
+| `leave_types` | Leave definitions (MVP) | `company_id`, `code`, `name`, `paid`, `affects_payroll`, `affects_insurance`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
+| `leave_entries` | Basic leave records (MVP) | `company_id`, `employee_id`, `leave_type_id`, `start_date`, `end_date`, `days`, `hours?`, `reason`, `approved_by?`, `approved_at?`, `status`; index `(employee_id, start_date)`; full workflow/balances are V2 (`leave_requests`, `leave_balances`) |
+| `holidays` | Official/company holidays (refinement) | `company_id?` (null = national), `date`, `name`, `type`; `UNIQUE(company_id, date)` |
+
+### 2.4 Payroll
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `pay_periods` | Jalali month | `company_id`, `year_jalali`, `month_jalali`, `start_date`, `end_date`, `working_days`, `status`; `UNIQUE(company_id, year_jalali, month_jalali)` |
+| `payroll_runs` | Calculation version | `company_id`, `pay_period_id`, `run_no`, `status`, `version`, `rule_pack_id`, `rule_pack_checksum`, `input_snapshot` (JSON), `calculation_hash`, `totals_json`, `calculated_by`, `approved_by?`, `approved_at?`, `locked_at?`, `supersedes_run_id?`, `rejection_reason?`; `UNIQUE(pay_period_id, run_no)`; index `(company_id, status)` |
+| `payroll_items` | One per employee/run | `company_id`, `payroll_run_id`, `employee_id`, `employee_snapshot` (JSON: name, national ID hash, insurance no, position, branch), `gross_rial`, `deductions_rial`, `net_rial`, `employer_cost_rial`, `rounding_remainder_rial`, `status`; `UNIQUE(payroll_run_id, employee_id)` |
+| `payroll_item_lines` | Itemized earning/deduction | `company_id`, `payroll_item_id`, `rule_value_id?`, `kind` (`earning`/`deduction`/`employer`/`tax`/`insurance`), `rule_key`, `description`, `quantity`, `unit`, `rate`, `amount_rial`, `rounding_remainder`, `sort_order`; index `(payroll_item_id, kind)` |
+| `payroll_adjustments` | Current-period corrections | `company_id`, `employee_id`, `source_run_id?`, `target_period_id`, `amount_rial` (signed), `reason`, `created_by`, `approved_by`, `approved_at`, `status` |
+| `payment_batches` | Payment/reconciliation extract | `company_id`, `pay_period_id`, `payroll_run_id`, `file_path`, `file_hash`, `status`, `exported_by` |
+
+### 2.5 Rules
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `rule_packs` | Versioned legal pack | `company_id?` (null = shared national), `year_jalali`, `version`, `status` (`draft`/`approved`/`active`/`retired`), `effective_from`, `effective_to?`, `checksum`, `approved_by?`, `approved_at?`, `source_notes`; `UNIQUE(year_jalali, version)`; no overlapping active packs per company |
+| `rule_values` | Scalar rules | `rule_pack_id`, `key`, `value_decimal?`, `value_int?`, `value_text?`, `unit`, `source_id?`, `effective_from`, `effective_to?`, `pending_notification`, `insurance_subject?`, `tax_subject?`; `UNIQUE(rule_pack_id, key, effective_from)` |
+| `tax_brackets` | Progressive brackets | `rule_pack_id`, `order_no`, `lower_bound_rial`, `upper_bound_rial?`, `rate`, `effective_from`; `CHECK(lower_bound < upper_bound)`, `UNIQUE(rule_pack_id, order_no)` |
+| `insurance_rates` | Employee/employer components | `rule_pack_id`, `component_code` (`employee_7`, `employer_20`, `government_3`, `unemployment_3`, etc.), `rate`, `effective_from`; `UNIQUE(rule_pack_id, component_code, effective_from)` |
+| `rule_sources` | Source register (refinement) | `id`, `title`, `issuer`, `reference`, `url?`, `published_at?`, `retrieved_at`, `notes` |
+
+### 2.6 Statutory and notifications
+
+| Table | Purpose | Key columns / constraints |
+|---|---|---|
+| `statutory_filings` | Insurance/tax filing | `company_id`, `pay_period_id`, `payroll_run_id?`, `type` (`insurance`/`tax`), `status`, `version`, `file_path?`, `file_hash?`, `exported_by?`, `exported_at?`, `submitted_at?`, `response_note?`; `UNIQUE(company_id, pay_period_id, type, version)` |
+| `filing_errors` | Preflight/submission issues | `company_id`, `statutory_filing_id`, `code`, `severity`, `message`, `employee_id?`, `row_ref?`, `resolved_at?` |
+| `notifications` | In-app notices | `company_id`, `user_id?`, `type`, `title`, `body`, `due_at?`, `read_at?`, `severity`; index `(company_id, user_id, read_at)` |
+
+### 2.7 Framework tables (not counted in the 35 report-aligned tables)
+
+`sessions`, `jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `password_reset_tokens`, `migrations`. These are runtime infrastructure, not domain tables.
+
+## 3. Refinements to the report's model (ADR-003)
+
+The report's 35 tables are preserved as a domain model, including `leave_types` and `leave_entries` for basic MVP leave entry. `role_permissions` and `user_roles` are replaced 1:1 by spatie's `role_has_permissions` and `model_has_roles`; the logical model is unchanged. The following are additive refinements:
+
+| Refinement | Reason |
+|---|---|
+| Add `holidays` | F07 requires variable holidays; the 35-table list omits them |
+| Add `rule_sources` | Source traceability for rule values beyond free-text notes |
+| Add explicit basis fields to `companies` (`housing_basis`, `insurance_total_basis`, `rounding_policy`) | No hidden defaults for legal ambiguities; choices are per company and audited |
+| Add `companies.workweek` or `company_calendars` | Workweek is unspecified; must be configurable/auditable |
+| Snapshot columns on `payroll_items` | Payslips must not change when profile data changes |
+| `payroll_runs.input_snapshot`, `calculation_hash`, `rule_pack_checksum` | Reproducibility and investigation |
+| `attendance_import_batches.errors_json`, `file_hash` | Row-level errors and duplicate detection without extra tables |
+| Use spatie's standard RBAC tables | Avoid fighting the package; logical model preserved |
+| Optional materialized `payslips` | Not approved; derive from frozen items first (open question) |
+| Framework tables excluded from the count | Runtime, not domain |
+
+## 4. Relationships (simplified)
+
+```
+companies 1─* branches / departments / positions / users / employees
+employees 1─* contracts 1─* contract_allowances
+employees 1─* attendance_punches / attendance_days / dependents / documents
+employees 1─* leave_entries *─1 leave_types
+companies 1─* pay_periods 1─* payroll_runs 1─* payroll_items 1─* payroll_item_lines
+rule_packs 1─* rule_values / tax_brackets / insurance_rates
+rule_sources 1─* rule_values (source_id, nullable)
+pay_periods 1─* statutory_filings 1─* filing_errors
+payroll_runs 0..1─* payroll_runs (supersedes_run_id)
+users 1─* audit_logs
+```
+
+## 5. Critical constraints and indexes
+
+- `employees`: `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, employee_no)`.
+- `contracts`: index `(company_id, employee_id, start_date, end_date)`.
+- `attendance_days`: `UNIQUE(employee_id, work_date)`.
+- `attendance_punches`: `UNIQUE(employee_id, punch_at, direction, source_hash)`.
+- `leave_entries`: index `(employee_id, start_date)`; overlap/approval invariants in the service.
+- `pay_periods`: `UNIQUE(company_id, year_jalali, month_jalali)`.
+- `payroll_runs`: `UNIQUE(pay_period_id, run_no)`, index `(company_id, status)`.
+- `payroll_items`: `UNIQUE(payroll_run_id, employee_id)`.
+- `rule_values`: `UNIQUE(rule_pack_id, key, effective_from)`; index `(rule_pack_id, key)`.
+- `tax_brackets`: `CHECK(lower_bound < upper_bound)`, `UNIQUE(rule_pack_id, order_no)`.
+- `insurance_rates`: `UNIQUE(rule_pack_id, component_code, effective_from)`.
+- `audit_logs`: `(company_id, created_at)`, `(entity_type, entity_id)`; no update/delete path.
+- `statutory_filings`: `UNIQUE(company_id, pay_period_id, type, version)`.
+
+Enforce invariants in services/value objects too; DB constraints are the last line of defense, not the only one.
+
+## 6. Effective dating and rule resolution
+
+- Residence rule: the pack active for the **payroll period**, not the latest row.
+- `rule_packs` must not overlap for the same scope/company while active.
+- `effective_to` null = open-ended.
+- A new year requires a new pack; no implicit carry-forward of 1405 values.
+- `pending_notification` flags rules that are announced but not final; such rules cannot be used for production calculation.
+- Ambiguity flags (housing basis, 30/33 total) are stored explicitly and resolved by company/period with an audit entry.
+
+## 7. Encryption and search
+
+| Data | Storage |
+|---|---|
+| National ID | `national_id_encrypted` (AES-256 via Laravel), `national_id_hash` (HMAC-SHA-256, separate key), `national_id_last4` |
+| Bank account/Sheba | encrypted + last 4 for display; optional hash if exact lookup needed |
+| Dependents' national ID | encrypted + hash |
+| Passwords | Argon2id hash (Laravel) |
+| Audit before/after | redacted JSON; no full PII/salary unless required and approved |
+
+Keys are not in the repository. Key rotation and backup are documented in `SECURITY.md`.
+
+## 8. Data volume and performance
+
+- 250 employees × 12 months × ~100 lines ≈ 300k lines/year.
+- Use aggregate queries and pagination for review screens; avoid N+1.
+- Batch calculation in bounded chunks; one transaction per employee.
+- Index tenant + date/status access paths; verify with `EXPLAIN` on representative data.
+- No partitioning in MVP; revisit only if measured.
+
+## 9. Migration policy
+
+- One migration per logical change; reversible where possible.
+- Destructive changes require backup + staging dry run + rollback plan.
+- Never edit an applied migration in shared environments.
+- Seeders contain only reference/demo data; no real PII; legal values only via approved rule packs.
+- Golden fixtures are separate from production seeders and labelled “unverified” until G4.
+
+## 10. Open schema questions
+
+1. Whether `payslips` is a table or derived from frozen items (currently derive + optional materialization).
+2. Whether roles are global or per-company (spatie teams).
+3. Whether `payment_batches` is MVP or a generic export (report ambiguous).
+4. Whether leave balances need their own tables in MVP (F22 is V2).
+5. Whether audit needs a separate append-only archive table after N years.
+6. Exact national-ID/insurance-number validation rules.
+7. Data retention/deletion policy (legal review).

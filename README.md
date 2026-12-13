@@ -1,0 +1,142 @@
+# کابین حقوق و بیمه ۱۴۰۵
+
+**«حقوق را محاسبه نکن؛ قابل اثبات کن.»**
+
+A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initial ICP: 10–80 employees; technical ceiling: 250). The product is designed to calculate payroll with effective-dated rule packs, show blocking errors and warnings before approval, preserve an auditable trail, and produce explainable Persian/Jalali outputs.
+
+> **Current status: project initialization and Phase 1 validation-asset preparation only. No application code, migrations, or production data exist yet.**
+>
+> This repository currently contains the product research report, the engineering workflow, the project rules, the installation/validation plan, Phase 1 validation drafts, and documentation/ADRs. It is **not** a working payroll product. No validation gate has been passed.
+
+---
+
+## 1. Mandatory source documents
+
+| Document | Role |
+|---|---|
+| [`FINAL_REPORT_FA.md`](FINAL_REPORT_FA.md) | Authoritative product research and specification |
+| [`OPENCODE_MASTER_PROMPT_HRM.md`](OPENCODE_MASTER_PROMPT_HRM.md) | Engineering workflow, quality gates, documentation and handoff rules |
+| [`AGENTS.md`](AGENTS.md) | Persistent repository instructions, skill routing, safety and definition of done |
+| [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md) | Single entry point for skills, MCP, tools, installation, verification and handoff |
+| [`PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md`](PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md) | Initialization and execution plan (partially approved 2026-12-13) |
+
+The report's supporting research files (`research/`, `data/*.csv`, `report/`) are **not present** in this repository. The original `CHANGELOG.md` was also absent; a new changelog starts with this initialization session. These gaps are recorded in [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md); the report remains the authoritative narrative source, but its CSV traceability cannot currently be re-run.
+
+---
+
+## 2. Product boundaries
+
+**In scope for MVP:** F01–F18 — organization/employee/contract/allowances, attendance import and correction, basic leave entries, Jalali pay periods, effective-dated rule packs with ambiguity flags, preflight, payroll calculation, review/approval/lock, payslips, insurance list, payroll tax report, RBAC/audit, backup and deadline calendar.
+
+**Explicitly V2:** F19 employee self-service (PWA), F20 attendance-device adapter, F21 accounting journal export, F22 leave workflow/balances, F23 lightweight performance review, F24 management dashboard/reporting.
+
+**Not this product:** a generic all-in-one HRM, ATS, training platform, performance-management suite, or a replacement for a qualified accountant. The product must never promise “zero errors.” A human remains accountable for approval.
+
+---
+
+## 3. Validation gates — all open
+
+No gate has been passed. The report states that primary interviews, accountant approval, and paid pilots had not been completed when it was written.
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| **G1 — Pain** | At least 8 of 15 interviewees rank payroll error / insurance rejection / penalty in their top three pains | **Open — no interviews** |
+| **G2 — Payment** | At least 3 credible paid-pilot commitments (even discounted) | **Open — no commitments** |
+| **G3 — Accuracy** | Three months of parallel runs with zero or explainable differences | **Open — no parallel runs** |
+| **G4 — Professional approval** | Two independent accountants approve the 1405 rule pack and insurance outputs | **Open — no approvals** |
+| **G5 — Support** | One-business-day response and peak-period coverage can be committed | **Open — no support model tested** |
+| **G6 — Willingness to pay** | At least 3 customers accept the proposed pricing model | **Open — no pricing validation** |
+
+**Consequence:** full production implementation must not begin before **G1, G2 and G4** are satisfied, or before the user explicitly authorizes a documented change to that decision. A clearly labelled **non-production prototype** with synthetic data is the maximum permitted build before those gates, and only after explicit approval.
+
+See [`docs/validation/VALIDATION_PLAN.md`](docs/validation/VALIDATION_PLAN.md).
+
+---
+
+## 4. Proposed stack (verified December 2026)
+
+| Layer | Choice | Verified baseline |
+|---|---|---|
+| Language | PHP | 8.4.x (security support to 2028-12-31; active support ends 2026-12-31) |
+| Framework | Laravel | 13.x (latest verified: 13.46.0; security fixes to 2028-03-17) |
+| Database | MySQL | 8.4 LTS (latest verified: 8.4.13; support to 2029-04-30) |
+| Web server | Apache | 2.4.x |
+| UI | Blade + Bootstrap RTL | Bootstrap 5.3.9 |
+| Font | Vazirmatn | 33.0.3 |
+| Interaction | Alpine.js | 3.17.6 |
+| Charts | Chart.js | 4.6.3 (only where useful) |
+| Jalali dates | Verta | 9.3 (report's “1.x” is stale) |
+| Excel | PhpSpreadsheet | 5.12.0 (report's “2.x” is stale) |
+| RBAC | spatie/laravel-permission | 8.6.1 (report's “6.x” is stale; supports Laravel 13) |
+| Queue | Laravel database queue | No Redis |
+| Tests | PHPUnit | 12.5.x (Laravel 13 skeleton baseline) |
+| VCS | Git | 2.x |
+
+No React, Vue, microservices, Redis, or Docker in the MVP. Frontend assets are served locally for offline/on-prem deployments; no runtime CDN dependency.
+
+See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/decisions/).
+
+---
+
+## 5. Documentation map
+
+| Area | Document |
+|---|---|
+| **Initialization & execution plan** | [`PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md`](PROJECT_INITIALIZATION_AND_EXECUTION_PLAN.md) |
+| Product overview | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) |
+| Requirements and traceability | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) |
+| Architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Technology stack | [`docs/TECH_STACK.md`](docs/TECH_STACK.md) |
+| Database schema | [`docs/database/DATABASE_SCHEMA.md`](docs/database/DATABASE_SCHEMA.md) |
+| Security & privacy | [`docs/SECURITY.md`](docs/SECURITY.md) |
+| UI/UX, RTL & accessibility | [`docs/UI_UX_GUIDELINES.md`](docs/UI_UX_GUIDELINES.md) |
+| Test strategy | [`docs/testing/TEST_STRATEGY.md`](docs/testing/TEST_STRATEGY.md) |
+| API / internal contracts | [`docs/api/API_REFERENCE.md`](docs/api/API_REFERENCE.md) |
+| Roadmap | [`docs/plans/ROADMAP.md`](docs/plans/ROADMAP.md) |
+| Implementation plan | [`docs/plans/IMPLEMENTATION_PLAN.md`](docs/plans/IMPLEMENTATION_PLAN.md) |
+| Validation plan & gates | [`docs/validation/VALIDATION_PLAN.md`](docs/validation/VALIDATION_PLAN.md) |
+| Phase 1 owner decision | [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md) |
+| Interview kit / consent / coding | [`INTERVIEW_KIT_FA.md`](docs/validation/INTERVIEW_KIT_FA.md), [`CONSENT_FORM_FA.md`](docs/validation/CONSENT_FORM_FA.md), [`PAIN_CODING_RUBRIC_FA.md`](docs/validation/PAIN_CODING_RUBRIC_FA.md), [`PAIN_CARDS_FA.md`](docs/validation/PAIN_CARDS_FA.md) |
+| Rule register | [`RULE_SOURCE_REGISTER.md`](docs/validation/RULE_SOURCE_REGISTER.md) |
+| Pilot offer / LOI | [`PILOT_OFFER_AND_LOI_FA.md`](docs/validation/PILOT_OFFER_AND_LOI_FA.md) |
+| Accountant review pack / form | [`ACCOUNTANT_REVIEW_PACK_FA.md`](docs/validation/ACCOUNTANT_REVIEW_PACK_FA.md), [`ACCOUNTANT_REVIEW_FORM_FA.md`](docs/validation/ACCOUNTANT_REVIEW_FORM_FA.md) |
+| ADRs | [`docs/decisions/`](docs/decisions/) |
+| **Environment & AI setup** | [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md) |
+| Environment setup report (session record) | [`ENVIRONMENT_SETUP_REPORT.md`](ENVIRONMENT_SETUP_REPORT.md) |
+| Skill installation report | [`docs/SKILLS_REPORT.md`](docs/SKILLS_REPORT.md) |
+| Skill integrity manifest | [`docs/skills/SKILLS_MANIFEST.tsv`](docs/skills/SKILLS_MANIFEST.tsv) |
+| Handoff | [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), [`NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md), [`KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md) |
+| Phase 0 completion template | [`docs/handoff/PHASE0_COMPLETION_TEMPLATE.md`](docs/handoff/PHASE0_COMPLETION_TEMPLATE.md) |
+
+---
+
+## 6. Environment status
+
+The OpenCode agent currently runs on **Alpine Linux 3.25** with Node.js 26, Git, Python 3, jq, and **30 installed skills** (reinstalled from pinned commits and manifest-verified on 2026-12-13). **Chromium and Playwright are not installed in the current container**, so no browser check has been run here; the prior session's smoke test is historical evidence only. PHP, Composer, MySQL 8.4, and Apache are **not installed**. Alpine's `composer` package depends on PHP 8.5, and its `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; neither is acceptable as PHP 8.4/MySQL 8.4 parity evidence.
+
+The agent environment is **not** the production environment. See [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
+
+No application commands are runnable yet. Do not treat the absence of a failing test as evidence that anything works.
+
+---
+
+## 7. Safety and legal notice
+
+- This repository is not legal, tax, insurance, or accounting advice.
+- The 1405 rule values in the report are **unverified draft values**. They are not approved for production calculation.
+- No rate, threshold, ceiling, exemption, or legal formula may be hard-coded in application code.
+- No figure for 1406 may be inferred from 1405. A new effective-dated, authoritative rule pack is required.
+- Financial history must not be silently updated or deleted. Approved runs are immutable; corrections create traceable versions or adjustments.
+- Sensitive personal and financial data must be encrypted, access-controlled, and kept out of logs.
+
+---
+
+## 8. Next action
+
+**Decision requested:** review the Phase 1 validation assets, then decide whether to approve **Phase 0**.
+
+On 2026-12-13 the owner approved preparing validation assets first, selected a Linux VM/VPS as the future parity target, and authorized the Phase 2 prototype only after Phase 0. The assets are drafts, not evidence; no interview, paid commitment, accountant review, or gate pass exists.
+
+The next executable step is to review the Persian interview kit, consent form, rule register, pilot/LOI template, and accountant pack — then approve Phase 0 (Git, environment provisioning, Laravel scaffold) if ready. After Phase 0, fill [`PHASE0_COMPLETION_TEMPLATE.md`](docs/handoff/PHASE0_COMPLETION_TEMPLATE.md) and run the N4a fresh-machine rehearsal. Full production implementation remains blocked by G1, G2 and G4.
+
+See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) and [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md).
