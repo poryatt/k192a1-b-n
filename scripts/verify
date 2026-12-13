@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+# Local verification for the Phase 0 scaffold.
+# This does not prove MySQL 8.4 or Apache parity.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+echo "== environment =="
+php -v | head -n 1
+composer --version | head -n 1
+
+echo "== local assets =="
+for asset in \
+    public/vendor/bootstrap/bootstrap.rtl.min.css \
+    public/vendor/bootstrap/bootstrap.bundle.min.js \
+    public/vendor/vazirmatn/Vazirmatn-variable.woff2 \
+    public/vendor/alpinejs/alpine.min.js \
+    public/vendor/chart.js/chart.umd.min.js \
+    public/css/app.css
+do
+    if [ ! -s "$asset" ]; then
+        echo "MISSING: $asset" >&2
+        exit 1
+    fi
+    echo "ok: $asset"
+done
+
+echo "== tests =="
+php artisan test
+
+echo "== style =="
+vendor/bin/pint --test
+
+echo "== dependency audit =="
+composer audit
+
+echo "verify: all local checks passed"
