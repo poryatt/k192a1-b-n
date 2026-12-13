@@ -4,6 +4,19 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 
 ## [Unreleased]
 
+### Added — 2026-12-13 (Phase 0 local scaffold)
+
+- Installed PHP 8.4.28 with required extensions, Composer 2.11.4 PHAR, Git 2.56.1, and Bash 5.3.9 in the Alpine agent; enabled Alpine `community`.
+- Scaffolded **Laravel 13.46.0** (PHPUnit 12.5.48, Pint 1.32.3) and committed the lock file; scaffold commit `6e9980a`.
+- Configured application locale `fa`, timezone `UTC`, MySQL-target `.env.example` with placeholders, and a git-ignored local `.env`.
+- Vendored Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine.js 3.17.6, and Chart.js 4.6.3 under `public/vendor/` with licenses; no Vite/npm/CDN runtime.
+- Added a Persian RTL base layout (`lang="fa"`, `dir="rtl"`, skip link, landmarks), a non-production status page, and 403/404/419/500/503 error shells.
+- Added design tokens, focus-visible styles, reduced-motion handling, responsive table rules, and print CSS in `public/css/app.css`.
+- Added four shell tests (RTL, local-assets-only, 404 shell, fa/UTC defaults) and `scripts/verify` (assets + tests + Pint + audit).
+- Restored all 30 pinned skills and verified them against `docs/skills/SKILLS_MANIFEST.tsv` (`verified=30 mismatched=0 missing=0`).
+- Added `docs/handoff/PHASE0_COMPLETION.md`, ADR-010, and updated CURRENT_STATE, NEXT_STEPS, KNOWN_ISSUES, COMPLETED_TASKS, README, ROADMAP, IMPLEMENTATION_PLAN, TECH_STACK, PROJECT_OVERVIEW, ENVIRONMENT_SETUP_REPORT, and ADR-007.
+- No payroll logic, domain tables, real data, or gate evidence was created.
+
 ### Added — 2026-12-13
 
 - Read and reconciled `AGENTS.md`, `OPENCODE_MASTER_PROMPT_HRM.md`, and the complete `FINAL_REPORT_FA.md`.
@@ -61,11 +74,11 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 - No untrusted skill script was executed against the project.
 - Secrets were not committed.
 
-### Known limitations
+### Known limitations (Phase 1 section, later superseded by Phase 0)
 
-- No Git repository initialized yet.
-- No PHP/Composer/MySQL/Apache environment available in the agent.
+- ~~No Git repository initialized yet.~~ Superseded: repository on `main`, scaffold `6e9980a`.
+- ~~No PHP/Composer/MySQL/Apache environment available in the agent.~~ Superseded in part: PHP 8.4.28 and Composer 2.11.4 are installed; MySQL 8.4 and Apache remain unavailable.
 - Alpine `composer` depends on PHP 8.5; Alpine `mysql` is MariaDB 11.8, not MySQL 8.4. Neither is parity evidence.
 - Playwright is not installed in the current container; when installed, it works only with system Chromium via `executablePath` on Alpine. Playwright's bundled glibc browser is not the runtime.
 - 1405 rules remain unverified; no 1406 values.
-- No application tests exist or were run.
+- No payroll/domain tests exist; only four Laravel shell tests.

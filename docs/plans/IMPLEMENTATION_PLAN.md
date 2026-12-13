@@ -16,6 +16,8 @@
 
 ## 2. Phase 0 — Repository and environment readiness
 
+**Execution status (2026-12-13):** P0-01, P0-03, P0-04, P0-05, and P0-07 are **done locally** (scaffold commit `6e9980a`). P0-02 and P0-06 are **partially done**: PHP 8.4 + Composer are installed, but MySQL 8.4 and Apache are not; framework migrations ran on SQLite only. P0-08 is **partial**: `docs/handoff/PHASE0_COMPLETION.md` exists with explicit gaps, but N4a is not performed. See that record.
+
 ### P0-01 Initialize Git and repository hygiene
 
 - **Actions:** `git init`; add `.gitignore` (`.env`, `vendor/`, `node_modules/`, storage exports/backups, IDE files), `.editorconfig`, license/notice decision.
@@ -188,8 +190,8 @@ Each increment: code + migrations + tests + docs + security/a11y review + demo e
 The first action is **not** scaffolding Laravel. It is:
 
 1. review the Phase 1 assets drafted on 2026-12-13 (`docs/validation/INTERVIEW_KIT_FA.md`, `CONSENT_FORM_FA.md`, `PAIN_CODING_RUBRIC_FA.md`, `RULE_SOURCE_REGISTER.md`, `PILOT_OFFER_AND_LOI_FA.md`, `ACCOUNTANT_REVIEW_PACK_FA.md`);
-2. obtain explicit approval for **Phase 0** (Git init, Linux VM/VPS provisioning, Laravel scaffold, RTL shell); Phase 0 is not approved yet;
+2. complete the Phase 0 parity work: provision the Linux VM/VPS (PHP 8.4 + MySQL 8.4 + Apache), run MySQL migrations, then perform N4a and finish `docs/handoff/PHASE0_COMPLETION.md` (Phase 0 start is authorized; final acceptance is not);
 3. run mock interviews/review the instruments, then start P1-01/P1-02 with real participants;
-4. only after Phase 0 and explicit confirmation, start the Phase 2 synthetic-data prototype.
+4. only after Phase 0 parity and explicit confirmation, start the Phase 2 synthetic-data prototype.
 
-The owner selected Linux VM/VPS as the future parity target on 2026-12-13, but no environment has been provisioned and no Git repository exists. If the owner wants code first, record the override and its risks before scaffolding.
+The owner selected Linux VM/VPS as the future parity target on 2026-12-13, authorized Phase 0 start, and the local scaffold is committed. No VPS, MySQL 8.4, or Apache exists yet; SQLite runs are smoke-only. If the owner wants the Phase 2 prototype before parity is recorded, record the override and its risks first.

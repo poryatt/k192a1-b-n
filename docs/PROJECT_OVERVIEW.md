@@ -2,7 +2,7 @@
 
 **Product:** کابین حقوق و بیمه ۱۴۰۵  
 **Tagline:** «حقوق را محاسبه نکن؛ قابل اثبات کن.»  
-**Status:** Initialization / proposed — no application code exists  
+**Status:** Phase 0 local scaffold complete; target-host parity pending — no payroll feature exists  
 **Authoritative source:** [`../FINAL_REPORT_FA.md`](../FINAL_REPORT_FA.md)
 
 ---

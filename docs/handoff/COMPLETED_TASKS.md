@@ -41,7 +41,7 @@
 
 **Not done in this re-verification:** Chromium/Playwright installation, browser smoke test, PHP/MySQL/Apache provisioning, Git initialization, Laravel scaffold, application tests, validation interviews/pilots, and any gate claim. No application code changed.
 
-## What was explicitly not done
+## What was explicitly not done (fresh-container re-verification, later superseded by Phase 0)
 
 - No Laravel scaffold, application code, migrations, models, controllers, or views.
 - No database creation or migration.
@@ -68,6 +68,27 @@
 | 33 | Added Phase 0 completion template and N4a rehearsal requirements | [`PHASE0_COMPLETION_TEMPLATE.md`](PHASE0_COMPLETION_TEMPLATE.md); `NEXT_STEPS.md` N4a; `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §6/§10; `KNOWN_ISSUES.md` E10–E12 | Done |
 
 **Not done:** interviews, consent records, G1 coding, paid commitments, LOI signatures, official source verification, accountant engagement/reviews, parallel runs, support drill, pricing acceptance, application code, Git init, environment provisioning. No gate moved.
+
+## 2026-12-13 — Phase 0 local scaffold (authorized)
+
+Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evidence: `docs/handoff/PHASE0_COMPLETION.md`.
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 34 | Installed PHP 8.4.28 with required extensions and Composer 2.11.4 PHAR | `php -v`, `php -m`, `composer check-platform-reqs` | Done |
+| 35 | Enabled Alpine `community`; installed Git 2.56.1 and Bash 5.3.9 | `git --version`, `bash --version` | Done |
+| 36 | Scaffolded Laravel 13.46.0 with lock file | Scaffold commit `6e9980a`; `php artisan --version` | Done |
+| 37 | Set locale `fa`, timezone UTC, MySQL-target `.env.example`, git-ignored `.env` | `.env.example`, `config/app.php`, `php artisan about` | Done |
+| 38 | Vendored Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3 with licenses | `public/vendor/`; no CDN URL in rendered HTML | Done |
+| 39 | Built Persian RTL layout, status page, and 403/404/419/500/503 error shells | `resources/views/`; HTTP smoke 200/404 | Done |
+| 40 | Added design tokens, focus-visible, reduced-motion, print, responsive table CSS | `public/css/app.css` | Done |
+| 41 | Added PHPUnit shell tests and `scripts/verify` | 4 tests / 16 assertions pass; Pint passes; audit clean | Done |
+| 42 | Committed the scaffold without overwriting project docs | `git log`: `6e9980a`; clean tree | Done |
+| 43 | Restored 30 pinned skills and verified the manifest | `verified=30 mismatched=0 missing=0` | Done |
+| 44 | Created `PHASE0_COMPLETION.md` with actual outputs and explicit gaps | MySQL/Apache/browser/N4a marked not done | Partial |
+| 45 | Updated handoff, roadmap, implementation plan, stack, ADRs, README, changelog | This docs commit | Done |
+
+**Not done in Phase 0:** MySQL 8.4 provisioning/migrations, Apache/PHP-FPM, TLS, browser/keyboard/screen-reader/contrast/zoom checks, queue/scheduler/backup exercise, N4a rehearsal, license decision, and all payroll/domain work. No gate moved.
 
 ## Verification notes
 

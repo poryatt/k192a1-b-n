@@ -21,6 +21,8 @@
 
 **Goal:** a buildable, verifiable project with no payroll logic.
 
+**Status (2026-12-13):** local scaffold done; MySQL 8.4/Apache/VPS, browser checks, and N4a open. Evidence: `docs/handoff/PHASE0_COMPLETION.md`.
+
 Deliverables:
 
 - Git repository initialized; `.gitignore`, `.editorconfig`, license/notice decision.

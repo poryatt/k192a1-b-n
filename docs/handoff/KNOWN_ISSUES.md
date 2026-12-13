@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-13  
 **Rule:** An issue is not closed because it is documented; it is closed with evidence.
 
-> **Current container note (2026-12-13):** skills were reinstalled and manifest-verified after a container reset. Chromium and Playwright are **not** installed, so browser checks are not runnable here. PHP/Composer/MySQL/Apache remain absent. See `CURRENT_STATE.md` §14.
+> **Current container note (2026-12-13):** PHP 8.4.28 and Composer 2.11.4 are installed; Laravel 13.46.0 is scaffolded; 30 skills are manifest-verified 30/30. MySQL 8.4, Apache, Chromium, Playwright, Node, Python, and jq remain absent, so MySQL/Apache/browser checks are not runnable here. See `CURRENT_STATE.md` §8 and `PHASE0_COMPLETION.md`.
 
 ---
 
@@ -46,8 +46,8 @@
 
 | # | Issue | Impact | Next action |
 |---|---|---|---|
-| E1 | No Git repository | No history/rollback | `git init` in Phase 0 |
-| E2 | PHP/Composer/MySQL/Apache absent on agent | Cannot build/test here | Provision Linux VM/VPS or XAMPP |
+| E1 | ~~No Git repository~~ | — | **Resolved:** repository on `main`; baseline `81cc41c`, scaffold `6e9980a`, clean tree |
+| E2 | MySQL 8.4/Apache absent on agent; PHP 8.4 and Composer now installed | Cannot claim parity or run MySQL migrations | Provision Linux VM/VPS; keep SQLite runs labelled smoke-only |
 | E3 | Alpine `mysql` is MariaDB 11.8, not MySQL 8.4 | False parity risk | Do not claim MySQL results |
 | E4 | Python is installed, but Chromium/Playwright are absent in the current container and optional skill engines are not fully verified | Browser-based `impeccable`/design-taste checks cannot run here | Verify each engine after installing the browser runtime; see handoff §3.8 |
 | E5 | Playwright is not installed in the current container; prior session had 1.57.0 | No browser automation/E2E is runnable here; bundled glibc browsers are not the Alpine runtime | Install per handoff §3.8; use `executablePath: '/usr/bin/chromium'`; write app E2E after scaffold |
@@ -56,8 +56,11 @@
 | E8 | 5.0 GB RAM / ~1.9 GB free on a 2.5 GB tmpfs | Limits heavy builds; Chromium adds ~1 GB | Use external env; install browser tools only when needed |
 | E9 | Alpine `composer` package depends on PHP 8.5 | Wrong runtime for PHP 8.4 checks | Install Composer PHAR under PHP 8.4 |
 | E10 | No verified target-OS runbook | The Debian/Ubuntu and Fedora procedures are reference-only; a fresh model must choose and verify | Execute on the chosen VPS; record exact distro/commands |
-| E11 | No Phase 0 completion record | Environment facts are scattered; handoff may be incomplete | Fill `PHASE0_COMPLETION_TEMPLATE.md` during Phase 0 |
+| E11 | Phase 0 completion record incomplete | MySQL/Apache/browser/N4a fields are blank or marked not done | Finish on the VPS; owner acceptance of gaps if deferred |
 | E12 | No fresh-machine handoff rehearsal | Docs may still require prior chat/machine knowledge | Run N4a on a clean VM/container; fix gaps |
+| E13 | Local tests use SQLite only | MySQL-specific charset/timezone/strict-mode issues are unknown | Run migrations and tests on MySQL 8.4; do not cite SQLite as parity |
+| E14 | Application license unspecified | Composer warns; distribution terms unclear | Owner decides; add `license` to `composer.json` |
+| E15 | No browser/keyboard/contrast/zoom pass | RTL shell visually unverified beyond HTML/CSS and HTTP smoke | Run Playwright/manual pass when Chromium or a staging URL exists |
 
 ## 4. Product and architecture risks
 
@@ -80,7 +83,7 @@
 
 | # | Issue | Impact | Next action |
 |---|---|---|---|
-| D1 | No application code/tests, so docs describe plans | Readers may overestimate readiness | Prominent status labels (done) |
+| D1 | Docs now include a local scaffold, not only plans | Readers may overestimate readiness | `PHASE0_COMPLETION.md` marks parity gaps; payroll remains absent |
 | D2 | Persian UI copy not yet reviewed by native speakers/accountants | UX/legal wording risk | Review in Phase 1/2 |
 | D3 | No DESIGN.md yet | Visual consistency risk | Create with `web-design-system` when UI starts |
 | D4 | No formal changelog process before now | History gap | Maintain `CHANGELOG.md` |

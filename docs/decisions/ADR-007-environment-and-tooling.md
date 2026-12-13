@@ -69,7 +69,15 @@ The agent environment is not the product environment. Confusing them would produ
 - PHP/Composer/MySQL/Apache remain absent. The parity decision in this ADR is unchanged.
 - Operational details: `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §1; current state: `docs/handoff/CURRENT_STATE.md` §14.
 
+## Update — 2026-12-13 (Phase 0 local scaffold: PHP/Composer now present, parity still absent)
+
+- PHP **8.4.28** with the required extensions, Composer **2.11.4** (PHAR run under PHP 8.4), Git 2.56.1, and Bash 5.3.9 are now installed in the Alpine agent. Laravel **13.46.0** is scaffolded; four shell tests, Pint, and `composer audit` pass locally.
+- Local smoke tests use **SQLite**, because MySQL 8.4 and Apache remain absent. This is not MySQL 8.4 or Apache parity; see ADR-010 and `docs/handoff/PHASE0_COMPLETION.md`.
+- Alpine's `composer` package still depends on PHP 8.5, so the PHAR is used. Alpine's `mysql` is still MariaDB 11.8, not MySQL 8.4.
+- Chromium/Playwright, Node, Python, and jq are absent in this container; no browser/a11y pass was run.
+- The parity decision in this ADR is unchanged: the VPS is still required for final Phase 0 acceptance.
+
 ## References
 
-- Environment probe results (2026-12-13): Alpine 3.25; Node 26.15.0; Git 2.56.1; Python 3.14.11; jq 1.8.2; 30 skills reinstalled and manifest-verified; no Chromium/Playwright in the current container; no PHP/Composer/MySQL/Apache; `apk` offers php84 8.4.28, composer 2.11.4 (php85 dependency), apache2 2.4.72, chromium 158.0.8127.107, mariadb 11.8.10.
+- Environment probe results (2026-12-13): Alpine 3.25; Git 2.56.1; PHP 8.4.28; Composer 2.11.4 PHAR; Laravel 13.46.0; 30 skills restored and manifest-verified; no Chromium/Playwright; no MySQL 8.4 or Apache; `apk` offers php84 8.4.28, composer 2.11.4 (php85 dependency), apache2 2.4.72, mariadb 11.8.10.
 - `docs/TECH_STACK.md` §5.

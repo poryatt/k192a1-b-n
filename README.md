@@ -4,9 +4,9 @@
 
 A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initial ICP: 10–80 employees; technical ceiling: 250). The product is designed to calculate payroll with effective-dated rule packs, show blocking errors and warnings before approval, preserve an auditable trail, and produce explainable Persian/Jalali outputs.
 
-> **Current status: project initialization and Phase 1 validation-asset preparation only. No application code, migrations, or production data exist yet.**
+> **Current status: Phase 0 local scaffold complete; target-host parity pending. No payroll feature, domain migration, or production data exists.**
 >
-> This repository currently contains the product research report, the engineering workflow, the project rules, the installation/validation plan, Phase 1 validation drafts, and documentation/ADRs. It is **not** a working payroll product. No validation gate has been passed.
+> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. It also contains the product report, engineering workflow, documentation/ADRs, and Phase 1 validation drafts. It is **not** a working payroll product, and MySQL 8.4/Apache/VPS parity has not been provisioned. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md).
 
 ---
 
@@ -106,17 +106,20 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 | Skill installation report | [`docs/SKILLS_REPORT.md`](docs/SKILLS_REPORT.md) |
 | Skill integrity manifest | [`docs/skills/SKILLS_MANIFEST.tsv`](docs/skills/SKILLS_MANIFEST.tsv) |
 | Handoff | [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), [`NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md), [`KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md) |
+| Phase 0 completion record | [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) |
 | Phase 0 completion template | [`docs/handoff/PHASE0_COMPLETION_TEMPLATE.md`](docs/handoff/PHASE0_COMPLETION_TEMPLATE.md) |
 
 ---
 
 ## 6. Environment status
 
-The OpenCode agent currently runs on **Alpine Linux 3.25** with Node.js 26, Git, Python 3, jq, and **30 installed skills** (reinstalled from pinned commits and manifest-verified on 2026-12-13). **Chromium and Playwright are not installed in the current container**, so no browser check has been run here; the prior session's smoke test is historical evidence only. PHP, Composer, MySQL 8.4, and Apache are **not installed**. Alpine's `composer` package depends on PHP 8.5, and its `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; neither is acceptable as PHP 8.4/MySQL 8.4 parity evidence.
+The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, SQLite, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded and its local checks pass.
 
-The agent environment is **not** the production environment. See [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
+**Not installed here:** MySQL 8.4, Apache/PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Local tests therefore use SQLite and are **not** MySQL 8.4 evidence. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. Neither is acceptable as parity evidence.
 
-No application commands are runnable yet. Do not treat the absence of a failing test as evidence that anything works.
+The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
+
+Do not treat a passing local shell test as evidence of payroll correctness, MySQL behaviour, or browser accessibility.
 
 ---
 
@@ -133,10 +136,16 @@ No application commands are runnable yet. Do not treat the absence of a failing 
 
 ## 8. Next action
 
-**Decision requested:** review the Phase 1 validation assets, then decide whether to approve **Phase 0**.
+**Decision requested:** provide access to the **Linux VM/VPS** (PHP 8.4 + MySQL 8.4 + Apache) so target-host parity and final Phase 0 acceptance can be completed; confirm the application license.
 
-On 2026-12-13 the owner approved preparing validation assets first, selected a Linux VM/VPS as the future parity target, and authorized the Phase 2 prototype only after Phase 0. The assets are drafts, not evidence; no interview, paid commitment, accountant review, or gate pass exists.
+On 2026-12-13 the owner approved preparing validation assets first, selected a Linux VM/VPS as the future parity target, authorized the Phase 2 prototype only after Phase 0, and authorized Phase 0 start (§3.1 of the owner decision). The local Phase 0 scaffold is committed at `6e9980a`: Laravel 13.46.0, Persian RTL shell, local assets, 4 passing tests, Pint, and `composer audit`.
 
-The next executable step is to review the Persian interview kit, consent form, rule register, pilot/LOI template, and accountant pack — then approve Phase 0 (Git, environment provisioning, Laravel scaffold) if ready. After Phase 0, fill [`PHASE0_COMPLETION_TEMPLATE.md`](docs/handoff/PHASE0_COMPLETION_TEMPLATE.md) and run the N4a fresh-machine rehearsal. Full production implementation remains blocked by G1, G2 and G4.
+The next executable steps are:
 
-See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) and [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md).
+1. Provision the Linux VM/VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM and record the evidence in [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) (N3).
+2. Run MySQL migrations and verify charset/timezone on that host; run a real HTTP smoke test through Apache.
+3. Run the browser/keyboard/print pass once Chromium or a staging URL is available.
+4. Perform the N4a fresh-machine rehearsal and finish the remaining Phase 0 fields.
+5. Review the Phase 1 validation instruments and begin the 15 interviews.
+
+Full production implementation remains blocked by G1, G2 and G4. See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) and [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md).

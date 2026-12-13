@@ -74,7 +74,7 @@ If the machine contradicts this document, the machine wins. Update this document
 
 > **Environment != production parity.** Alpine is suitable for documentation, skill authoring, and some Node/Python tooling. It cannot currently prove PHP 8.4/MySQL 8.4/Apache behavior. Use a supported Linux VM/VPS for application verification. See `docs/decisions/ADR-007-environment-and-tooling.md`.
 
-> **Fresh-container re-verification (2026-12-13).** The container was reset between sessions: repository files persisted, but installed skills, Chromium, Playwright, and prior shell history did not. The 30 skills were reinstalled from the pinned commits in §3.6–§3.7 and verified against `docs/skills/SKILLS_MANIFEST.tsv` (`manifest verified: 30 skills`). Chromium and Playwright were intentionally **not** reinstalled: no browser work is in scope, and Chromium adds roughly 1 GB to a 2.5 GB tmpfs. PHP, Composer, MySQL 8.4, and Apache remain absent. Do not treat the prior session's browser or application-toolchain results as current evidence.
+> **Phase 0 update (2026-12-13).** PHP 8.4.28, Composer 2.11.4 (PHAR), Bash 5.3.9, and Laravel 13.46.0 are now installed/scaffolded in the Alpine agent; the 30 skills are manifest-verified 30/30. MySQL 8.4, Apache, Chromium, Playwright, Node, Python, and jq remain absent. Local tests use SQLite and are not MySQL parity. See `docs/handoff/PHASE0_COMPLETION.md`.
 
 ---
 
@@ -1085,9 +1085,9 @@ Update the factual state in `docs/handoff/CURRENT_STATE.md` and the executable q
 ## 10. Known gaps and open items
 
 1. **Chromium/Playwright on Alpine:** the current container does **not** have Chromium or the Playwright npm package. The prior session installed Chromium `158.0.8127.107` and Playwright `1.57.0` and passed the smoke test, but that state did not survive the container reset. Reinstall per §3.8 and use `/usr/bin/chromium` via `executablePath`; Playwright's bundled glibc browser is not the Alpine runtime. Re-verify after any upgrade.
-2. **No PHP 8.4/Composer/MySQL 8.4/Apache in the current agent.** The application environment is not provisioned. Alpine's `composer` pulls PHP 8.5 and its `mysql` is MariaDB; neither is acceptable as parity evidence without explicit labeling.
-3. **No Git repository.** `git init` and repository hygiene await owner approval (N2).
-4. **No application code, migrations, or tests.** Nothing is implemented; do not claim features.
+2. **MySQL 8.4/Apache not in the current agent.** PHP 8.4.28 and Composer 2.11.4 are installed; MySQL 8.4 and Apache are not. Alpine's `composer` pulls PHP 8.5 and its `mysql` is MariaDB; neither is acceptable as parity evidence without explicit labeling. Local tests use SQLite.
+3. **Git repository exists.** `main`; baseline `81cc41c`; Phase 0 scaffold `6e9980a`; clean tree. No remote is configured.
+4. **No payroll/domain code.** A Laravel 13 shell and four shell tests exist; no payroll feature, domain migration, or real data exists. Do not claim features.
 5. **Validation gates G1–G6 are open.** Production implementation is blocked by G1, G2, and G4 unless the owner documents an override.
 6. **Missing supporting research files:** `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md` were absent. Record the gap; never pretend to have read them.
 7. **1405 rules unverified; no 1406 values.** Do not hardcode legal rates.
@@ -1095,7 +1095,7 @@ Update the factual state in `docs/handoff/CURRENT_STATE.md` and the executable q
 9. **Optional skill engines not fully verified:** `impeccable` may need a glibc binary; `design-taste-frontend` needs Chromium; `find-skills` uses a live network CLI.
 10. **PHP 8.4 active support ends 2026-12-31.** Security support continues; plan upgrades deliberately and record them.
 11. **No verified target-OS runbook.** The Debian/Ubuntu and Fedora procedures are reference procedures, not executed on the current host. The owner selected Linux VM/VPS, but the distribution/version and host are not fixed. Run the chosen procedure on the real host and record it.
-12. **No Phase 0 completion record.** The environment facts are scattered across `CURRENT_STATE.md`, `TECH_STACK.md`, and this file. After Phase 0, fill `docs/handoff/PHASE0_COMPLETION.md` from the template.
+12. **Phase 0 record is partial.** `docs/handoff/PHASE0_COMPLETION.md` exists with actual local outputs, but MySQL/Apache/browser fields and N4a are marked not done. Finish them on the parity host.
 13. **No fresh-machine handoff rehearsal.** The docs have not been tested by a different model/operator on a clean machine without this chat. Run N4a in `NEXT_STEPS.md` and record gaps before claiming portability.
 
 ---

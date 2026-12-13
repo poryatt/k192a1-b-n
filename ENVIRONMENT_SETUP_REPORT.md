@@ -78,7 +78,8 @@ The installed AAS snapshot is commit `a947cc0`, **not** the upstream `v22.2.0` t
 | Application code present | ✅ None |
 | Install scripts | ✅ `bash -n` passed |
 | External installer test | ⚠️ `animate` installed; Taste fetch hit a transient HTTP/2 reset |
-| PHP/MySQL/Apache checks | ❌ Not run — tools not installed |
+| PHP checks | ✅ Run in Phase 0 — see §9 |
+| MySQL/Apache checks | ❌ Not run — not installed |
 
 The Taste failure was a network interruption, not a partial install. The existing `design-taste-frontend` directory is intact and hash-verified. Retry guidance is in `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §8.
 
@@ -102,10 +103,12 @@ If the manifest checker is not present in `/tmp`, use the inline script in `AI_H
 
 ## 6. Constraints and open gates
 
-- No Git repository exists yet.
-- No PHP 8.4, Composer, MySQL 8.4, or Apache is installed on the agent.
+> **Superseded in part by §9 (Phase 0 local scaffold, 2026-12-13):** Git, PHP 8.4, Composer, and the Laravel scaffold now exist. MySQL 8.4, Apache, and browser tooling still do not.
+
+- Git repository exists (`main`); Phase 0 scaffold committed at `6e9980a`.
+- PHP 8.4.28 and Composer 2.11.4 are installed on the agent; **MySQL 8.4 and Apache are not**.
 - Alpine's `composer` package depends on PHP 8.5, and its `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4. Neither is parity evidence.
-- No Laravel scaffold, migrations, tests, or application code exist.
+- Laravel 13.46.0, shell tests, and the RTL shell exist; no payroll/domain code exists.
 - Validation gates **G1, G2, G3, G4, G5, and G6 are open**.
 - Full production implementation remains blocked by G1 (pain evidence), G2 (paid pilots), and G4 (accountant approval), unless the owner records a documented override.
 - The 1405 rule values are unverified; no 1406 figures exist.
@@ -115,10 +118,9 @@ If the manifest checker is not present in `/tmp`, use the inline script in `AI_H
 ## 7. Next actions
 
 1. Read [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md) and run its verification.
-2. Review the Phase 1 validation assets; N1 is partially recorded (validation assets, Linux VM/VPS target, conditional Phase 2). Phase 0 approval is still pending.
-3. After Phase 0 approval, provision a PHP 8.4 + MySQL 8.4 + Apache verification environment and initialize Git (N2–N3).
-4. Scaffold Laravel 13 and the quality baseline only after authorization (N4).
-5. Run mock interviews, then validation interviews, paid-pilot recruitment, and accountant rule review (N5–N7).
+2. Provision the Linux VM/VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM (N3), then run MySQL migrations and record evidence in `docs/handoff/PHASE0_COMPLETION.md`.
+3. Run the browser/keyboard/print pass and the N4a fresh-machine rehearsal.
+4. Run mock interviews, then validation interviews, paid-pilot recruitment, and accountant rule review (N5–N7).
 
 See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) for acceptance criteria and skills to load.
 
@@ -128,18 +130,43 @@ See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) for acceptance cr
 
 The container was reset after the initialization session. The repository documents persisted; installed skills, Chromium, Playwright, and shell history did not.
 
-| Item | Current result |
+| Item | Current result (fresh-container check) |
 |---|---|
 | Required documents | Present |
 | 30 skills | Reinstalled from the pinned commits; `manifest verified: 30 skills`; all frontmatter names match |
 | Chromium / Playwright | Not installed; browser smoke test not run in this container |
-| PHP / Composer / MySQL 8.4 / Apache | Not installed; application toolchain still deferred to a parity environment |
-| Git repository | Not initialized |
+| PHP / Composer | Installed later in Phase 0 — see §9 |
+| MySQL 8.4 / Apache | Not installed; deferred to a parity environment |
+| Git repository | Initialized (`main`); Phase 0 scaffold `6e9980a` |
 | MCP servers | None |
-| Application code/tests | None |
+| Application code/tests | Laravel 13 shell only — see §9 |
 | Validation gates | All G1–G6 open |
 
-No application code was started. The next action is to review the Phase 1 assets and decide whether to approve **Phase 0**; after Phase 0, complete `PHASE0_COMPLETION.md` and the N4a fresh-machine rehearsal. The prior session's browser result is historical, not current evidence.
+This section records the fresh-container re-verification before Phase 0 code was written. See §9 for the later Phase 0 state; the prior session's browser result remains historical, not current evidence.
+
+---
+
+## 9. Phase 0 local scaffold (2026-12-13, later in the same day)
+
+After the owner authorized Phase 0 start (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1):
+
+| Item | Result |
+|---|---|
+| PHP | 8.4.28 with required extensions; `composer check-platform-reqs` passes |
+| Composer | 2.11.4 PHAR under PHP 8.4 (not Alpine's php85 package) |
+| Laravel | 13.46.0 scaffolded; `composer.lock` committed |
+| Git | `main`; scaffold commit `6e9980a`; baseline `81cc41c` |
+| Database | SQLite smoke only; 3 framework migrations; **not MySQL 8.4** |
+| RTL shell | `lang="fa"`, `dir="rtl"`, skip link, local Bootstrap/Vazirmatn/Alpine/Chart.js |
+| Tests | 4 tests / 16 assertions pass |
+| Style / audit | Pint passes; `composer audit` reports no advisories |
+| HTTP smoke | `/` 200; CSS/font/JS 200; unknown path 404; no CDN URL |
+| Skills | 30/30 verified against `docs/skills/SKILLS_MANIFEST.tsv` |
+| MySQL 8.4 / Apache / TLS | **Not provisioned** |
+| Browser/a11y/print | **Not run** (no Chromium) |
+| N4a rehearsal | **Not performed** |
+
+Full evidence and gaps: [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md).
 
 ---
 
