@@ -6,7 +6,7 @@ A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initi
 
 > **Current status: Phase 0 local scaffold complete; target-host parity pending. No payroll feature, domain migration, or production data exists.**
 >
-> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. It also contains the product report, engineering workflow, documentation/ADRs, and Phase 1 validation drafts. It is **not** a working payroll product, and MySQL 8.4/Apache/VPS parity has not been provisioned. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md).
+> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. On 2026-12-13 the owner directed use of this Alpine container; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** now run locally. It is **not** a working payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) and ADR-011.
 
 ---
 
@@ -113,9 +113,16 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 
 ## 6. Environment status
 
-The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, SQLite, local Apache 2.4.72 + mod_php, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded and its local checks pass.
+The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, Apache 2.4.72 + mod_php, **MariaDB 11.8.10**, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded; migrations and DB-backed sessions work.
 
-**Not installed here:** MySQL 8.4, target-host Apache/PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Local tests use SQLite; a temporary MariaDB 11.8.10 migration smoke passed and was removed. Neither is **MySQL 8.4** parity evidence. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. Neither is acceptable as parity evidence.
+**Not installed here:** MySQL 8.4, PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Tests use in-memory SQLite. MariaDB is a **documented substitution**, not **MySQL 8.4** parity. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. The root is **tmpfs** and loses data on container recreation.
+
+Start/stop the local services with:
+
+```sh
+sh scripts/dev-services start
+sh scripts/dev-services status
+```
 
 The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
 
@@ -136,16 +143,16 @@ Do not treat a passing local shell test as evidence of payroll correctness, MySQ
 
 ## 8. Next action
 
-**Decision requested:** provide access to the **Linux VM/VPS** (PHP 8.4 + MySQL 8.4 + Apache) so target-host parity and final Phase 0 acceptance can be completed; confirm the application license.
+**Decision requested:** provide a **MySQL 8.4** host or persistent VM when parity is required, and provide durable storage/backups for the current tmpfs host; confirm the application license.
 
-On 2026-12-13 the owner approved preparing validation assets first, selected a Linux VM/VPS as the future parity target, authorized the Phase 2 prototype only after Phase 0, and authorized Phase 0 start (§3.1 of the owner decision). The local Phase 0 scaffold is committed at `6e9980a`: Laravel 13.46.0, Persian RTL shell, local assets, 4 passing tests, Pint, and `composer audit`.
+On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine container**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; framework migrations and DB-backed sessions are verified. The local scaffold is committed at `6e9980a`.
 
 The next executable steps are:
 
-1. Provision the Linux VM/VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM and record the evidence in [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) (N3).
-2. Run MySQL migrations and verify charset/timezone on that host; run a real HTTP smoke test through Apache.
+1. Keep the local runtime healthy with `sh scripts/dev-services start`; run `sh scripts/verify`.
+2. Add MySQL 8.4/PHP-FPM/TLS and durable storage on a parity host when available, then record the evidence in [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) (N3).
 3. Run the browser/keyboard/print pass once Chromium or a staging URL is available.
 4. Perform the N4a fresh-machine rehearsal and finish the remaining Phase 0 fields.
-5. Review the Phase 1 validation instruments and begin the 15 interviews.
+5. Complete the Phase 1 consent fields and protocol lock, then begin the 15 interviews.
 
 Full production implementation remains blocked by G1, G2 and G4. See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) and [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md).

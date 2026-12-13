@@ -33,6 +33,12 @@ coding_fields="$(awk -F ',' '{print NF}' docs/validation/G1_CODING_SHEET.csv | s
 [ "$coding_fields" = "17 " ] || { echo "BAD: G1_CODING_SHEET.csv field counts: $coding_fields (want 17)" >&2; exit 1; }
 echo "ok: G1 templates (17 fields per row)"
 
+echo "== dev services helper =="
+[ -x scripts/dev-services ] || { echo "MISSING: executable scripts/dev-services" >&2; exit 1; }
+sh -n scripts/g1-count
+sh -n scripts/dev-services
+echo "ok: scripts/g1-count and scripts/dev-services syntax"
+
 echo "== tests =="
 php artisan test
 

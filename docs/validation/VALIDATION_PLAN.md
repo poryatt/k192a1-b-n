@@ -3,7 +3,7 @@
 **Status:** All gates open; Phase 1 instruments drafted on 2026-12-13  
 **Rule:** No gate is “passed” without dated artifacts. Interviews, accountant approval, and paid pilots had not been completed when the report was written.
 
-> **2026-12-13:** the owner approved preparing validation assets first, selected a Linux VM/VPS as the future parity target, and authorized the Phase 2 prototype only after Phase 0. See [`OWNER_DECISION_2026-12-13.md`](OWNER_DECISION_2026-12-13.md). The instruments exist; **no interview, paid commitment, parallel run, accountant review, support drill, or pricing acceptance has been completed.**
+> **2026-12-13:** the owner approved preparing validation assets first and authorized the Phase 2 prototype only after Phase 0. The owner later directed that the product run on this Alpine container; MySQL 8.4 parity remains open (ADR-011). See [`OWNER_DECISION_2026-12-13.md`](OWNER_DECISION_2026-12-13.md). The instruments exist; **no interview, paid commitment, parallel run, accountant review, support drill, or pricing acceptance has been completed.**
 
 ### Phase 1 assets (tools, not evidence)
 

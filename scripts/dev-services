@@ -1,0 +1,74 @@
+#!/bin/sh
+# Local development services for this Alpine container.
+# MariaDB 11.8 is used here; it is NOT Oracle MySQL 8.4 parity.
+set -eu
+
+SOCKET=/run/mysqld/mysqld.sock
+PIDFILE=/run/mysqld/mysqld.pid
+DATADIR=/var/lib/mysql
+LOG=/var/log/mariadb-kabin.log
+
+start_mariadb() {
+    if mariadb-admin --socket="$SOCKET" -uroot ping >/dev/null 2>&1; then
+        echo "mariadb: already running"
+        return 0
+    fi
+    mkdir -p /run/mysqld
+    chown mysql:mysql /run/mysqld
+    nohup mariadbd --user=mysql --datadir="$DATADIR" --socket="$SOCKET" \
+        --pid-file="$PIDFILE" >"$LOG" 2>&1 &
+    i=0
+    while [ "$i" -lt 30 ]; do
+        if mariadb-admin --socket="$SOCKET" -uroot ping >/dev/null 2>&1; then
+            echo "mariadb: started"
+            return 0
+        fi
+        i=$((i + 1))
+        sleep 1
+    done
+    echo "mariadb: failed to start; see $LOG" >&2
+    return 1
+}
+
+start_apache() {
+    code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ 2>/dev/null || true)"
+    if [ -n "$code" ] && [ "$code" != "000" ]; then
+        echo "apache: already responding ($code)"
+        return 0
+    fi
+    httpd -t
+    httpd -k start
+    echo "apache: started"
+}
+
+stop_apache() {
+    httpd -k stop 2>/dev/null || true
+    echo "apache: stopped"
+}
+
+stop_mariadb() {
+    mariadb-admin --socket="$SOCKET" -uroot shutdown 2>/dev/null || true
+    echo "mariadb: stopped"
+}
+
+status_all() {
+    if mariadb-admin --socket="$SOCKET" -uroot ping >/dev/null 2>&1; then
+        echo "mariadb: up"
+    else
+        echo "mariadb: down"
+    fi
+    code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ 2>/dev/null || true)"
+    if [ -n "$code" ] && [ "$code" != "000" ]; then
+        echo "apache: up (HTTP $code)"
+    else
+        echo "apache: down"
+    fi
+}
+
+case "${1:-start}" in
+    start)   start_mariadb; start_apache ;;
+    stop)    stop_apache; stop_mariadb ;;
+    restart) stop_apache; stop_mariadb; start_mariadb; start_apache ;;
+    status)  status_all ;;
+    *) echo "usage: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

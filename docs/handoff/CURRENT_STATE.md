@@ -39,9 +39,9 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 
 - Modular monolith: `Shared`, `Identity`, `Organization`, `People`, `Time`, `Payroll`, `Rules`, `Statutory`, `Reporting`, `Notifications`, `Integrations`, `Operations`.
 - Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
-- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4, SQLite for tests; local Apache 2.4.72 + mod_php smoke; a temporary MariaDB 11.8.10 compatibility smoke (removed after evidence). **MySQL 8.4 and target-host Apache/TLS remain unprovisioned.** Node/Vite are **not** used.
+- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4; **MariaDB 11.8.10 runs locally** on `127.0.0.1:3306` (owner-directed; tests use in-memory SQLite); Apache 2.4.72 + mod_php on `127.0.0.1:8080`. **MySQL 8.4, PHP-FPM, TLS, and persistent storage remain unprovisioned.** Node/Vite are **not** used.
 - No React/Vue, no microservices, no Redis, no Docker in MVP.
-- See [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../TECH_STACK.md`](../TECH_STACK.md), ADR-001/002/005/010.
+- See [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../TECH_STACK.md`](../TECH_STACK.md), ADR-001/002/005/010/011.
 
 ## 4. Implemented features
 
@@ -115,18 +115,18 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | PHP | **8.4.28** (CLI; required extensions present, Zend OPcache loaded) |
 | Composer | **2.11.4** (PHAR under PHP 8.4; not Alpine's php85 package) |
 | Laravel | **13.46.0** |
-| MySQL | ❌ MySQL 8.4 not installed. Temporary MariaDB 11.8.10 dev-only smoke passed migrations, then was removed; **not parity** |
-| Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on `127.0.0.1:8080`; target-host Apache/PHP-FPM/TLS not provisioned |
+| MySQL | ⚠️ **MariaDB 11.8.10 is installed and running** on `127.0.0.1:3306` (owner-directed substitution). MySQL 8.4 itself is **not installed**; not parity |
+| Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on `127.0.0.1:8080`; PHP-FPM/TLS not provisioned |
 | Node / npm | ❌ Not installed (no Vite/npm runtime needed) |
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ❌ Not installed in this container (skill helpers requiring them are not run) |
 | Chromium / Playwright | ❌ Not installed; no browser/a11y pass performed |
-| Disk / RAM / CPU | ~1.2 GB tmpfs, ~564 MB free / 2.3 GB / 2 vCPU |
+| Disk / RAM / CPU | ~1.2 GB tmpfs, ~143 MB free after MariaDB / 2.3 GB / 2 vCPU |
 | Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, clean working tree |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
-The Alpine container is a **local scaffold/test** environment, not production parity. See ADR-007 and ADR-010.
+The Alpine container is the **owner-directed local runtime**, not production parity. `/` is tmpfs, so packages, database data, and `.env` are lost if the container is recreated. See ADR-007, ADR-010, and ADR-011.
 
 ## 8. Tests and verification executed
 
@@ -138,20 +138,21 @@ The Alpine container is a **local scaffold/test** environment, not production pa
 | `composer check-platform-reqs` | Passed (PHP 8.4.28 and required extensions) |
 | `sh scripts/verify` | Passed end-to-end |
 | `php artisan about` | Laravel 13.46.0, PHP 8.4.28, locale fa, timezone UTC |
-| `php artisan migrate:status` | 3 framework migrations ran on SQLite (not MySQL parity) |
-| HTTP smoke (`php artisan serve`) | `/` 200; CSS/bootstrap/font/Alpine 200; unknown path 404; no CDN URL in HTML |
+| `php artisan migrate:status` | 3 framework migrations ran on **MariaDB 11.8.10** (not MySQL 8.4) |
+| HTTP smoke (`php artisan serve`) | `/` 200; CSS/bootstrap/font/Alpine 200; unknown path 404; no CDN URL in HTML (historical) |
 | HTTP smoke (local Apache 2.4.72 + mod_php) | `/` 200; CSS 200; Bootstrap RTL 200; font 200; Alpine 200; 404 shell; no CDN URL |
-| SQLite session write via Apache | Initially 500 (`readonly database`); fixed by `root:apache` + group write; then 200 |
+| Apache → PHP → MariaDB session write | MariaDB `sessions` row count went 0 → 1 after the request; `storage/logs/laravel.log` empty |
+| SQLite session write via Apache | Historical: initially 500 (`readonly database`); fixed by `root:apache` + group write |
 | RTL shell | `dir="rtl"`, `lang="fa"`, Persian copy, local assets |
 | Browser keyboard/screen-reader pass | **Not run** (no Chromium/Playwright; no assistive tech) |
 | MySQL 8.4 migrations | **Not run** (not provisioned) |
-| MariaDB 11.8 compatibility smoke | `migrate:fresh --force` passed (9 tables); **not MySQL 8.4 evidence**; package removed afterwards |
-| Apache/PHP-FPM (target) | **Not run** (not provisioned); local mod_php smoke passed |
+| MariaDB 11.8 runtime migrations | `php artisan migrate --force` passed (9 tables); session write verified; **not MySQL 8.4 evidence** |
+| Apache/PHP-FPM (target) | **Not run**; local mod_php runtime serves HTTP 200 |
 | Queue worker / scheduler | **Not run** (no jobs; commands not exercised) |
-| Backup/restore | **Not run** (no application database) |
+| Backup/restore | **Not run** (database exists; no backup/restore exercised) |
 | Fresh-machine rehearsal | **Not performed** |
 
-No payroll feature is claimed working. SQLite results are not MySQL 8.4 evidence.
+No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 evidence.
 
 ## 9. Decisions recorded
 
@@ -166,12 +167,14 @@ No payroll feature is claimed working. SQLite results are not MySQL 8.4 evidence
 | ADR-007 | Environment and tooling |
 | ADR-008 | Validation gates and prototype boundary |
 | ADR-009 | No public API in MVP |
-| ADR-010 | Phase 0 local scaffold environment and deferred parity |
+| ADR-010 | Phase 0 local scaffold environment and deferred parity (partly superseded) |
+| ADR-011 | Owner-directed Alpine host and MariaDB 11.8 substitution |
 
 ## 10. Known gaps and risks (summary)
 
-- MySQL 8.4, target-host Apache/PHP-FPM, TLS, and the VPS are **not provisioned**. Local Apache/MariaDB smokes do not close parity.
-- Local tests run on SQLite only; they are not MySQL 8.4 evidence.
+- **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity.
+- The host root is **tmpfs**; database data and configuration are lost on container recreation. No off-host backup exists.
+- Tests run on in-memory SQLite only; they are not MySQL 8.4 evidence.
 - No browser, keyboard, screen-reader, contrast, or 320px/200% zoom pass has been run.
 - Fresh-machine rehearsal (N4a) has not been performed.
 - License choice is unresolved; `composer.json` has no `license` field (Composer warns).
@@ -188,36 +191,38 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 
 ## 11. Incomplete work
 
-- VPS provisioning: PHP 8.4 + extensions, MySQL 8.4, Apache/PHP-FPM, TLS, database/user, services.
-- MySQL migrations and charset/timezone verification.
+- **MySQL 8.4** provisioning and verification; PHP-FPM; TLS. MariaDB 11.8, Apache mod_php, and local migrations are done.
+- MySQL 8.4 charset/timezone/mode verification (MariaDB values recorded, not equivalent).
 - Browser/a11y/print verification (Chromium/Playwright and manual pass).
-- Queue worker, scheduler, backup/restore smoke test.
+- Queue worker, scheduler, backup/restore smoke test; off-host backup for the tmpfs host.
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
-- Phase 1 instrument review, execution pack, and 15 interviews; G1.
+- Phase 1 consent fields, protocol lock, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
 - Phase 2 synthetic-data prototype (only after explicit confirmation).
 - All payroll features, domain migrations, tests, and deployments.
 
-## 12. Session handoff record (2026-12-13, Phase 0 local scaffold)
+## 12. Session handoff record (2026-12-13, owner-directed local runtime)
 
-- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed local Apache 2.4.72 + mod_php and verified the shell over HTTP; ran a temporary MariaDB 11.8.10 migration smoke (9 tables) and removed it to reclaim disk. Phase 1 prep: added the execution checklist, G1 tracker/coding templates, and a synthetic dry run; revised the interview kit, consent form, and coding rubric to v0.2.
-- **Unfinished:** MySQL 8.4/Apache/VPS provisioning; MySQL migrations; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all real validation interviews and product work.
-- **Status:** Phase 0 local scaffold verified; Phase 0 parity acceptance **not** complete; all gates open.
+- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed Apache 2.4.72 + mod_php; then, on the owner's instruction, installed **MariaDB 11.8.10** permanently on `127.0.0.1:3306`, created `kabin_payroll`, ran framework migrations (9 tables), switched `.env` to MariaDB, verified Apache → PHP → MariaDB session writes, and added `scripts/dev-services`. Phase 1 prep: execution checklist, G1 tracker/coding templates, synthetic dry run, and kit/consent/rubric v0.2.
+- **Unfinished:** MySQL 8.4, PHP-FPM, TLS, persistent storage/backup; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all real validation interviews and product work.
+- **Status:** local runtime verified; **MySQL 8.4 parity not complete**; all gates open.
 - **Skills:** 30 restored under `/root/.agents/skills`; 26 AAS@`a947cc0` plus EMIL `animate`, TASTE `design-taste-frontend`, FIND `find-skills`, IMP `impeccable`; manifest verification recorded in `PHASE0_COMPLETION.md`.
 - **MCP servers:** none configured; none required.
-- **Dependency/config changes:** PHP 8.4.28 + extensions, Composer 2.11.4, bash 5.3.9, local Apache 2.4.72 + mod_php; Node absent; MySQL 8.4/Chromium absent; MariaDB 11.8 smoke installed then removed; Laravel 13.46.0 with PHPUnit 12.5.48 and Pint 1.32.3; no Vite/npm.
-- **Decisions:** stack retained; local SQLite is smoke-only; Alpine is not parity; no payroll logic or real data; ADR-010 records the local scaffold boundary.
+- **Dependency/config changes:** PHP 8.4.28 + extensions, Composer 2.11.4, bash 5.3.9, Apache 2.4.72 + mod_php, MariaDB 11.8.10; Node absent; MySQL 8.4/Chromium absent; Laravel 13.46.0 with PHPUnit 12.5.48 and Pint 1.32.3; no Vite/npm.
+- **Decisions:** stack target retained; **MariaDB substitution recorded in ADR-011**; MySQL 8.4 parity remains open; no payroll logic or real data.
 - **Known issues:** see §10 and [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
-- **Exact next steps:** provision the VPS (N3), verify MySQL 8.4/Apache, run migrations on MySQL, run browser/a11y checks, perform N4a, then finalize `PHASE0_COMPLETION.md`. See [`NEXT_STEPS.md`](NEXT_STEPS.md).
-- **Resources still needed:** original `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md`; VPS access; MySQL 8.4 and Apache on a parity host; official rule sources and accountant review. No secrets are stored here.
+- **Exact next steps:** run `sh scripts/dev-services start`; verify `sh scripts/verify` + HTTP; continue Phase 1. For MySQL 8.4 parity, provide a MySQL 8.4 host or approve a persistent VM. See [`NEXT_STEPS.md`](NEXT_STEPS.md).
+- **Resources still needed:** original `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md`; MySQL 8.4 parity host; persistent storage/backup; official rule sources and accountant review. No secrets are stored here.
+- **Security:** the root password shared in chat is **not** stored; rotate it. `.env` is `640 root:apache`; MariaDB listens on loopback only.
 
 ## 13. Next action
 
-1. Provision/verify the Linux VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM (N3), then run migrations and record evidence.
-2. Run the browser/a11y/print pass once Chromium or a staging URL is available.
-3. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
-4. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5) in parallel.
-5. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
+1. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
+2. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
+3. Run the browser/a11y/print pass once Chromium or a staging URL is available.
+4. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
+5. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
+6. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 

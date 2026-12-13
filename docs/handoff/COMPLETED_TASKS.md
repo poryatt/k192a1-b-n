@@ -95,6 +95,10 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 | 51 | Ran a synthetic interview/coding dry run and applied findings | [`../validation/MOCK_INTERVIEW_DRY_RUN_FA.md`](../validation/MOCK_INTERVIEW_DRY_RUN_FA.md): 2 fabricated cases; D1–D7 findings; **not evidence** | Complete; instruments revised |
 | 52 | Revised interview kit, consent form, and coding rubric to v0.2 | Added companion-code field, protocol lock, data-controller/retention fields, access/correction rights, oral-consent text, amendment log | Done; legal owner review pending |
 | 53 | Added `scripts/g1-count` for reproducible G1 counting | Dedupes by company, requires valid+consent+three top pains, recomputes hits from P01/P03/P04, flags `g1_hit` mismatches | Tested on synthetic TSV only; no real data |
+| 54 | Installed and ran MariaDB 11.8.10 on `127.0.0.1:3306` | `utf8mb4_unicode_ci`, UTC, strict mode; `kabin_payroll`; loopback only; password only in `.env` | Done (not MySQL 8.4) |
+| 55 | Ran framework migrations and DB session test on MariaDB | 9 tables; Apache request wrote a `sessions` row; Laravel log empty | Done |
+| 56 | Added `scripts/dev-services` and verify checks | `start`/`stop`/`restart`/`status`; syntax/executable checks in `scripts/verify` | Done |
+| 57 | Added ADR-011 and updated environment/handoff docs | Records owner-directed Alpine host, MariaDB substitution, tmpfs risk, and remaining parity gaps | Done |
 
 **Not done in Phase 1 prep:** real interviews, signed consent records, coded data, second review, G1 result. No gate moved.
 
@@ -107,7 +111,8 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - `architecture` skill load verified via native tool.
 - Version claims verified against sources on 2026-12-13; no claim that they remain current later.
 - No command output was fabricated; unrun checks are reported as unrun.
-- 2026-12-13 Phase 1 prep check: 51 Markdown files (excluding `vendor/`) had no broken relative links and balanced code fences; `G1_TRACKER.tsv` has 16 columns per row; `G1_CODING_SHEET.csv` has 16 fields per row. This checks formatting only, not content accuracy or legal validity.
+- 2026-12-13 Phase 1 prep check: 51 Markdown files (excluding `vendor/`) had no broken relative links and balanced code fences; `G1_TRACKER.tsv` and `G1_CODING_SHEET.csv` have 17 fields per row. This checks formatting only, not content accuracy or legal validity.
+- 2026-12-13 owner-directed runtime check: MariaDB `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`; `php artisan migrate:status` shows 3 migrations / 9 tables; `curl /` → 200; `sessions` row written; `storage/logs/laravel.log` 0 bytes; root@localhost uses `unix_socket`; TCP root login denied; `scripts/dev-services status` → both up.
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

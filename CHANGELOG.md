@@ -28,6 +28,15 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 - Revised [`INTERVIEW_KIT_FA.md`](docs/validation/INTERVIEW_KIT_FA.md), [`CONSENT_FORM_FA.md`](docs/validation/CONSENT_FORM_FA.md), and [`PAIN_CODING_RUBRIC_FA.md`](docs/validation/PAIN_CODING_RUBRIC_FA.md) to v0.2: companion-code capture, protocol lock, data-controller/retention fields, access/correction rights, oral-consent text, and amendment log.
 - Updated the validation plan index, `CURRENT_STATE.md`, `NEXT_STEPS.md` (N5), and `COMPLETED_TASKS.md`. **Zero real interviews; G1 remains open.**
 
+### Changed — 2026-12-13 (owner-directed local runtime)
+
+- The owner directed that the product run **on this Alpine container**, not a separate VM/VPS, and supplied root credentials. The agent was already root; the password is **not stored** and should be rotated.
+- Installed **MariaDB 11.8.10** permanently, bound to `127.0.0.1:3306`, with `utf8mb4`/`utf8mb4_unicode_ci`, UTC, and strict SQL mode. Created `kabin_payroll` and user `kabin`; generated password lives only in the git-ignored `.env` (`640 root:apache`).
+- Ran `php artisan migrate --force`: 9 framework tables created. Verified Apache → PHP → MariaDB session writes; `storage/logs/laravel.log` empty after the request.
+- Added `scripts/dev-services {start|stop|restart|status}` and wired syntax/executable checks into `scripts/verify`.
+- Added **ADR-011** and marked ADR-010 partly superseded. Updated `PHASE0_COMPLETION.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, `TECH_STACK.md`, `README.md`, and `ENVIRONMENT_SETUP_REPORT.md`.
+- **Still not done:** MySQL 8.4, PHP-FPM, TLS, durable storage/backup, browser/a11y, N4a. The host is tmpfs-backed and **not production-ready**; no gate moved.
+
 ### Added — 2026-12-13
 
 - Read and reconciled `AGENTS.md`, `OPENCODE_MASTER_PROMPT_HRM.md`, and the complete `FINAL_REPORT_FA.md`.

@@ -4,7 +4,7 @@
 **Date:** 2026-12-13
 **Related:** `docs/plans/IMPLEMENTATION_PLAN.md` §2, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §6/§9, `docs/handoff/NEXT_STEPS.md` N2–N4a
 
-> This record replaces the template for the fields that are actually evidenced. Fields that depend on the owner's Linux VM/VPS (MySQL 8.4, Apache, TLS, fresh-machine rehearsal) are marked **NOT DONE**. Do not read this document as final Phase 0 acceptance.
+> This record replaces the template for the fields that are actually evidenced. **On 2026-12-13 the owner directed that the product be built and run on this Alpine container, not on a separate VM/VPS.** Apache and MariaDB now run here. MySQL 8.4 parity, PHP-FPM, TLS, and the fresh-machine rehearsal remain **NOT DONE**. Do not read this document as final Phase 0 acceptance.
 
 ---
 
@@ -13,7 +13,7 @@
 - Owner approval reference (dated): `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1 — Phase 0 start authorized 2026-12-13.
 - Approved scope: Git hygiene / local toolchain / Laravel 13 scaffold / Persian RTL shell / local assets / quality baseline / handoff.
 - Explicitly out of scope: payroll or insurance logic; 1405/1406 rule values; real employee or payroll data; authentication/RBAC implementation; database domain schema; statutory exports; production deployment; VPS provisioning in this container.
-- Overrides or exceptions: local smoke tests use SQLite because MySQL 8.4 is unavailable on Alpine. This is **not** parity and must not be cited as MySQL evidence.
+- Overrides or exceptions: on 2026-12-13 the owner directed use of **this Alpine container** and supplied root credentials. Alpine provides **MariaDB 11.8.10**, not Oracle MySQL 8.4, so the local runtime uses MariaDB with a documented deviation (ADR-011). Tests still use in-memory SQLite. **This is not MySQL 8.4 parity** and must not be cited as MySQL evidence.
 
 ## 2. Operator and repository
 
@@ -46,9 +46,9 @@
 | Composer | `composer --version` | `Composer version 2.11.4 2026-12-09 16:36:26`, running on PHP 8.4.28 (PHAR, not Alpine's php85 package) |
 | Composer platform check | `composer check-platform-reqs` | Passed — all required platform packages satisfied on PHP 8.4.28 |
 | Laravel | `php artisan --version` | `Laravel Framework 13.46.0` |
-| MySQL | `mysql --version` / `mariadb --version` | **MySQL 8.4 NOT INSTALLED.** A temporary **MariaDB 11.8.10** dev-only smoke was run and then removed to reclaim tmpfs; it is **not** MySQL 8.4 |
-| MySQL connection | `mysql -e "SELECT VERSION(), @@character_set_server, @@collation_server, @@time_zone;"` | MariaDB smoke: `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_general_ci`, `SYSTEM`. **MySQL 8.4 connection NOT RUN.** |
-| Apache | `apache2ctl -v` / `httpd -v` | `Server version: Apache/2.4.72 (Unix)` — **local Alpine smoke only, not target parity**; `php84-apache2` mod_php loaded |
+| MySQL | `mariadb --version` | **MySQL 8.4 NOT INSTALLED.** Alpine packages **MariaDB 11.8.10**, now installed and used as the local runtime database (owner-directed). It is **not** Oracle MySQL 8.4 |
+| MySQL connection | `mariadb -h127.0.0.1 -e "SELECT VERSION(), @@character_set_server, @@collation_server, @@time_zone;"` | `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`. **MySQL 8.4 connection NOT RUN.** |
+| Apache | `httpd -v` | `Server version: Apache/2.4.72 (Unix)` — local host; `php84-apache2` mod_php, not PHP-FPM/TLS parity |
 | Node / npm (if used) | `node --version` / `npm --version` | NOT INSTALLED; not used (no Vite/npm runtime) |
 | Git | `git --version` | `git version 2.56.1` |
 | Bash (needed by installer script) | `bash --version` | `GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)` |
@@ -59,10 +59,11 @@ Composer direct dependencies (from `composer.lock`): `laravel/framework v13.46.0
 ## 5. Services and paths
 
 - Application root: `/home/project`.
-- Web document root: `public/` (not served by Apache here; `php artisan serve` used for smoke).
-- PHP-FPM service / socket: **NOT PROVISIONED**.
-- Apache service / vhost file: **LOCAL ONLY** — Alpine `apache2 2.4.72` + `php84-apache2` (mod_php), `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, DocumentRoot `/home/project/public`. Target-host Apache/PHP-FPM vhost and TLS remain **NOT PROVISIONED**.
-- MySQL service / socket / port: **TARGET NOT PROVISIONED.** Temporary local MariaDB 11.8.10 dev-only smoke used `/run/mysqld/mysqld.sock` and `127.0.0.1:3306`; stopped and removed after evidence.
+- Web document root: `public/`, served by Apache at `http://127.0.0.1:8080/`.
+- PHP-FPM service / socket: **NOT PROVISIONED** (mod_php is used).
+- Apache service / vhost file: **RUNNING LOCALLY** — Alpine `apache2 2.4.72` + `php84-apache2` (mod_php), `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, DocumentRoot `/home/project/public`. Target PHP-FPM/TLS parity remains **NOT PROVISIONED**.
+- MariaDB service / socket / port: **RUNNING LOCALLY** — `/run/mysqld/mysqld.sock`, `127.0.0.1:3306`, database `kabin_payroll`, user `kabin`. Bound to loopback only. **Not MySQL 8.4.**
+- Service helper: `sh scripts/dev-services {start|stop|restart|status}`.
 - Queue worker command / supervisor: `php artisan queue:work` documented; **NOT EXERCISED** (no jobs).
 - Scheduler command / cron: `php artisan schedule:work` / cron entry documented; **NOT EXERCISED**.
 - Log locations: `storage/logs/laravel.log`.
@@ -71,14 +72,14 @@ Composer direct dependencies (from `composer.lock`): `laravel/framework v13.46.0
 
 ## 6. Database and application configuration
 
-- Database name: `kabin_payroll` (target, `.env.example`); local smoke uses `database/database.sqlite` (git-ignored).
-- Database user (no password): `kabin` (target placeholder).
-- Charset / collation: MariaDB smoke — server `utf8mb4_general_ci`, Laravel tables `utf8mb4_unicode_ci`, connection charset `utf8mb4`. **MySQL 8.4 target NOT VERIFIED**; MySQL 8 defaults to `utf8mb4_0900_ai_ci`, so this is not interchangeable.
-- Strict SQL mode: Laravel `strict => true`; MariaDB smoke `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`. **MySQL 8.4 mode NOT VERIFIED.**
-- `.env` created from `.env.example`? Yes for local smoke; local `.env` keeps SQLite and a generated `APP_KEY`.
+- Database name: `kabin_payroll` (local MariaDB and `.env.example` target).
+- Database user (no password recorded): `kabin`.
+- Charset / collation: local MariaDB — server `utf8mb4` / `utf8mb4_unicode_ci`; Laravel tables `utf8mb4_unicode_ci`; connection charset `utf8mb4`. **MySQL 8.4 target NOT VERIFIED**; MySQL 8 defaults to `utf8mb4_0900_ai_ci`, so this is not interchangeable.
+- Strict SQL mode: Laravel `strict => true`; local MariaDB `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`. **MySQL 8.4 mode NOT VERIFIED.**
+- `.env` created from `.env.example`? Yes; local `.env` now uses MariaDB and a generated `APP_KEY`, and is ignored by Git.
 - `APP_KEY` generated per environment? Yes locally; not committed.
 - `APP_ENV` / `APP_DEBUG`: `local` / `true` (development only).
-- `APP_URL`: `http://localhost:8000`.
+- `APP_URL`: `http://127.0.0.1:8080` (local runtime).
 - Queue / cache / session drivers: `database` / `database` / `database` (target and `.env.example`); tests use `sync` / `array` / `array`.
 - Locale / timezone: `fa` / `UTC` (Jalali dates are a presentation concern; storage stays UTC).
 
@@ -118,13 +119,14 @@ Environment .. local
 Debug Mode .. ENABLED
 Timezone .. UTC
 Locale .. fa
-Database .. sqlite
+Database .. mysql
 Queue .. database
 Session .. database
 
-# database (SQLite smoke only)
+# database (MariaDB 11.8.10 local runtime; not MySQL 8.4)
 $ php artisan migrate:status
-3 framework migrations ran (users, cache, jobs) on local SQLite.
+3 framework migrations ran (users, cache, jobs) on MariaDB.
+9 framework tables created in total.
 NOT MySQL 8.4 evidence.
 
 # tests / style / audit
@@ -193,8 +195,8 @@ verified=30 mismatched=0 missing=0
 
 - [x] `git status` clean; baseline and scaffold commits exist (`81cc41c`, `6e9980a`).
 - [x] PHP 8.4.x with required extensions; `composer check-platform-reqs` passes.
-- [ ] MySQL 8.4.x connection verified; charset/timezone confirmed. **MariaDB 11.8 dev-only compatibility smoke passed; MySQL 8.4 itself NOT DONE.**
-- [ ] Apache serves the application; URL rewriting and PHP handler verified. **LOCAL SMOKE DONE** (Apache 2.4.72 + mod_php on `127.0.0.1:8080`); **target-host Apache/PHP-FPM and TLS NOT DONE.**
+- [ ] MySQL 8.4.x connection verified; charset/timezone confirmed. **MariaDB 11.8.10 now runs locally and accepted the migrations; MySQL 8.4 itself NOT DONE.**
+- [ ] Apache serves the application; URL rewriting and PHP handler verified. **DONE LOCALLY** (Apache 2.4.72 + mod_php on `127.0.0.1:8080`); **PHP-FPM/TLS NOT DONE.**
 - [x] `.env.example` contains no secrets; `.env` is git-ignored.
 - [x] `php artisan about` runs.
 - [x] Trivial PHPUnit tests pass (4 tests / 16 assertions).
@@ -203,7 +205,7 @@ verified=30 mismatched=0 missing=0
 - [x] Local assets load without CDN requests.
 - [ ] RTL shell renders; keyboard focus visible. **Rendered and CSS present; no browser/keyboard pass run.**
 - [ ] Queue worker and scheduler commands documented. **Documented, not exercised.**
-- [ ] Backup/restore smoke test recorded. **NOT DONE — no application database.**
+- [ ] Backup/restore smoke test recorded. **NOT DONE — database exists, but no backup/restore has been exercised.**
 - [x] No real employee/payroll data exists.
 - [x] No gate claimed passed.
 
@@ -216,44 +218,49 @@ verified=30 mismatched=0 missing=0
 - Time to productive environment: not measured
 - Steps that failed or were ambiguous: not measured
 - Documentation fixes made: none from a rehearsal
-- Remaining owner-provided inputs (access, DNS, secrets): VPS access, domain/DNS, TLS method, MySQL credentials
+- Remaining owner-provided inputs (access, DNS, secrets): root rotation; domain/DNS and TLS method if external access is required; persistent volume/backup if this host is to be durable
 - Can a fresh model run the verification and tests? **Unproven**
 - Evidence / notes: N4a remains open; see `NEXT_STEPS.md`.
 
-## 10. Local Apache and MariaDB dev-only smoke (not parity)
+## 10. Owner-directed local running environment (not MySQL 8.4 parity)
 
-Added after the initial Phase 0 record to reduce environment risk while the VPS is unavailable. Neither item closes target-host parity.
+On 2026-12-13 the owner directed that the product run **on this Alpine container**, not on another VM/VPS, and supplied root credentials. This section records what actually runs. The earlier temporary Apache/MariaDB smoke is retained as history; the current state is the running local environment, which is **tmpfs-backed and ephemeral**.
 
-### Apache 2.4.72 local smoke
+### Apache 2.4.72 + mod_php
 
 - Installed `apache2 2.4.72-r0` + `php84-apache2` (mod_php) in the Alpine container.
 - Vhost: `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, `DocumentRoot /home/project/public`, `FallbackResource /index.php`.
-- Results: `/` 200, CSS 200, Bootstrap RTL CSS 200, Vazirmatn woff2 200, Alpine JS 200, unknown path 404 with the Persian shell, `Server: Apache/2.4.72 (Unix)`, no CDN URL.
-- Initial `/` returned 500 because the SQLite session write failed (`attempt to write a readonly database`); fixed by `chown root:apache database` + group write. This is a **local file-permission fix**, not a MySQL finding.
-- **Not verified:** Apache with PHP-FPM (mod_php was used), TLS, real vhost on the VPS, firewall.
+- Current results: `/` 200, CSS 200, Bootstrap RTL CSS 200, Vazirmatn woff2 200, Alpine JS 200, unknown path 404 with the Persian shell, `Server: Apache/2.4.72 (Unix)`, no CDN URL.
+- The earlier temporary 500 was a SQLite session-write permission error (`attempt to write a readonly database`); the runtime now uses MariaDB, and the Laravel log is empty after the switch.
+- **Not verified:** PHP-FPM, TLS, external DNS/firewall.
 
-### MariaDB 11.8.10 dev-only compatibility smoke
+### MariaDB 11.8.10 local runtime
 
-- Installed `mariadb 11.8.10-r0` + client, initialized `/var/lib/mysql`, and ran on `127.0.0.1:3306` with `--skip-networking=0` (Alpine's default config sets `skip-networking`).
-- Created `kabin_payroll` (`utf8mb4` / `utf8mb4_unicode_ci`) and user `kabin`; no production credentials.
-- `php artisan migrate:fresh --force` succeeded: `users`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens`, `sessions`.
-- Server values: `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_general_ci`, `time_zone=SYSTEM`, `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`.
-- Laravel table collation: `utf8mb4_unicode_ci`; `strict => true`.
-- **This is MariaDB, not MySQL 8.4.** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, its own `sql_mode`) and MySQL-specific behaviour remain unverified.
-- MariaDB was **stopped and removed** after recording evidence because the tmpfs is small (~130 MB free at peak with it installed). The evidence above remains valid for the run; the package is no longer present.
+- Installed `mariadb 11.8.10-r0` + client, initialized `/var/lib/mysql`, and run on `127.0.0.1:3306`.
+- Config `/etc/my.cnf.d/zz-kabin.cnf` overrides Alpine's default `skip-networking`: `bind-address=127.0.0.1`, `port=3306`, `utf8mb4`, `utf8mb4_unicode_ci`, `default-time-zone='+00:00'`, strict `sql_mode`, `performance_schema=OFF`, `innodb_buffer_pool_size=128M`.
+- Created `kabin_payroll` (`utf8mb4` / `utf8mb4_unicode_ci`) and user `kabin`@`127.0.0.1`; the generated password exists only in the git-ignored `.env` and is not recorded here.
+- `php artisan migrate --force` succeeded: `users`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens`, `sessions`.
+- Server values: `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `time_zone=+00:00`, `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`.
+- Laravel table collation: `utf8mb4_unicode_ci`; `strict => true`; `.env` is `640 root:apache` and Git-ignored.
+- HTTP request through Apache wrote a row to `sessions` via MariaDB; this proves the Apache → PHP → MariaDB path works locally.
+- Start/stop/status: `sh scripts/dev-services {start|stop|restart|status}`.
+- **This is MariaDB, not MySQL 8.4.** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, its own `sql_mode`), replication, and MySQL-specific behaviour remain unverified.
+- **Ephemeral storage:** `/` and `/home/project` are on a 1.2 GB **tmpfs**. Container recreation loses packages, database data, and `.env`. This cannot be the production host without persistent storage and backups.
+- Disk after install: about **143 MB free**; avoid adding large packages.
 
 ## 11. Known gaps and next steps
 
-- Gaps: MySQL 8.4 / Apache / TLS / VPS not provisioned; SQLite is smoke-only; no browser, keyboard, screen-reader, contrast, or zoom pass; no queue/scheduler/backup exercise; no fresh-machine rehearsal; license not chosen; 1405 values unverified; no 1406 values.
-- Deferred items (with reason): domain schema and payroll features (blocked by gates and Phase 2 approval); auth/RBAC (not needed for the shell); MySQL migrations (host unavailable).
-- Exact next step for the next session: provision the Linux VM/VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM (N3); run migrations there; record MySQL charset/timezone and HTTP evidence; then run N4a.
-- Next session should read: `AGENTS.md`, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`.
+- Gaps: **MySQL 8.4** not installed; the runtime uses MariaDB 11.8.10 by owner direction. PHP-FPM and TLS not configured. No persistent disk (tmpfs), no off-host backup. No browser, keyboard, screen-reader, contrast, or zoom pass; no queue/scheduler/backup exercise; no fresh-machine rehearsal; license not chosen; 1405 values unverified; no 1406 values.
+- Deferred items (with reason): domain schema and payroll features (blocked by gates and Phase 2 approval); auth/RBAC (not needed for the shell); MySQL 8.4 validation (unavailable on Alpine).
+- Exact next step for the next session: run `sh scripts/dev-services start`; verify `sh scripts/verify` and HTTP; then continue Phase 1. To close MySQL 8.4 parity, a host with MySQL 8.4 or an approved persistent VM is still required.
+- Next session should read: `AGENTS.md`, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, ADR-011.
+- **Owner action:** rotate the root password shared in chat; it is not stored in this repository.
 
 ## 12. Sign-off
 
 - Completed by: OpenCode agent (Phase 0 local scaffold).
 - Date: 2026-12-13.
 - Reviewed by: **Owner review pending.**
-- Notes: This record is honest about the split between local scaffold and target-host parity. Phase 0 is **not** fully accepted until §8 MySQL/Apache/browser items and §9 are complete, or the owner records a documented, time-boxed exception.
+- Notes: This record is honest about the split between the local running environment and target parity. Phase 0 is **not** fully accepted until the MySQL 8.4/browser items and §9 are complete, or the owner records a documented, time-boxed exception. On 2026-12-13 the owner directed this container as the host; ADR-011 records the MariaDB substitution and the ephemeral-storage risk.
 
 **Rule:** If any required field is blank, Phase 0 is not complete. Do not replace missing evidence with a narrative claim.

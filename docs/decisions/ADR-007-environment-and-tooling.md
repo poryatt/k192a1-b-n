@@ -72,7 +72,7 @@ The agent environment is not the product environment. Confusing them would produ
 ## Update — 2026-12-13 (Phase 0 local scaffold: PHP/Composer now present, parity still absent)
 
 - PHP **8.4.28** with the required extensions, Composer **2.11.4** (PHAR run under PHP 8.4), Git 2.56.1, and Bash 5.3.9 are now installed in the Alpine agent. Laravel **13.46.0** is scaffolded; four shell tests, Pint, and `composer audit` pass locally.
-- Local smoke tests use **SQLite**, because MySQL 8.4 and Apache remain absent. This is not MySQL 8.4 or Apache parity; see ADR-010 and `docs/handoff/PHASE0_COMPLETION.md`.
+- Tests use **in-memory SQLite**; the runtime database is now **MariaDB 11.8.10** (see the owner-directed update below). Neither is MySQL 8.4 evidence; see ADR-010, ADR-011, and `docs/handoff/PHASE0_COMPLETION.md`.
 - Alpine's `composer` package still depends on PHP 8.5, so the PHAR is used. Alpine's `mysql` is still MariaDB 11.8, not MySQL 8.4.
 - Chromium/Playwright, Node, Python, and jq are absent in this container; no browser/a11y pass was run.
 - The parity decision in this ADR is unchanged: the VPS is still required for final Phase 0 acceptance.
@@ -81,8 +81,16 @@ The agent environment is not the product environment. Confusing them would produ
 
 - Installed Alpine `apache2 2.4.72` + `php84-apache2` (mod_php). Served `/home/project/public` on `127.0.0.1:8080`; `/`, CSS, Bootstrap RTL, Vazirmatn, and Alpine returned 200; unknown path returned the Persian 404 shell. This is a **local mod_php smoke**, not PHP-FPM/TLS parity.
 - A temporary **MariaDB 11.8.10** instance passed `php artisan migrate:fresh --force` (9 framework tables). Charset was `utf8mb4`; Laravel tables used `utf8mb4_unicode_ci`; server collation was `utf8mb4_general_ci`. This is **not MySQL 8.4**: MySQL 8 defaults and server behaviour remain unverified.
-- MariaDB was stopped and removed after evidence to protect the ~1.2 GB tmpfs; the package is not currently installed.
+- MariaDB was stopped and removed after that smoke to protect the ~1.2 GB tmpfs; the package was not installed at that point.
 - The parity decision in this ADR is unchanged: the VPS with MySQL 8.4 + Apache/PHP-FPM + TLS is still required for final Phase 0 acceptance.
+
+## Update — 2026-12-13 (owner-directed local runtime on this container)
+
+- The owner instructed that the product run **on this Alpine container**, not a separate VM/VPS, and supplied root credentials. ADR-011 records the decision and its limits.
+- **MariaDB 11.8.10 is now installed and running** on `127.0.0.1:3306`; `kabin_payroll` uses `utf8mb4_unicode_ci`, UTC, strict mode. Apache 2.4.72 + mod_php serves the shell on `127.0.0.1:8080`.
+- `php artisan migrate --force` passed; a request through Apache wrote a `sessions` row via MariaDB. `scripts/dev-services` starts/stops/checks both services.
+- **MySQL 8.4, PHP-FPM, and TLS remain unverified.** The host is tmpfs-backed and ephemeral; it is not a production substitute.
+- Root password shared in chat is not stored; the owner should rotate it.
 
 ## References
 

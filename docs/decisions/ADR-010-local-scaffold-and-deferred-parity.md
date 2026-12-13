@@ -1,6 +1,6 @@
 # ADR-010: Phase 0 Local Scaffold on Alpine and Deferred Target-Host Parity
 
-- **Status:** Accepted (2026-12-13) — local scaffold only; parity acceptance remains open
+- **Status:** Superseded in part by **ADR-011** (2026-12-13) — the owner directed this Alpine host; MariaDB 11.8 now runs locally; MySQL 8.4 parity remains open
 - **Date:** 2026-12-13
 - **Deciders:** Engineering (under owner's Phase 0 start authorization)
 - **Related:** `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1, ADR-002, ADR-005, ADR-007, `docs/handoff/PHASE0_COMPLETION.md`
@@ -50,3 +50,7 @@ Doing nothing until the VPS exists would block the RTL shell, asset policy, and 
 - Local Apache 2.4.72 + mod_php now serves the RTL shell on `127.0.0.1:8080`; this validates the document root, `FallbackResource`, static assets, and Persian 404 without claiming PHP-FPM/TLS parity.
 - A temporary MariaDB 11.8.10 instance accepted the framework migrations; the run confirmed connection/auth and schema creation but **not** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, MySQL `sql_mode`).
 - MariaDB was removed after the smoke to reclaim tmpfs. The deferred-parity decision in this ADR stands.
+
+## Superseding note — 2026-12-13
+
+The owner then directed that the product run on this Alpine container rather than a separate VM/VPS. **ADR-011** records the resulting decision: Apache + MariaDB 11.8 run locally, `.env` uses MariaDB, and MySQL 8.4/PHP-FPM/TLS parity remains open. Where this ADR says the local runtime must remain SQLite or that MariaDB must not be installed, ADR-011 supersedes it.

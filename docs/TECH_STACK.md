@@ -74,12 +74,12 @@ Verify with `php -m` and Composer's platform check at install time. Do not assum
 
 | Environment | Purpose | Stack | Status |
 |---|---|---|---|
-| Agent (current container) | Local scaffold/smoke only | Alpine 3.25, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, SQLite, local Apache 2.4.72 + mod_php, 30 skills (manifest-verified); no MySQL 8.4/Chromium/Node | Local tests run on SQLite; Apache smoke passes; MariaDB 11.8 compatibility smoke only — not parity |
+| Agent (current container) | **Owner-directed local runtime** | Alpine 3.25, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, **MariaDB 11.8.10**, Apache 2.4.72 + mod_php, 30 skills; no MySQL 8.4/Chromium/Node | App runs and migrations pass; tmpfs/ephemeral; **not MySQL 8.4 or production parity** |
 | Developer workstation | Build/debug | Windows + XAMPP (report assumption) or Linux VM | Not provisioned |
 | Staging | Migrations, browser/a11y/security tests | PHP 8.4 + MySQL 8.4 + Apache | Not provisioned |
 | Production/pilot | Real payroll | PHP 8.4 + MySQL 8.4 + Apache + TLS | Not provisioned |
 
-The Alpine machine is **not** production parity: its `mysql` package is MariaDB 11.8, not MySQL 8.4. Any Alpine smoke test must be labelled “MariaDB dev-only”. Alpine's `composer` package depends on PHP 8.5, so install the Composer PHAR under PHP 8.4 for target-version checks. Provisioning commands and caveats: `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`.
+The Alpine machine is **not** production parity: its `mysql` package is MariaDB 11.8, not MySQL 8.4. The owner directed use of this container, so MariaDB 11.8 is the local runtime (ADR-011); it must always be labelled “MariaDB, not MySQL 8.4”. The root is tmpfs and is not durable. Alpine's `composer` package depends on PHP 8.5, so use the Composer PHAR under PHP 8.4. Provisioning commands and caveats: `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`.
 
 ## 6. Frontend assets and build policy
 

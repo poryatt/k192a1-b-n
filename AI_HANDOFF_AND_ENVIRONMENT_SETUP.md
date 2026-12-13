@@ -64,8 +64,8 @@ If the machine contradicts this document, the machine wins. Update this document
 | Browser smoke test | ❌ Not run in this container | Prior session passed with system Chromium; do not cite that as current evidence. Re-run after installing Chromium/Playwright. |
 | PHP 8.4 | ❌ Not installed | Alpine package `php84 8.4.28-r0`; `composer` package pulls PHP 8.5 — see §5.2 |
 | Composer | ❌ Not installed | Install the PHAR with PHP 8.4; do not use Alpine's `composer` package blindly |
-| MySQL 8.4 | ❌ Not installed / not available as an Alpine package | Alpine's `mysql` resolves to MariaDB 11.8.10; **not MySQL 8.4 parity** |
-| Apache 2.4 | ❌ Not installed | Alpine package `apache2 2.4.72-r0` |
+| MySQL 8.4 | ❌ Not installed | Alpine's `mysql` resolves to **MariaDB 11.8.10**, which is installed and used locally; **not MySQL 8.4 parity** |
+| Apache 2.4 | ✅ Installed and running locally | Alpine `apache2 2.4.72-r0` + `php84-apache2`; `127.0.0.1:8080` |
 | `gh` (GitHub CLI) | ❌ Not installed | Optional; no remote repository exists |
 | Skills | ✅ 30 installed and manifest-verified | `/root/.agents/skills`; 26 from AAS + 4 external; reinstalled from the pinned commits in this container |
 | Disk | ~1.9 GB free on a 2.5 GB tmpfs | Recheck with `df -h /`; Chromium would add roughly 1 GB, so it was not installed |
@@ -74,7 +74,9 @@ If the machine contradicts this document, the machine wins. Update this document
 
 > **Environment != production parity.** Alpine is suitable for documentation, skill authoring, and some Node/Python tooling. It cannot currently prove PHP 8.4/MySQL 8.4/Apache behavior. Use a supported Linux VM/VPS for application verification. See `docs/decisions/ADR-007-environment-and-tooling.md`.
 
-> **Phase 0 update (2026-12-13).** PHP 8.4.28, Composer 2.11.4 (PHAR), Bash 5.3.9, and Laravel 13.46.0 are now installed/scaffolded in the Alpine agent; the 30 skills are manifest-verified 30/30. MySQL 8.4, Apache, Chromium, Playwright, Node, Python, and jq remain absent. Local tests use SQLite and are not MySQL parity. See `docs/handoff/PHASE0_COMPLETION.md`.
+> **Phase 0 update (2026-12-13).** PHP 8.4.28, Composer 2.11.4 (PHAR), Bash 5.3.9, Laravel 13.46.0, Apache 2.4.72 + mod_php, and **MariaDB 11.8.10** are installed/running in the Alpine agent; the 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, TLS, Chromium, Playwright, Node, Python, and jq remain absent. Tests use in-memory SQLite; the runtime uses MariaDB, which is **not MySQL 8.4 parity** (ADR-011). The root is tmpfs and is **not durable**.
+
+> **Owner-directed host.** The owner instructed that the product run on this Alpine container rather than a separate VM/VPS. Start/stop services with `sh scripts/dev-services {start|stop|restart|status}`. See `docs/decisions/ADR-011-alpine-host-mariadb-substitution.md` and `docs/handoff/CURRENT_STATE.md`.
 
 ---
 
@@ -645,8 +647,8 @@ opencode mcp --help
 | Playwright npm | Browser automation | ❌ Not installed in this container | Install per §3.8 when a browser task is approved |
 | PHP 8.4 | Laravel application | ❌ Not installed | 8.4.x with required extensions |
 | Composer 2 | PHP dependencies | ❌ Not installed | 2.x, run with PHP 8.4 |
-| MySQL 8.4 LTS | Application database | ❌ Not available on Alpine | 8.4.x only for parity claims |
-| Apache 2.4 | Web server | ❌ Not installed | 2.4.x + PHP-FPM/mod_php |
+| MySQL 8.4 LTS | Application database | ❌ Not available on Alpine; MariaDB 11.8.10 runs locally | 8.4.x only for parity claims |
+| Apache 2.4 | Web server | ✅ Installed locally (mod_php) | 2.4.x + PHP-FPM/mod_php |
 | `gh` | GitHub operations | ❌ Not installed | Optional; no remote repo yet |
 
 §5.2 was verified on this host. §5.3–§5.4 are reference procedures checked against vendor documentation but **not executed on this Alpine machine**; run them on the target distribution and record the actual versions. Do not report a distro test that was not run.

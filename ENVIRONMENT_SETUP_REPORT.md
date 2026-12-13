@@ -79,8 +79,9 @@ The installed AAS snapshot is commit `a947cc0`, **not** the upstream `v22.2.0` t
 | Install scripts | ✅ `bash -n` passed |
 | External installer test | ⚠️ `animate` installed; Taste fetch hit a transient HTTP/2 reset |
 | PHP checks | ✅ Run in Phase 0 — see §9 |
-| Apache local smoke | ✅ Apache 2.4.72 + mod_php on `127.0.0.1:8080`; target vhost/TLS not verified |
-| MySQL 8.4 checks | ❌ Not run — MySQL 8.4 not installed; MariaDB 11.8 compatibility smoke only |
+| Apache local runtime | ✅ Apache 2.4.72 + mod_php on `127.0.0.1:8080`; PHP-FPM/TLS not verified |
+| MariaDB local runtime | ✅ MariaDB 11.8.10 on `127.0.0.1:3306`; migrations and sessions verified |
+| MySQL 8.4 checks | ❌ Not run — MySQL 8.4 not installed; MariaDB is **not** parity |
 
 The Taste failure was a network interruption, not a partial install. The existing `design-taste-frontend` directory is intact and hash-verified. Retry guidance is in `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §8.
 
@@ -137,7 +138,7 @@ The container was reset after the initialization session. The repository documen
 | 30 skills | Reinstalled from the pinned commits; `manifest verified: 30 skills`; all frontmatter names match |
 | Chromium / Playwright | Not installed; browser smoke test not run in this container |
 | PHP / Composer | Installed later in Phase 0 — see §9 |
-| MySQL 8.4 / Apache | Not installed; deferred to a parity environment |
+| MySQL 8.4 / PHP-FPM / TLS | Not installed; Apache 2.4.72 + MariaDB 11.8.10 run locally |
 | Git repository | Initialized (`main`); Phase 0 scaffold `6e9980a` |
 | MCP servers | None |
 | Application code/tests | Laravel 13 shell only — see §9 |
@@ -157,13 +158,13 @@ After the owner authorized Phase 0 start (`docs/validation/OWNER_DECISION_2026-1
 | Composer | 2.11.4 PHAR under PHP 8.4 (not Alpine's php85 package) |
 | Laravel | 13.46.0 scaffolded; `composer.lock` committed |
 | Git | `main`; scaffold commit `6e9980a`; baseline `81cc41c` |
-| Database | SQLite smoke only; 3 framework migrations; **not MySQL 8.4** |
+| Database | MariaDB 11.8.10 local runtime; 9 framework migrations; tests use in-memory SQLite; **not MySQL 8.4** |
 | RTL shell | `lang="fa"`, `dir="rtl"`, skip link, local Bootstrap/Vazirmatn/Alpine/Chart.js |
 | Tests | 4 tests / 16 assertions pass |
 | Style / audit | Pint passes; `composer audit` reports no advisories |
-| HTTP smoke | `/` 200; CSS/font/JS 200; unknown path 404; no CDN URL |
+| HTTP smoke | `/` 200; CSS/font/JS 200; unknown path 404; no CDN URL; DB session row written |
 | Skills | 30/30 verified against `docs/skills/SKILLS_MANIFEST.tsv` |
-| MySQL 8.4 / Apache / TLS | **Not provisioned**; local Apache 2.4.72 smoke passed; MariaDB 11.8 compatibility smoke only |
+| MySQL 8.4 / PHP-FPM / TLS | **Not provisioned**; Apache 2.4.72 + MariaDB 11.8.10 run locally |
 | Browser/a11y/print | **Not run** (no Chromium) |
 | N4a rehearsal | **Not performed** |
 

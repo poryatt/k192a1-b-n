@@ -1,32 +1,33 @@
 # Next Steps
 
-**Status:** Phase 0 local scaffold is complete and verified on Alpine; VPS/MySQL 8.4/Apache parity and the fresh-machine rehearsal are pending. The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
+**Status:** The Alpine container is now the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10, with migrations and DB-backed sessions verified. **MySQL 8.4, PHP-FPM, TLS, persistent storage, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
 **Rule:** Do not start production implementation before G1, G2 and G4, or a documented override.
 
-> **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1). The local scaffold is committed at `6e9980a`: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4, Persian RTL shell, local assets, 4 passing tests, Pint and audit clean. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md). MySQL 8.4, Apache, browser checks, and N4a remain open.
+> **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1) and later directed that the product run **on this Alpine container**. The local scaffold is committed at `6e9980a`; Apache, PHP 8.4.28, Laravel 13.46.0, and MariaDB 11.8.10 now run locally. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md) and ADR-011. MySQL 8.4, PHP-FPM, TLS, browser checks, persistent storage, and N4a remain open.
 
 ---
 
-## 0. Decision requested now
+## 0. Decisions / inputs requested
 
-1. Provide access/credentials for the **Linux VM/VPS** (PHP 8.4 + MySQL 8.4 + Apache) so N3 and final Phase 0 acceptance can be completed.
-2. Confirm the **license** for the application (currently unspecified; `composer.json` warns).
-3. After N3/N4a, explicitly confirm whether to start the **Phase 2** synthetic-data prototype.
-4. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
+1. **MySQL 8.4 parity:** provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB 11.8 with the deviation labelled (ADR-011).
+2. **Durability:** the current root is tmpfs; provide a persistent volume or approve off-host database exports/backups.
+3. Confirm the **license** for the application (currently unspecified; `composer.json` warns).
+4. After Phase 0 parity, explicitly confirm whether to start the **Phase 2** synthetic-data prototype.
+5. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 
-Until the VPS is available, work is limited to documentation, validation instruments, and local checks that are clearly labelled non-parity.
+Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documentation, validation instruments, and local checks that are clearly labelled non-parity.
 
 ## 1. Ordered actions
 
 ### N0 — Read the AI handoff and verify the environment
 
-- **Status:** **Done with gaps (2026-12-13).** The handoff was read; missing tools were installed; skills were restored; Chromium/Playwright, MySQL, Apache, Python, jq, and Node remain absent and are recorded.
+- **Status:** **Done with gaps (2026-12-13).** The handoff was read; missing tools were installed; skills were restored. Apache, PHP 8.4, and MariaDB 11.8 now run. Chromium/Playwright, MySQL 8.4, PHP-FPM, TLS, Python, jq, and Node remain absent and are recorded.
 - **Acceptance:** 30 skills verified; tool versions and MCP status recorded; browser result recorded honestly; no application code changed without approval. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md).
 - **Skills:** `context-engineering`, `using-agent-skills`, `verification-before-completion`.
 
 ### N1 — Record owner approval
 
-- **Status:** **Partial, updated.** Validation assets approved; Linux VM/VPS selected; Phase 2 authorized only after Phase 0; **Phase 0 start authorized** in §3.1 of the decision record. Final Phase 0 acceptance still depends on VPS parity.
+- **Status:** **Partial, updated.** Validation assets approved; Phase 2 authorized only after Phase 0; **Phase 0 start authorized** in §3.1. The owner later directed use of this Alpine host (ADR-011). Final Phase 0 acceptance still depends on MySQL 8.4 parity, PHP-FPM/TLS, and durable storage.
 - **Record:** [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 - **Skills:** `using-agent-skills`, `documentation-and-adrs`.
 
@@ -38,17 +39,17 @@ Until the VPS is available, work is limited to documentation, validation instrum
 
 ### N3 — Provision the verification environment
 
-- **Status:** **Partially done — local only.** PHP 8.4.28 with required extensions and Composer 2.11.4 are installed. Local Apache 2.4.72 + mod_php serves the shell on `127.0.0.1:8080`. A temporary MariaDB 11.8.10 migration smoke passed. **Not installed/verified:** MySQL 8.4, target-host Apache/PHP-FPM, TLS, VPS access.
-- **Remaining actions:** provision the Linux VM/VPS; install PHP 8.4 + extensions, Composer (PHAR under PHP 8.4), MySQL 8.4, Apache/PHP-FPM; create database/user; configure TLS; verify versions and services; re-run migrations on MySQL 8.4.
-- **Acceptance:** `php -v`, `php -m`, `composer check-platform-reqs`, MySQL 8.4 connection, Apache serving the app; exact versions, paths, services, DB name/user, domain/TLS recorded in `PHASE0_COMPLETION.md`.
+- **Status:** **Done locally, with parity gaps.** PHP 8.4.28 + extensions and Composer 2.11.4 are installed. Apache 2.4.72 + mod_php serves the shell on `127.0.0.1:8080`. **MariaDB 11.8.10** runs on `127.0.0.1:3306`; `php artisan migrate --force` created 9 framework tables; Apache → PHP → MariaDB session writes verified. **Not done:** MySQL 8.4, PHP-FPM, TLS, persistent storage.
+- **Remaining actions:** when parity is required, install/verify MySQL 8.4 and PHP-FPM/TLS on a durable host; re-run migrations and record MySQL charset/timezone/mode. Do not call MariaDB “MySQL 8.4”.
+- **Acceptance:** `php -v`, `php -m`, `composer check-platform-reqs`, MySQL 8.4 connection, Apache/PHP-FPM serving the app; exact versions, paths, services, DB name/user, domain/TLS recorded in `PHASE0_COMPLETION.md`.
 - **Do not:** label Alpine/MariaDB as MySQL 8.4 parity.
 - **Skills:** `laravel-development-workflow`, `lint-and-validate`.
 
 ### N4 — Scaffold Laravel 13 and quality baseline
 
-- **Status:** **Done locally (2026-12-13).** Laravel 13.46.0 scaffold; `composer.lock` committed; PHPUnit 12.5.48; Pint 1.32.3; `scripts/verify`; Persian RTL shell; local Bootstrap RTL/Vazirmatn/Alpine/Chart.js; no Vite/npm.
-- **Evidence:** `php artisan about`; 4 tests / 16 assertions pass; Pint passes; `composer audit` clean; HTTP smoke (`/` 200, assets 200, 404 shell, no CDN).
-- **Remaining:** MySQL 8.4 migration baseline (N3), browser/a11y/print evidence, queue/scheduler/backup smoke tests.
+- **Status:** **Done locally (2026-12-13).** Laravel 13.46.0 scaffold; `composer.lock` committed; PHPUnit 12.5.48; Pint 1.32.3; `scripts/verify`; Persian RTL shell; local Bootstrap RTL/Vazirmatn/Alpine/Chart.js; no Vite/npm; MariaDB migrations and `scripts/dev-services`.
+- **Evidence:** `php artisan about`; 4 tests / 16 assertions pass; Pint passes; `composer audit` clean; HTTP smoke (`/` 200, assets 200, 404 shell, no CDN); 9 migrations ran on MariaDB; session row written.
+- **Remaining:** MySQL 8.4 migration baseline (N3), browser/a11y/print evidence, queue/scheduler/backup smoke tests, durable storage.
 - **Skills:** `laravel-expert`, `laravel-development-workflow`, `clean-code`, `build-ui`, `web-design-system`.
 
 ### N4a — Fresh-machine handoff rehearsal
