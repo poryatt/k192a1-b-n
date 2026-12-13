@@ -117,6 +117,8 @@
 
 ## 4. Phase 2 — Non-production prototype (approval required)
 
+**Execution status (2026-12-13):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done** and **P2-02 is partially done** (auth, tenancy, organization, employee foundation, RBAC, audit, demo data). Contracts/allowances are not started. P2-03 through P2-06 are not started.
+
 ### P2-01 Scope and labelling
 
 - Define the narrow slice; add persistent non-production banner; synthetic data policy; no real PII.
@@ -126,6 +128,13 @@
 
 - Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
 - **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
+- **Execution (2026-12-13):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, append-only audit, synthetic seeder, 31 feature tests (116 assertions), MariaDB `migrate:fresh --seed` and HTTP page smoke. **Not done:** contracts (F03), bank/dependents/documents, user administration, browser a11y pass.
+
+### P2-02b Identity and organization hardening (before contracts)
+
+- Add password reset and administrative user management; add a read-only accountant/auditor role; add a dedicated `NATIONAL_ID_HASH_KEY`; run the suite on MySQL 8.4.
+- **Acceptance:** owner can create/deactivate users; accountant can read audit without write access; MySQL 8.4 run recorded.
+- **Execution:** not started.
 
 ### P2-03 Draft rule pack + basis screen
 

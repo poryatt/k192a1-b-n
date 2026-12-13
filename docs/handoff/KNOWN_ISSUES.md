@@ -18,6 +18,21 @@
 | S5 | Report's version column is stale | Installation could fail if copied literally | Use verified versions (ADR-002) |
 | S6 | Report contains internal inconsistencies (e.g. Operations module vs F17 mapping, 35 tables vs holidays) | Design ambiguity | Resolved in ADR-001/003; owner review |
 
+## 1a. Prototype functional gaps (2026-12-13)
+
+| # | Issue | Impact | Next action |
+|---|---|---|---|
+| P1 | No contracts/allowances/salary changes (F03) | No payroll base | Next slice N4c |
+| P2 | Bank details/Sheba, dependents, documents (F02 remainder) | Incomplete employee file | Add with encryption and private storage |
+| P3 | National-ID checksum not validated (10-digit format only) | Some structurally invalid IDs accepted | Obtain authoritative algorithm/test vectors (L8) |
+| P4 | Forms accept Gregorian dates; only display is Jalali | Persian UX gap | Add Jalali date picker/conversion with tests |
+| P5 | No password reset/user administration | Demo users are seeded only | Build admin user management with audit |
+| P6 | No read-only accountant/auditor role or time-boxed support access | Audit visibility limited to owner | Add least-privilege roles |
+| P7 | Blind-index key falls back to `APP_KEY` locally | Not acceptable for real data | Set dedicated `NATIONAL_ID_HASH_KEY` before any real PII |
+| P8 | No browser/keyboard/contrast/zoom pass | Accessibility unverified | Run Chromium/Playwright or manual pass |
+| P9 | Tests use SQLite; runtime MariaDB | Not MySQL 8.4 evidence | Run suite on MySQL 8.4 when available |
+| P10 | Seed data and demo password are known | Must never run with real data | Guard seeding by environment before pilot |
+
 ## 2. Validation and legal gaps
 
 | # | Issue | Impact | Next action |

@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Proposed design; no migrations exist  
-**Database:** MySQL 8.4 LTS, InnoDB, `utf8mb4`  
+**Status:** Partially implemented (prototype, 2026-12-13). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, and spatie RBAC tables. All other tables remain design-only.  
+**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite. Neither is MySQL 8.4 evidence.  
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
 ---
@@ -192,3 +192,18 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 5. Whether audit needs a separate append-only archive table after N years.
 6. Exact national-ID/insurance-number validation rules.
 7. Data retention/deletion policy (legal review).
+
+## 11. Prototype implementation status (2026-12-13)
+
+| Table | Migration | Notes |
+|---|---|---|
+| `companies` | `2026_12_13_162300_create_companies_table.php` | Unique `national_id`; legal basis fields nullable and not exposed for editing |
+| `branches` | `2026_12_13_162310_create_organization_tables.php` | `UNIQUE(company_id, code)`; FK restrict on company |
+| `departments` | same | Self-parent FK, nullable branch |
+| `positions` | same | `UNIQUE(company_id, code)` |
+| `employees` | `2026_12_13_162320_create_employees_table.php` | Encrypted national ID, HMAC blind index, unique per company |
+| `users` scope | `2026_12_13_162330_add_company_scope_to_users_table.php` | Nullable `company_id`, `employee_id`, `status`, `last_login_at` |
+| `audit_logs` | `2026_12_13_162340_create_audit_logs_table.php` | Append-only; no `updated_at` |
+| spatie RBAC | `2026_12_13_162228_create_permission_tables.php` | Published package migration |
+
+All other tables in §2 remain unimplemented design. The prototype adds no payroll, attendance, leave, rule-pack or statutory table.

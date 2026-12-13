@@ -1,8 +1,8 @@
 # Current State
 
 **Last updated:** 2026-12-13  
-**Session type:** Phase 0 local scaffold — Laravel 13, Persian RTL shell, local assets, quality baseline  
-**Overall status:** Phase 0 scaffolded and verified locally; MySQL 8.4/Apache/VPS parity and the fresh-machine rehearsal are **not** done; all gates open; no payroll logic
+**Session type:** Non-production Phase 2 prototype — auth/RBAC, organization, employee foundation  
+**Overall status:** Phase 0 scaffold plus a working **non-production** organization/employee slice; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
 
 ---
 
@@ -40,29 +40,49 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 - Modular monolith: `Shared`, `Identity`, `Organization`, `People`, `Time`, `Payroll`, `Rules`, `Statutory`, `Reporting`, `Notifications`, `Integrations`, `Operations`.
 - Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
 - Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4; **MariaDB 11.8.10 runs locally** on `127.0.0.1:3306` (owner-directed; tests use in-memory SQLite); Apache 2.4.72 + mod_php on `127.0.0.1:8080`. **MySQL 8.4, PHP-FPM, TLS, and persistent storage remain unprovisioned.** Node/Vite are **not** used.
+- Installed for the prototype slice: `spatie/laravel-permission` 8.6.1 and `hekmatinasser/verta` 9.3 (report-specified packages). No other domain dependency was added.
 - No React/Vue, no microservices, no Redis, no Docker in MVP.
 - See [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../TECH_STACK.md`](../TECH_STACK.md), ADR-001/002/005/010/011.
 
 ## 4. Implemented features
 
-**No payroll feature is implemented.** Phase 0 produced only the technical shell.
+**No payroll feature is implemented.** The current slice is an explicitly non-production foundation with synthetic data only.
 
-| Feature group | Status |
+| Feature | Report ID | Status | Evidence |
+|---|---|---|---|
+| Company, branches, departments, positions | F01 | **Partial** (prototype) | Migrations, tenant-scoped models, org screen, create/update, tests |
+| Employee file | F02 | **Partial** (prototype) | Encrypted national ID + hash + last4, duplicate/format checks, create/edit/show, audit; bank details, dependents and documents **not implemented** |
+| Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests |
+| Authentication | supporting | **Done for prototype** | Session login/logout, inactive-user block, throttling, `last_login_at`, audit |
+| Dashboard | supporting | **Prototype** | Company counts and explicit “no payroll period” notice; no financial figures |
+| F03–F15, F17–F18 | — | Not started | — |
+| F19–F24 | — | Deferred (V2) | — |
+| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, users scope, audit logs, spatie RBAC; rest design-only |
+| API | — | No public API (ADR-009) | — |
+| UI | — | Prototype | Persian RTL shell, login, dashboard, employees, organization, audit, company settings |
+| Tests | — | 31 feature tests / 116 assertions | In-memory SQLite only; not MySQL 8.4 evidence |
+
+### Prototype artifacts added 2026-12-13
+
+| Path | What it is |
 |---|---|
-| F01–F18 | Not started |
-| F19–F24 | Deferred |
-| Database | Design only; only Laravel framework migrations exist |
-| API | No public API (ADR-009) |
-| UI | RTL shell, error pages, status page; no payroll screens |
-| Tests | 4 shell/config tests; no domain tests |
+| `app/Models/{Company,Branch,Department,Position,Employee,AuditLog}.php` | Tenant-scoped domain models; national ID encrypted with `Crypt`, blind-index hash |
+| `app/Models/Concerns/BelongsToCompany.php` | Global `company_id` scope + create-time company assignment |
+| `app/Policies/{EmployeePolicy,CompanyPolicy}.php` | Record-level authorization; employees cannot be deleted |
+| `app/Http/Controllers/**` | Login, dashboard, organization, employees, company settings, audit |
+| `app/Http/Middleware/EnsureUserIsActive.php` | Blocks disabled accounts on every authenticated request |
+| `app/Support/Jalali.php` | Verta-based Jalali display helper |
+| `database/migrations/2026_12_13_*` | Domain tables and user company scope |
+| `database/seeders/{RolesAndPermissionsSeeder,DemoDataSeeder}.php` | Least-privilege roles + synthetic company/employees/users |
+| `resources/views/**` | RTL login, dashboard, employee, organization, audit, settings screens |
+| `tests/Feature/{Authentication,Organization,Employee,DashboardAndAudit}Test.php` | Behavioural coverage for the slice |
 
-### Phase 0 artifacts
+### Phase 0 artifacts (unchanged)
 
 | Path | What it is |
 |---|---|
 | `artisan`, `app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `storage/`, `tests/` | Laravel 13.46.0 skeleton |
 | `resources/views/layouts/app.blade.php` | Base layout: `lang="fa"`, `dir="rtl"`, skip link, landmarks, local assets |
-| `resources/views/home.blade.php` | Non-production status page; explicitly says no payroll logic |
 | `resources/views/errors/403,404,419,500,503.blade.php` | Persian RTL error shells without technical details |
 | `public/vendor/bootstrap/` | Bootstrap RTL 5.3.9 CSS/JS + MIT license |
 | `public/vendor/vazirmatn/` | Vazirmatn 33.0.3 variable font + OFL/AUTHORS/README |
@@ -70,7 +90,6 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `public/vendor/chart.js/` | Chart.js 4.6.3 + license (vendored; not loaded globally) |
 | `public/css/app.css` | Design tokens, focus-visible, reduced-motion, print, responsive rules |
 | `scripts/verify` | Local test + Pint + audit + asset-presence check |
-| `tests/Feature/RtlShellTest.php` | RTL, local-assets-only, 404 shell, fa/UTC defaults |
 | `docs/handoff/PHASE0_COMPLETION.md` | Filled Phase 0 evidence record (parity gaps explicit) |
 
 ## 5. Repository contents
@@ -96,7 +115,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/plans/ROADMAP.md` | Phases and gate dependencies |
 | `docs/plans/IMPLEMENTATION_PLAN.md` | Concrete Phase 0/1/2 tasks |
 | `docs/validation/` | G1–G6 assets and owner decision |
-| `docs/decisions/ADR-001…010` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold |
+| `docs/decisions/ADR-001…012` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice |
 | `docs/handoff/PHASE0_COMPLETION.md` | Phase 0 evidence and gaps |
 | `docs/SKILLS_REPORT.md` | Skill discovery/installation report |
 | `docs/skills/SKILLS_MANIFEST.tsv` | 30-skill integrity manifest |
@@ -135,27 +154,20 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 
 | Check | Result |
 |---|---|
-| `php artisan test` | Passed: 4 tests, 16 assertions |
-| `vendor/bin/pint --test` | Passed |
+| `php artisan test` | **Passed: 31 tests, 116 assertions** (2026-12-13 prototype slice) |
+| `vendor/bin/pint --dirty` | Passed after fixes |
+| `sh scripts/verify` | **Passed: all local checks** (tests, Pint, audit, assets) |
 | `composer audit` | No security vulnerability advisories found |
-| `composer check-platform-reqs` | Passed (PHP 8.4.28 and required extensions) |
-| `sh scripts/verify` | Passed end-to-end |
-| `php artisan about` | Laravel 13.46.0, PHP 8.4.28, locale fa, timezone UTC |
-| `php artisan migrate:status` | 3 framework migrations ran on **MariaDB 11.8.10** (not MySQL 8.4) |
-| HTTP smoke (`php artisan serve`) | `/` 200; CSS/bootstrap/font/Alpine 200; unknown path 404; no CDN URL in HTML (historical) |
-| HTTP smoke (local Apache 2.4.72 + mod_php) | `/` 200; CSS 200; Bootstrap RTL 200; font 200; Alpine 200; 404 shell; no CDN URL |
-| Apache → PHP → MariaDB session write | MariaDB `sessions` row count went 0 → 1 after the request; `storage/logs/laravel.log` empty |
-| SQLite session write via Apache | Historical: initially 500 (`readonly database`); fixed by `root:apache` + group write |
-| RTL shell | `dir="rtl"`, `lang="fa"`, Persian copy, local assets |
-| Browser keyboard/screen-reader pass | **Not run** (no Chromium/Playwright; no assistive tech) |
+| `php artisan migrate:fresh --seed --force` | Passed on **MariaDB 11.8.10**; 8 migrations + RBAC tables seeded |
+| HTTP login smoke (Apache + mod_php) | `POST /login` 302 → `/dashboard`; session cookie issued |
+| HTTP pages after login | `/dashboard`, `/employees`, `/organization`, `/audit-logs`, `/settings/company`, `/employees/create`, `/employees/1` all **HTTP 200** |
+| Guest protection | `/dashboard` → 302 `/login` |
 | MySQL 8.4 migrations | **Not run** (not provisioned) |
-| MariaDB 11.8 runtime migrations | `php artisan migrate --force` passed (9 tables); session write verified; **not MySQL 8.4 evidence** |
-| Apache/PHP-FPM (target) | **Not run**; local mod_php runtime serves HTTP 200 |
-| Queue worker / scheduler | **Not run** (no jobs; commands not exercised) |
-| Backup/restore | **Not run** (database exists; no backup/restore exercised) |
-| Fresh-machine rehearsal | **Not performed** |
+| Browser keyboard/screen-reader/contrast pass | **Not run** (no Chromium/Playwright) |
+| 320px / 200% zoom check | **Not run** |
+| Queue worker / scheduler / backup-restore | **Not run** |
 
-No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 evidence.
+No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 evidence, and MariaDB is not a supported production target for this product.
 
 ## 9. Decisions recorded
 
@@ -172,12 +184,15 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 | ADR-009 | No public API in MVP |
 | ADR-010 | Phase 0 local scaffold environment and deferred parity (partly superseded) |
 | ADR-011 | Owner-directed Alpine host and MariaDB 11.8 substitution |
+| ADR-012 | Non-production organization/employee prototype slice (auth, tenancy, RBAC, encryption, audit, demo data) |
 
 ## 10. Known gaps and risks (summary)
 
 - **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity.
 - The VM boots from the Alpine ISO with a **tmpfs root**; database data and configuration are lost on a VM reboot. `/dev/sda` (7 GiB) is blank, so no on-disk copy exists and no off-host backup exists yet.
 - Tests run on in-memory SQLite only; they are not MySQL 8.4 evidence.
+- **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no password reset, user administration, or session listing; no rate limiting beyond login.
+- **Authorization gap:** audit visibility is restricted to `owner`; there is no read-only accountant/auditor role yet, and no time-boxed support access.
 - No browser, keyboard, screen-reader, contrast, or 320px/200% zoom pass has been run.
 - Fresh-machine rehearsal (N4a) has not been performed.
 - License choice is unresolved; `composer.json` has no `license` field (Composer warns).
@@ -201,8 +216,10 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
 - Phase 1 consent fields, protocol lock, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
-- Phase 2 synthetic-data prototype (only after explicit confirmation).
-- All payroll features, domain migrations, tests, and deployments.
+- Phase 2 prototype continuation: contracts/allowances (F03), attendance/leave (F04–F05), rule-pack imports (F06–F07), then preflight/calculation only after an approved rules package.
+- Payroll features F03–F15 and F17–F18; domain tables beyond the current eight; no payroll calculation exists.
+- User administration (creating users, password reset), accountant read-only audit role, time-boxed support access.
+- Browser/a11y verification and a MySQL 8.4 migration run.
 
 ## 12. Session handoff record (2026-12-13, owner-directed local runtime)
 
@@ -218,15 +235,23 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Resources still needed:** original `research/`, `data/*.csv`, `report/FINAL_REPORT_FA.md`; MySQL 8.4 parity host; persistent storage/backup; official rule sources and accountant review. No secrets are stored here.
 - **Security:** the root password shared in chat is **not** stored; rotate it. `.env` is `640 root:apache`; MariaDB listens on loopback only.
 
+### 12.1 Session record — non-production organization/employee prototype (2026-12-13)
+
+- **Completed:** installed `spatie/laravel-permission` 8.6.1 and `hekmatinasser/verta` 9.3; added company/branch/department/position/employee/audit migrations and user company scope; added tenant-scoped models; added session login/logout with inactive-user blocking and throttling; added owner/accountant/hr roles and six permissions; added employee, organization and company settings screens plus audit log; seeded a synthetic company with six employees and three demo users; wrote 31 feature tests (116 assertions); refreshed MariaDB with `migrate:fresh --seed`; HTTP-smoked every authenticated page.
+- **Demo accounts (synthetic only):** `owner@kabin.test`, `hr@kabin.test`, `accountant@kabin.test`, password `Demo!1405`.
+- **Not done:** contracts/allowances, attendance/leave, rule packs, payroll calculation, payslips/insurance/tax outputs, backup/deadlines, bank/dependent/document data, password reset/user admin, browser accessibility pass, MySQL 8.4 run.
+- **Status:** prototype only. All gates remain open; no payroll logic and no production claim.
+
 ## 13. Next action
 
-1. Decide on the persistence plan in [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md): snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative).
-2. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
+1. Continue the prototype with the **smallest next vertical slice**: contracts and effective-dated allowances (F03), after deciding salary-change/overlap rules.
+2. Keep the persistence decision open: snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative) before data durability matters.
+3. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
 3. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
 4. Run the browser/a11y/print pass once Chromium or a staging URL is available.
 5. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
 6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
-7. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
+7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 

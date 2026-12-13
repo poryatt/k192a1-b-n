@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 class RtlShellTest extends TestCase
 {
-    public function test_home_page_renders_the_persian_rtl_shell(): void
+    public function test_home_page_renders_the_persian_rtl_prototype_shell(): void
     {
         $response = $this->get('/');
 
@@ -14,7 +14,8 @@ class RtlShellTest extends TestCase
         $response->assertSee('dir="rtl"', false);
         $response->assertSee('lang="fa"', false);
         $response->assertSee('کابین حقوق و بیمه ۱۴۰۵');
-        $response->assertSee('Phase 0');
+        $response->assertSee('این نسخه غیرتولیدی است');
+        $response->assertSee('ورود به کابین');
     }
 
     public function test_shell_loads_local_assets_without_a_cdn(): void

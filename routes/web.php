@@ -1,5 +1,43 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CompanySettingsController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Organization\EmployeeController;
+use App\Http\Controllers\Organization\OrganizationController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+});
+
+Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('/organization', [OrganizationController::class, 'index'])->name('organization.index');
+    Route::post('/organization/branches', [OrganizationController::class, 'storeBranch'])->name('organization.branches.store');
+    Route::put('/organization/branches/{branch}', [OrganizationController::class, 'updateBranch'])->name('organization.branches.update');
+    Route::post('/organization/departments', [OrganizationController::class, 'storeDepartment'])->name('organization.departments.store');
+    Route::put('/organization/departments/{department}', [OrganizationController::class, 'updateDepartment'])->name('organization.departments.update');
+    Route::post('/organization/positions', [OrganizationController::class, 'storePosition'])->name('organization.positions.store');
+    Route::put('/organization/positions/{position}', [OrganizationController::class, 'updatePosition'])->name('organization.positions.update');
+
+    Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+    Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+    Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+    Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+
+    Route::get('/settings/company', [CompanySettingsController::class, 'edit'])->name('settings.company.edit');
+    Route::put('/settings/company', [CompanySettingsController::class, 'update'])->name('settings.company.update');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+});

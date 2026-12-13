@@ -4,9 +4,9 @@
 
 A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initial ICP: 10–80 employees; technical ceiling: 250). The product is designed to calculate payroll with effective-dated rule packs, show blocking errors and warnings before approval, preserve an auditable trail, and produce explainable Persian/Jalali outputs.
 
-> **Current status: Phase 0 local scaffold complete; target-host parity pending. No payroll feature, domain migration, or production data exists.**
+> **Current status: non-production prototype — organization/employee foundation only. No payroll feature exists.**
 >
-> The repository contains a Laravel 13.46.0 skeleton with a Persian RTL shell, locally vendored frontend assets, four passing shell tests, Pint, and a `scripts/verify` check. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** now run locally. It is **not** a working payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) and ADR-011.
+> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login, RBAC, tenant-scoped organization and employee records, encrypted national IDs, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 31 feature tests pass. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011 and ADR-012.
 
 ---
 
@@ -127,6 +127,18 @@ sh scripts/dev-services status
 The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
 
 Do not treat a passing local shell test as evidence of payroll correctness, MySQL behaviour, or browser accessibility.
+
+### Synthetic demo login
+
+After `php artisan migrate:fresh --seed`, open `/login` and use one of these **synthetic** accounts (password `Demo!1405`):
+
+| Email | Role | Can do |
+|---|---|---|
+| `owner@kabin.test` | owner | organization, employees, company settings, audit |
+| `hr@kabin.test` | hr | view organization, manage employees |
+| `accountant@kabin.test` | accountant | read organization and employees |
+
+Never use demo credentials or seeded data outside this prototype. The login page shows the same credentials.
 
 ---
 

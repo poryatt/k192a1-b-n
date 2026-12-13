@@ -1,0 +1,54 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+class RolesAndPermissionsSeeder extends Seeder
+{
+    /**
+     * Least-privilege roles for the prototype.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $roles = [
+        'owner' => [
+            'organization.view', 'organization.manage',
+            'employees.view', 'employees.manage',
+            'company.manage', 'audit.view',
+        ],
+        'accountant' => [
+            'organization.view', 'employees.view',
+        ],
+        'hr' => [
+            'organization.view', 'employees.view', 'employees.manage',
+        ],
+    ];
+
+    public function run(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $permissions = [
+            'organization.view', 'organization.manage',
+            'employees.view', 'employees.manage',
+            'company.manage', 'audit.view',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach ($this->roles as $role => $granted) {
+            $model = Role::findOrCreate($role, 'web');
+            $model->syncPermissions($granted);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+}

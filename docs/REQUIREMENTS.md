@@ -28,6 +28,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - cross-tenant access returns 404/403 without data leakage;
   - deleting an organization entity with financial history is restricted.
 - **Primary tables:** `companies`, `branches`, `departments`, `positions`.
+- **Prototype status (2026-12-13):** **Partial.** Branches/departments/positions support create/update and are tenant-scoped; cross-tenant access returns 404/403 with tests. Company records are created by seeder/administrative path, not by an in-app onboarding screen. No delete routes; the company FK is `RESTRICT`.
 
 ### F02 — Employee file
 
@@ -39,6 +40,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - raw national ID/bank values never appear in logs, list pages, or audit payloads;
   - employee status transitions are audited.
 - **Primary tables:** `employees`, `documents`, `dependents`.
+- **Prototype status (2026-12-13):** **Partial.** National ID is `Crypt`-encrypted with an HMAC-SHA-256 blind index; 10-digit format and per-company duplicate checks produce Persian errors; list/show pages expose only the last four digits; audit payloads use allowlists without PII. Bank details/Sheba, dependents, documents and national-ID checksum validation are **not implemented**.
 
 ### F03 — Contracts, allowances, salary changes
 
@@ -197,6 +199,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - audit entries include actor, action, entity, before/after (redacted), reason, request ID, timestamp;
   - application code has no update/delete path for audit rows.
 - **Primary tables:** `users`, `roles`, `permissions`, `model_has_roles`, `role_has_permissions`, `audit_logs`.
+- **Prototype status (2026-12-13):** **Partial.** Existing routes use server-side permission/policy checks; cross-tenant and role-denial paths are tested; `audit_logs` is append-only with no update/delete route. A read-only accountant/auditor role, time-boxed support access, and redaction review for every future entity are **not** done.
 
 ### F17 — Backup and restore
 

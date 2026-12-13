@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AuditLogController extends Controller
+{
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()->can('audit.view'), 403);
+
+        $action = (string) $request->query('action', '');
+
+        $logs = AuditLog::query()
+            ->where('company_id', $request->user()->company_id)
+            ->when($action !== '', fn ($query) => $query->where('action', $action))
+            ->latest('created_at')
+            ->paginate(25)
+            ->withQueryString();
+
+        $actions = AuditLog::query()
+            ->where('company_id', $request->user()->company_id)
+            ->select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action');
+
+        return view('audit.index', [
+            'logs' => $logs,
+            'actions' => $actions,
+            'action' => $action,
+        ]);
+    }
+}
