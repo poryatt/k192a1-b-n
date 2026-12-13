@@ -241,6 +241,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Demo accounts (synthetic only):** `owner@kabin.test`, `hr@kabin.test`, `accountant@kabin.test`, password `Demo!1405`.
 - **Not done:** contracts/allowances, attendance/leave, rule packs, payroll calculation, payslips/insurance/tax outputs, backup/deadlines, bank/dependent/document data, password reset/user admin, browser accessibility pass, MySQL 8.4 run.
 - **Status:** prototype only. All gates remain open; no payroll logic and no production claim.
+- **Commit:** `f7129f4` (`main`), with this documentation note in a follow-up commit.
 
 ## 13. Next action
 
