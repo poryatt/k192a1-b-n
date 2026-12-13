@@ -1,6 +1,6 @@
 # Next Steps
 
-**Status:** Phase 0 local scaffold is complete and verified on Alpine; VPS/MySQL 8.4/Apache parity and the fresh-machine rehearsal are pending. Validation instruments are drafted but not reviewed. All gates remain open.  
+**Status:** Phase 0 local scaffold is complete and verified on Alpine; VPS/MySQL 8.4/Apache parity and the fresh-machine rehearsal are pending. The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
 **Rule:** Do not start production implementation before G1, G2 and G4, or a documented override.
 
 > **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1). The local scaffold is committed at `6e9980a`: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4, Persian RTL shell, local assets, 4 passing tests, Pint and audit clean. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md). MySQL 8.4, Apache, browser checks, and N4a remain open.
@@ -12,7 +12,7 @@
 1. Provide access/credentials for the **Linux VM/VPS** (PHP 8.4 + MySQL 8.4 + Apache) so N3 and final Phase 0 acceptance can be completed.
 2. Confirm the **license** for the application (currently unspecified; `composer.json` warns).
 3. After N3/N4a, explicitly confirm whether to start the **Phase 2** synthetic-data prototype.
-4. Review the Phase 1 validation instruments (N5) so interviews can begin.
+4. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 
 Until the VPS is available, work is limited to documentation, validation instruments, and local checks that are clearly labelled non-parity.
 
@@ -60,10 +60,10 @@ Until the VPS is available, work is limited to documentation, validation instrum
 
 ### N5 — Validation instrument and interviews (Phase 1)
 
-- **Status:** **Instruments drafted; zero interviews run.** Owner/agent must review the Persian kit; real interviews require the owner's network/time.
+- **Status:** **Execution pack ready; zero real interviews run.** Instruments at v0.2 after a synthetic dry run: [`../validation/PHASE1_EXECUTION_CHECKLIST.md`](../validation/PHASE1_EXECUTION_CHECKLIST.md), [`../validation/G1_TRACKER.tsv`](../validation/G1_TRACKER.tsv), [`../validation/G1_CODING_SHEET.csv`](../validation/G1_CODING_SHEET.csv), [`../validation/MOCK_INTERVIEW_DRY_RUN_FA.md`](../validation/MOCK_INTERVIEW_DRY_RUN_FA.md).
 - **Assets:** [`../validation/INTERVIEW_KIT_FA.md`](../validation/INTERVIEW_KIT_FA.md), [`../validation/CONSENT_FORM_FA.md`](../validation/CONSENT_FORM_FA.md), [`../validation/PAIN_CODING_RUBRIC_FA.md`](../validation/PAIN_CODING_RUBRIC_FA.md), [`../validation/PAIN_CARDS_FA.md`](../validation/PAIN_CARDS_FA.md).
-- **Actions:** review/finalize consent/screening/15-question script; run 1–2 mock interviews and revise; run 15 interviews; code P01–P25; compute G1.
-- **Acceptance:** 15 completed; anonymized notes; G1 threshold evaluated; no personal data committed.
+- **Actions:** owner completes consent data-controller/retention fields; lock protocol (commit + date); schedule 15 interviews; code P01–P25 within 24h; second-review 20%; compute G1 from the tracker.
+- **Acceptance:** 15 valid interviews; anonymized notes; G1 threshold evaluated; no personal data committed.
 - **Skills:** `web-project-brainstorming`, `using-agent-skills`, `spec-driven-development`.
 
 ### N6 — Paid-pilot recruitment (G2)

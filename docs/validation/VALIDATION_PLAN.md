@@ -9,10 +9,15 @@
 
 | Asset | Purpose | Status |
 |---|---|---|
-| [`INTERVIEW_KIT_FA.md`](INTERVIEW_KIT_FA.md) | Consent, screening, 15 questions, probes, ranking exercise, notes | Draft; not piloted |
-| [`CONSENT_FORM_FA.md`](CONSENT_FORM_FA.md) | Informed consent and anonymization | Draft; legal review pending |
-| [`PAIN_CODING_RUBRIC_FA.md`](PAIN_CODING_RUBRIC_FA.md) | P01–P25 coding and G1 counting | Draft; no data coded |
+| [`INTERVIEW_KIT_FA.md`](INTERVIEW_KIT_FA.md) | Consent, screening, 15 questions, probes, ranking exercise, notes | v0.2; dry-run reviewed; not piloted with humans |
+| [`CONSENT_FORM_FA.md`](CONSENT_FORM_FA.md) | Informed consent and anonymization | v0.2; data-controller/retention fields pending completion |
+| [`PAIN_CODING_RUBRIC_FA.md`](PAIN_CODING_RUBRIC_FA.md) | P01–P25 coding and G1 counting | v0.2; protocol-lock section; no data coded |
 | [`PAIN_CARDS_FA.md`](PAIN_CARDS_FA.md) | Print-ready 25 pain cards + researcher key | Draft; not printed/tested |
+| [`PHASE1_EXECUTION_CHECKLIST.md`](PHASE1_EXECUTION_CHECKLIST.md) | Execution order, roles, quota, weekly plan, Phase 1 exit | Draft; 0/15 interviews |
+| [`G1_TRACKER.tsv`](G1_TRACKER.tsv) | Per-interview tracking | Empty template |
+| [`G1_CODING_SHEET.csv`](G1_CODING_SHEET.csv) | Coding data entry | Empty template |
+| [`../../scripts/g1-count`](../../scripts/g1-count) | Reproducible G1 count/dedupe/consistency check | Tested on synthetic TSV only |
+| [`MOCK_INTERVIEW_DRY_RUN_FA.md`](MOCK_INTERVIEW_DRY_RUN_FA.md) | Synthetic tool test; **not evidence** | Complete; findings applied |
 | [`RULE_SOURCE_REGISTER.md`](RULE_SOURCE_REGISTER.md) | 1405 sources, values, effective dates, ambiguities | Draft; zero values approved |
 | [`PILOT_OFFER_AND_LOI_FA.md`](PILOT_OFFER_AND_LOI_FA.md) | Pilot scope, pricing placeholders, LOI template | Draft; price blank; no offer made |
 | [`ACCOUNTANT_REVIEW_PACK_FA.md`](ACCOUNTANT_REVIEW_PACK_FA.md) | G4 review process, questions, 20 golden cases | Draft; no reviewer engaged |

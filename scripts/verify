@@ -25,6 +25,14 @@ do
     echo "ok: $asset"
 done
 
+echo "== g1 templates =="
+[ -x scripts/g1-count ] || { echo "MISSING: executable scripts/g1-count" >&2; exit 1; }
+tracker_fields="$(awk -F '\t' '{print NF}' docs/validation/G1_TRACKER.tsv | sort -u | tr '\n' ' ')"
+coding_fields="$(awk -F ',' '{print NF}' docs/validation/G1_CODING_SHEET.csv | sort -u | tr '\n' ' ')"
+[ "$tracker_fields" = "17 " ] || { echo "BAD: G1_TRACKER.tsv field counts: $tracker_fields (want 17)" >&2; exit 1; }
+[ "$coding_fields" = "17 " ] || { echo "BAD: G1_CODING_SHEET.csv field counts: $coding_fields (want 17)" >&2; exit 1; }
+echo "ok: G1 templates (17 fields per row)"
+
 echo "== tests =="
 php artisan test
 

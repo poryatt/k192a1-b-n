@@ -90,6 +90,13 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 | 46 | Installed local Apache 2.4.72 + mod_php and served the shell | `Server: Apache/2.4.72`; `/` 200; assets 200; 404 shell; no CDN | Done (local only) |
 | 47 | Fixed local SQLite session-write permission failure under Apache | Initial 500 `readonly database`; after `root:apache` + group write, `/` 200 | Done (local only) |
 | 48 | Ran temporary MariaDB 11.8.10 migration compatibility smoke | `migrate:fresh` passed; 9 tables; charset/timezone recorded; package removed afterwards | Done (not parity) |
+| 49 | Added the Phase 1 execution checklist | [`../validation/PHASE1_EXECUTION_CHECKLIST.md`](../validation/PHASE1_EXECUTION_CHECKLIST.md): protocol lock, roles, 15-interview quota, 5-week plan, per-interview workflow, G1 calculation, exit criteria | Draft; 0/15 interviews |
+| 50 | Added G1 tracker and coding-sheet templates | [`../validation/G1_TRACKER.tsv`](../validation/G1_TRACKER.tsv), [`../validation/G1_CODING_SHEET.csv`](../validation/G1_CODING_SHEET.csv): 15 empty slots; company key; companion-code and evidence columns | Empty templates; no data |
+| 51 | Ran a synthetic interview/coding dry run and applied findings | [`../validation/MOCK_INTERVIEW_DRY_RUN_FA.md`](../validation/MOCK_INTERVIEW_DRY_RUN_FA.md): 2 fabricated cases; D1–D7 findings; **not evidence** | Complete; instruments revised |
+| 52 | Revised interview kit, consent form, and coding rubric to v0.2 | Added companion-code field, protocol lock, data-controller/retention fields, access/correction rights, oral-consent text, amendment log | Done; legal owner review pending |
+| 53 | Added `scripts/g1-count` for reproducible G1 counting | Dedupes by company, requires valid+consent+three top pains, recomputes hits from P01/P03/P04, flags `g1_hit` mismatches | Tested on synthetic TSV only; no real data |
+
+**Not done in Phase 1 prep:** real interviews, signed consent records, coded data, second review, G1 result. No gate moved.
 
 **Not done in Phase 0:** MySQL 8.4 provisioning/migrations, Apache/PHP-FPM, TLS, browser/keyboard/screen-reader/contrast/zoom checks, queue/scheduler/backup exercise, N4a rehearsal, license decision, and all payroll/domain work. No gate moved.
 
@@ -100,7 +107,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - `architecture` skill load verified via native tool.
 - Version claims verified against sources on 2026-12-13; no claim that they remain current later.
 - No command output was fabricated; unrun checks are reported as unrun.
-- 2026-12-13 Phase 1 asset check: 43 Markdown files had no broken relative links and balanced code fences; table pipe counts were consistent. This checks formatting only, not content accuracy or legal validity.
+- 2026-12-13 Phase 1 prep check: 51 Markdown files (excluding `vendor/`) had no broken relative links and balanced code fences; `G1_TRACKER.tsv` has 16 columns per row; `G1_CODING_SHEET.csv` has 16 fields per row. This checks formatting only, not content accuracy or legal validity.
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

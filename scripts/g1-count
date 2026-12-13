@@ -1,0 +1,72 @@
+#!/bin/sh
+# G1 counting helper for docs/validation/G1_TRACKER.tsv.
+# Research tooling only: it counts consenting, ICP-valid interviews and applies
+# the P01/P03/P04 rule. It does not validate ICP independently.
+set -eu
+
+file="${1:-docs/validation/G1_TRACKER.tsv}"
+
+if [ ! -f "$file" ]; then
+  echo "g1-count: file not found: $file" >&2
+  exit 1
+fi
+
+awk -F '\t' '
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function yes(s) {
+  s = tolower(trim(s))
+  return s == "yes" || s == "y" || s == "true" || s == "1" || s == "بله"
+}
+function hit(top1, top2, top3) {
+  if (top1 ~ /^P0[134]$/ || top2 ~ /^P0[134]$/ || top3 ~ /^P0[134]$/) return 1
+  return 0
+}
+NR == 1 { next }
+{
+  id = trim($2)
+  company = trim($3)
+  status = tolower(trim($7))
+  consent = trim($8)
+  top1 = trim($10); top2 = trim($11); top3 = trim($12)
+  declared = yes($13)
+
+  if (id == "") next
+  rows++
+
+  if (status != "valid" || !yes(consent) || top1 == "" || top2 == "" || top3 == "") {
+    excluded++
+    next
+  }
+
+  key = (company != "") ? company : id
+  if (key in seen) {
+    duplicate++
+    next
+  }
+  seen[key] = 1
+  valid++
+
+  actual = hit(top1, top2, top3)
+  if (actual) hits++
+  if (declared != actual) mismatch++
+}
+END {
+  printf "file: %s\n", FILENAME
+  printf "rows: %d\n", rows + 0
+  printf "valid_interviews: %d\n", valid + 0
+  printf "g1_hits: %d\n", hits + 0
+  printf "duplicate_company_excluded: %d\n", duplicate + 0
+  printf "invalid_or_incomplete: %d\n", excluded + 0
+  printf "g1_hit_column_mismatch: %d\n", mismatch + 0
+  if (valid < 15) {
+    printf "G1_status: INCOMPLETE (need 15 valid, have %d)\n", valid + 0
+  } else if (hits >= 8) {
+    printf "G1_status: PASS\n"
+  } else {
+    printf "G1_status: FAIL\n"
+  }
+  if (mismatch > 0) {
+    printf "warning: g1_hit column disagrees with top-three codes; review the flagged rows\n"
+  }
+}
+' "$file"

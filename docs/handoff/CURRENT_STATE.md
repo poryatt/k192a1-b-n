@@ -193,15 +193,15 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - Browser/a11y/print verification (Chromium/Playwright and manual pass).
 - Queue worker, scheduler, backup/restore smoke test.
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
-- Phase 1 instrument review and 15 interviews; G1.
+- Phase 1 instrument review, execution pack, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
 - Phase 2 synthetic-data prototype (only after explicit confirmation).
 - All payroll features, domain migrations, tests, and deployments.
 
 ## 12. Session handoff record (2026-12-13, Phase 0 local scaffold)
 
-- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed local Apache 2.4.72 + mod_php and verified the shell over HTTP; ran a temporary MariaDB 11.8.10 migration smoke (9 tables) and removed it to reclaim disk.
-- **Unfinished:** MySQL 8.4/Apache/VPS provisioning; MySQL migrations; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all validation and product work.
+- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed local Apache 2.4.72 + mod_php and verified the shell over HTTP; ran a temporary MariaDB 11.8.10 migration smoke (9 tables) and removed it to reclaim disk. Phase 1 prep: added the execution checklist, G1 tracker/coding templates, and a synthetic dry run; revised the interview kit, consent form, and coding rubric to v0.2.
+- **Unfinished:** MySQL 8.4/Apache/VPS provisioning; MySQL migrations; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all real validation interviews and product work.
 - **Status:** Phase 0 local scaffold verified; Phase 0 parity acceptance **not** complete; all gates open.
 - **Skills:** 30 restored under `/root/.agents/skills`; 26 AAS@`a947cc0` plus EMIL `animate`, TASTE `design-taste-frontend`, FIND `find-skills`, IMP `impeccable`; manifest verification recorded in `PHASE0_COMPLETION.md`.
 - **MCP servers:** none configured; none required.
@@ -216,7 +216,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 1. Provision/verify the Linux VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM (N3), then run migrations and record evidence.
 2. Run the browser/a11y/print pass once Chromium or a staging URL is available.
 3. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
-4. Review the Phase 1 instruments and start the 15 interviews (N5) in parallel.
+4. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5) in parallel.
 5. Start Phase 2 only after Phase 0 parity is recorded and the owner explicitly confirms it.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).

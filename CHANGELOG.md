@@ -19,6 +19,15 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 - Ran a temporary MariaDB 11.8.10 dev-only compatibility smoke: `migrate:fresh` created 9 framework tables; recorded charset/collation/timezone/sql_mode; removed MariaDB afterwards to reclaim tmpfs. **Not MySQL 8.4 evidence.**
 - No payroll logic, domain tables, real data, or gate evidence was created.
 
+### Added — 2026-12-13 (Phase 1 execution pack)
+
+- Added [`docs/validation/PHASE1_EXECUTION_CHECKLIST.md`](docs/validation/PHASE1_EXECUTION_CHECKLIST.md): protocol lock, roles/segregation, 15-interview quota, 5-week schedule, per-interview workflow, coding QA, G1 formula, and Phase 1 exit criteria.
+- Added [`docs/validation/G1_TRACKER.tsv`](docs/validation/G1_TRACKER.tsv) and [`docs/validation/G1_CODING_SHEET.csv`](docs/validation/G1_CODING_SHEET.csv) as empty 15-slot templates with company, companion-code, and evidence columns.
+- Added [`scripts/g1-count`](scripts/g1-count): dedupes by company, requires valid+consent+three top pains, recomputes P01/P03/P04 hits, and flags `g1_hit` mismatches. Tested on a synthetic TSV only.
+- Ran a synthetic dry run and recorded D1–D7 in [`docs/validation/MOCK_INTERVIEW_DRY_RUN_FA.md`](docs/validation/MOCK_INTERVIEW_DRY_RUN_FA.md); explicitly **not G1 evidence**.
+- Revised [`INTERVIEW_KIT_FA.md`](docs/validation/INTERVIEW_KIT_FA.md), [`CONSENT_FORM_FA.md`](docs/validation/CONSENT_FORM_FA.md), and [`PAIN_CODING_RUBRIC_FA.md`](docs/validation/PAIN_CODING_RUBRIC_FA.md) to v0.2: companion-code capture, protocol lock, data-controller/retention fields, access/correction rights, oral-consent text, and amendment log.
+- Updated the validation plan index, `CURRENT_STATE.md`, `NEXT_STEPS.md` (N5), and `COMPLETED_TASKS.md`. **Zero real interviews; G1 remains open.**
+
 ### Added — 2026-12-13
 
 - Read and reconciled `AGENTS.md`, `OPENCODE_MASTER_PROMPT_HRM.md`, and the complete `FINAL_REPORT_FA.md`.
