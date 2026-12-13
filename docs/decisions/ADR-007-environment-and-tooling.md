@@ -77,6 +77,13 @@ The agent environment is not the product environment. Confusing them would produ
 - Chromium/Playwright, Node, Python, and jq are absent in this container; no browser/a11y pass was run.
 - The parity decision in this ADR is unchanged: the VPS is still required for final Phase 0 acceptance.
 
+## Update — 2026-12-13 (local Apache and MariaDB dev-only smoke; parity still absent)
+
+- Installed Alpine `apache2 2.4.72` + `php84-apache2` (mod_php). Served `/home/project/public` on `127.0.0.1:8080`; `/`, CSS, Bootstrap RTL, Vazirmatn, and Alpine returned 200; unknown path returned the Persian 404 shell. This is a **local mod_php smoke**, not PHP-FPM/TLS parity.
+- A temporary **MariaDB 11.8.10** instance passed `php artisan migrate:fresh --force` (9 framework tables). Charset was `utf8mb4`; Laravel tables used `utf8mb4_unicode_ci`; server collation was `utf8mb4_general_ci`. This is **not MySQL 8.4**: MySQL 8 defaults and server behaviour remain unverified.
+- MariaDB was stopped and removed after evidence to protect the ~1.2 GB tmpfs; the package is not currently installed.
+- The parity decision in this ADR is unchanged: the VPS with MySQL 8.4 + Apache/PHP-FPM + TLS is still required for final Phase 0 acceptance.
+
 ## References
 
 - Environment probe results (2026-12-13): Alpine 3.25; Git 2.56.1; PHP 8.4.28; Composer 2.11.4 PHAR; Laravel 13.46.0; 30 skills restored and manifest-verified; no Chromium/Playwright; no MySQL 8.4 or Apache; `apk` offers php84 8.4.28, composer 2.11.4 (php85 dependency), apache2 2.4.72, mariadb 11.8.10.

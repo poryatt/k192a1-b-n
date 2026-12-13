@@ -113,9 +113,9 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 
 ## 6. Environment status
 
-The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, SQLite, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded and its local checks pass.
+The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, SQLite, local Apache 2.4.72 + mod_php, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded and its local checks pass.
 
-**Not installed here:** MySQL 8.4, Apache/PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Local tests therefore use SQLite and are **not** MySQL 8.4 evidence. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. Neither is acceptable as parity evidence.
+**Not installed here:** MySQL 8.4, target-host Apache/PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Local tests use SQLite; a temporary MariaDB 11.8.10 migration smoke passed and was removed. Neither is **MySQL 8.4** parity evidence. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. Neither is acceptable as parity evidence.
 
 The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
 

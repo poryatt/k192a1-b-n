@@ -39,7 +39,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 
 - Modular monolith: `Shared`, `Identity`, `Organization`, `People`, `Time`, `Payroll`, `Rules`, `Statutory`, `Reporting`, `Notifications`, `Integrations`, `Operations`.
 - Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
-- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4, SQLite for smoke tests; MySQL/Apache remain unprovisioned. Node/Vite are **not** used.
+- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4, SQLite for tests; local Apache 2.4.72 + mod_php smoke; a temporary MariaDB 11.8.10 compatibility smoke (removed after evidence). **MySQL 8.4 and target-host Apache/TLS remain unprovisioned.** Node/Vite are **not** used.
 - No React/Vue, no microservices, no Redis, no Docker in MVP.
 - See [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../TECH_STACK.md`](../TECH_STACK.md), ADR-001/002/005/010.
 
@@ -115,8 +115,8 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | PHP | **8.4.28** (CLI; required extensions present, Zend OPcache loaded) |
 | Composer | **2.11.4** (PHAR under PHP 8.4; not Alpine's php85 package) |
 | Laravel | **13.46.0** |
-| MySQL | ❌ Not installed; Alpine offers MariaDB 11.8, not MySQL 8.4 |
-| Apache | ❌ Not installed; local smoke used `php artisan serve` |
+| MySQL | ❌ MySQL 8.4 not installed. Temporary MariaDB 11.8.10 dev-only smoke passed migrations, then was removed; **not parity** |
+| Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on `127.0.0.1:8080`; target-host Apache/PHP-FPM/TLS not provisioned |
 | Node / npm | ❌ Not installed (no Vite/npm runtime needed) |
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ❌ Not installed in this container (skill helpers requiring them are not run) |
@@ -140,10 +140,13 @@ The Alpine container is a **local scaffold/test** environment, not production pa
 | `php artisan about` | Laravel 13.46.0, PHP 8.4.28, locale fa, timezone UTC |
 | `php artisan migrate:status` | 3 framework migrations ran on SQLite (not MySQL parity) |
 | HTTP smoke (`php artisan serve`) | `/` 200; CSS/bootstrap/font/Alpine 200; unknown path 404; no CDN URL in HTML |
+| HTTP smoke (local Apache 2.4.72 + mod_php) | `/` 200; CSS 200; Bootstrap RTL 200; font 200; Alpine 200; 404 shell; no CDN URL |
+| SQLite session write via Apache | Initially 500 (`readonly database`); fixed by `root:apache` + group write; then 200 |
 | RTL shell | `dir="rtl"`, `lang="fa"`, Persian copy, local assets |
 | Browser keyboard/screen-reader pass | **Not run** (no Chromium/Playwright; no assistive tech) |
 | MySQL 8.4 migrations | **Not run** (not provisioned) |
-| Apache/PHP-FPM | **Not run** (not provisioned) |
+| MariaDB 11.8 compatibility smoke | `migrate:fresh --force` passed (9 tables); **not MySQL 8.4 evidence**; package removed afterwards |
+| Apache/PHP-FPM (target) | **Not run** (not provisioned); local mod_php smoke passed |
 | Queue worker / scheduler | **Not run** (no jobs; commands not exercised) |
 | Backup/restore | **Not run** (no application database) |
 | Fresh-machine rehearsal | **Not performed** |
@@ -167,7 +170,7 @@ No payroll feature is claimed working. SQLite results are not MySQL 8.4 evidence
 
 ## 10. Known gaps and risks (summary)
 
-- MySQL 8.4, Apache/PHP-FPM, TLS, and the VPS are **not provisioned**. Final Phase 0 acceptance and parity evidence remain open.
+- MySQL 8.4, target-host Apache/PHP-FPM, TLS, and the VPS are **not provisioned**. Local Apache/MariaDB smokes do not close parity.
 - Local tests run on SQLite only; they are not MySQL 8.4 evidence.
 - No browser, keyboard, screen-reader, contrast, or 320px/200% zoom pass has been run.
 - Fresh-machine rehearsal (N4a) has not been performed.
@@ -197,12 +200,12 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 
 ## 12. Session handoff record (2026-12-13, Phase 0 local scaffold)
 
-- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`.
+- **Completed:** installed PHP 8.4.28 (with required extensions), Composer 2.11.4 PHAR, and bash 5.3.9; scaffolded Laravel 13.46.0; configured fa/UTC and MySQL-target `.env.example`; vendored Bootstrap RTL/Vazirmatn/Alpine/Chart.js locally; built the RTL shell and Persian error pages; added `scripts/verify`; added 4 shell tests; restored the 30 pinned skills; committed the scaffold as `6e9980a`. Later: installed local Apache 2.4.72 + mod_php and verified the shell over HTTP; ran a temporary MariaDB 11.8.10 migration smoke (9 tables) and removed it to reclaim disk.
 - **Unfinished:** MySQL 8.4/Apache/VPS provisioning; MySQL migrations; browser/a11y pass; queue/scheduler/backup; fresh-machine rehearsal; license decision; all validation and product work.
 - **Status:** Phase 0 local scaffold verified; Phase 0 parity acceptance **not** complete; all gates open.
 - **Skills:** 30 restored under `/root/.agents/skills`; 26 AAS@`a947cc0` plus EMIL `animate`, TASTE `design-taste-frontend`, FIND `find-skills`, IMP `impeccable`; manifest verification recorded in `PHASE0_COMPLETION.md`.
 - **MCP servers:** none configured; none required.
-- **Dependency/config changes:** PHP 8.4.28 + extensions, Composer 2.11.4, bash 5.3.9; Node absent; MySQL/Apache/Chromium absent; Laravel 13.46.0 with PHPUnit 12.5.48 and Pint 1.32.3; no Vite/npm.
+- **Dependency/config changes:** PHP 8.4.28 + extensions, Composer 2.11.4, bash 5.3.9, local Apache 2.4.72 + mod_php; Node absent; MySQL 8.4/Chromium absent; MariaDB 11.8 smoke installed then removed; Laravel 13.46.0 with PHPUnit 12.5.48 and Pint 1.32.3; no Vite/npm.
 - **Decisions:** stack retained; local SQLite is smoke-only; Alpine is not parity; no payroll logic or real data; ADR-010 records the local scaffold boundary.
 - **Known issues:** see §10 and [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Exact next steps:** provision the VPS (N3), verify MySQL 8.4/Apache, run migrations on MySQL, run browser/a11y checks, perform N4a, then finalize `PHASE0_COMPLETION.md`. See [`NEXT_STEPS.md`](NEXT_STEPS.md).

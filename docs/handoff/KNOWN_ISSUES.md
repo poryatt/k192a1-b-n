@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-13  
 **Rule:** An issue is not closed because it is documented; it is closed with evidence.
 
-> **Current container note (2026-12-13):** PHP 8.4.28 and Composer 2.11.4 are installed; Laravel 13.46.0 is scaffolded; 30 skills are manifest-verified 30/30. MySQL 8.4, Apache, Chromium, Playwright, Node, Python, and jq remain absent, so MySQL/Apache/browser checks are not runnable here. See `CURRENT_STATE.md` §8 and `PHASE0_COMPLETION.md`.
+> **Current container note (2026-12-13):** PHP 8.4.28, Composer 2.11.4, local Apache 2.4.72 + mod_php, and Laravel 13.46.0 are present; 30 skills are manifest-verified 30/30. MySQL 8.4, target-host Apache/PHP-FPM, TLS, Chromium, Playwright, Node, Python, and jq remain absent. A temporary MariaDB 11.8.10 migration smoke passed and was removed; it is **not** MySQL 8.4 evidence. See `CURRENT_STATE.md` §8 and `PHASE0_COMPLETION.md`.
 
 ---
 
@@ -47,8 +47,8 @@
 | # | Issue | Impact | Next action |
 |---|---|---|---|
 | E1 | ~~No Git repository~~ | — | **Resolved:** repository on `main`; baseline `81cc41c`, scaffold `6e9980a`, clean tree |
-| E2 | MySQL 8.4/Apache absent on agent; PHP 8.4 and Composer now installed | Cannot claim parity or run MySQL migrations | Provision Linux VM/VPS; keep SQLite runs labelled smoke-only |
-| E3 | Alpine `mysql` is MariaDB 11.8, not MySQL 8.4 | False parity risk | Do not claim MySQL results |
+| E2 | MySQL 8.4 absent; target Apache/TLS absent | Cannot claim parity or run MySQL 8.4 migrations | Provision Linux VM/VPS; keep SQLite/MariaDB runs labelled non-parity |
+| E3 | Alpine `mysql` is MariaDB 11.8, not MySQL 8.4 | False parity risk | Do not claim MySQL results; treat the smoke as compatibility only |
 | E4 | Python is installed, but Chromium/Playwright are absent in the current container and optional skill engines are not fully verified | Browser-based `impeccable`/design-taste checks cannot run here | Verify each engine after installing the browser runtime; see handoff §3.8 |
 | E5 | Playwright is not installed in the current container; prior session had 1.57.0 | No browser automation/E2E is runnable here; bundled glibc browsers are not the Alpine runtime | Install per handoff §3.8; use `executablePath: '/usr/bin/chromium'`; write app E2E after scaffold |
 | E6 | PHP 8.4 active support ends 2026-12-31 | Security-only runtime soon | Review PHP 8.5/XAMPP before production |
@@ -61,6 +61,7 @@
 | E13 | Local tests use SQLite only | MySQL-specific charset/timezone/strict-mode issues are unknown | Run migrations and tests on MySQL 8.4; do not cite SQLite as parity |
 | E14 | Application license unspecified | Composer warns; distribution terms unclear | Owner decides; add `license` to `composer.json` |
 | E15 | No browser/keyboard/contrast/zoom pass | RTL shell visually unverified beyond HTML/CSS and HTTP smoke | Run Playwright/manual pass when Chromium or a staging URL exists |
+| E16 | Local Apache uses mod_php, not PHP-FPM; no TLS | Vhost/rewrite/TLS behaviour on the target host is unverified | Re-run on the VPS with PHP-FPM + TLS and record it |
 
 ## 4. Product and architecture risks
 

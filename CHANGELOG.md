@@ -15,6 +15,8 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 - Added four shell tests (RTL, local-assets-only, 404 shell, fa/UTC defaults) and `scripts/verify` (assets + tests + Pint + audit).
 - Restored all 30 pinned skills and verified them against `docs/skills/SKILLS_MANIFEST.tsv` (`verified=30 mismatched=0 missing=0`).
 - Added `docs/handoff/PHASE0_COMPLETION.md`, ADR-010, and updated CURRENT_STATE, NEXT_STEPS, KNOWN_ISSUES, COMPLETED_TASKS, README, ROADMAP, IMPLEMENTATION_PLAN, TECH_STACK, PROJECT_OVERVIEW, ENVIRONMENT_SETUP_REPORT, and ADR-007.
+- Installed local Apache 2.4.72 + `php84-apache2` (mod_php) and verified the RTL shell over HTTP on `127.0.0.1:8080` (200 for page/assets, Persian 404, no CDN). Fixed a local SQLite session write permission error.
+- Ran a temporary MariaDB 11.8.10 dev-only compatibility smoke: `migrate:fresh` created 9 framework tables; recorded charset/collation/timezone/sql_mode; removed MariaDB afterwards to reclaim tmpfs. **Not MySQL 8.4 evidence.**
 - No payroll logic, domain tables, real data, or gate evidence was created.
 
 ### Added — 2026-12-13

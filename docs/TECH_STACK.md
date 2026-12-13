@@ -74,7 +74,7 @@ Verify with `php -m` and Composer's platform check at install time. Do not assum
 
 | Environment | Purpose | Stack | Status |
 |---|---|---|---|
-| Agent (current container) | Local scaffold/smoke only | Alpine 3.25, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, SQLite, 30 skills (manifest-verified); no MySQL 8.4/Apache/Chromium/Node | Local tests run on SQLite and are not parity evidence; browser smoke test not run in this container |
+| Agent (current container) | Local scaffold/smoke only | Alpine 3.25, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, SQLite, local Apache 2.4.72 + mod_php, 30 skills (manifest-verified); no MySQL 8.4/Chromium/Node | Local tests run on SQLite; Apache smoke passes; MariaDB 11.8 compatibility smoke only — not parity |
 | Developer workstation | Build/debug | Windows + XAMPP (report assumption) or Linux VM | Not provisioned |
 | Staging | Migrations, browser/a11y/security tests | PHP 8.4 + MySQL 8.4 + Apache | Not provisioned |
 | Production/pilot | Real payroll | PHP 8.4 + MySQL 8.4 + Apache + TLS | Not provisioned |

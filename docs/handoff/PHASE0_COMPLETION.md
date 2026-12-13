@@ -46,9 +46,9 @@
 | Composer | `composer --version` | `Composer version 2.11.4 2026-12-09 16:36:26`, running on PHP 8.4.28 (PHAR, not Alpine's php85 package) |
 | Composer platform check | `composer check-platform-reqs` | Passed — all required platform packages satisfied on PHP 8.4.28 |
 | Laravel | `php artisan --version` | `Laravel Framework 13.46.0` |
-| MySQL | `mysql --version` | **NOT INSTALLED** (`mysql: not found`) |
-| MySQL connection | `mysql -e "SELECT VERSION(), @@character_set_server, @@collation_server, @@time_zone;"` | **NOT RUN — no MySQL server** |
-| Apache | `apache2ctl -v` / `httpd -v` | **NOT INSTALLED** |
+| MySQL | `mysql --version` / `mariadb --version` | **MySQL 8.4 NOT INSTALLED.** A temporary **MariaDB 11.8.10** dev-only smoke was run and then removed to reclaim tmpfs; it is **not** MySQL 8.4 |
+| MySQL connection | `mysql -e "SELECT VERSION(), @@character_set_server, @@collation_server, @@time_zone;"` | MariaDB smoke: `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_general_ci`, `SYSTEM`. **MySQL 8.4 connection NOT RUN.** |
+| Apache | `apache2ctl -v` / `httpd -v` | `Server version: Apache/2.4.72 (Unix)` — **local Alpine smoke only, not target parity**; `php84-apache2` mod_php loaded |
 | Node / npm (if used) | `node --version` / `npm --version` | NOT INSTALLED; not used (no Vite/npm runtime) |
 | Git | `git --version` | `git version 2.56.1` |
 | Bash (needed by installer script) | `bash --version` | `GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)` |
@@ -61,8 +61,8 @@ Composer direct dependencies (from `composer.lock`): `laravel/framework v13.46.0
 - Application root: `/home/project`.
 - Web document root: `public/` (not served by Apache here; `php artisan serve` used for smoke).
 - PHP-FPM service / socket: **NOT PROVISIONED**.
-- Apache service / vhost file: **NOT PROVISIONED**.
-- MySQL service / socket / port: **NOT PROVISIONED**.
+- Apache service / vhost file: **LOCAL ONLY** — Alpine `apache2 2.4.72` + `php84-apache2` (mod_php), `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, DocumentRoot `/home/project/public`. Target-host Apache/PHP-FPM vhost and TLS remain **NOT PROVISIONED**.
+- MySQL service / socket / port: **TARGET NOT PROVISIONED.** Temporary local MariaDB 11.8.10 dev-only smoke used `/run/mysqld/mysqld.sock` and `127.0.0.1:3306`; stopped and removed after evidence.
 - Queue worker command / supervisor: `php artisan queue:work` documented; **NOT EXERCISED** (no jobs).
 - Scheduler command / cron: `php artisan schedule:work` / cron entry documented; **NOT EXERCISED**.
 - Log locations: `storage/logs/laravel.log`.
@@ -73,8 +73,8 @@ Composer direct dependencies (from `composer.lock`): `laravel/framework v13.46.0
 
 - Database name: `kabin_payroll` (target, `.env.example`); local smoke uses `database/database.sqlite` (git-ignored).
 - Database user (no password): `kabin` (target placeholder).
-- Charset / collation: **NOT VERIFIED** — requires MySQL 8.4 host (`utf8mb4` / `utf8mb4_0900_ai_ci` intended).
-- Strict SQL mode: **NOT VERIFIED** — requires MySQL 8.4 host.
+- Charset / collation: MariaDB smoke — server `utf8mb4_general_ci`, Laravel tables `utf8mb4_unicode_ci`, connection charset `utf8mb4`. **MySQL 8.4 target NOT VERIFIED**; MySQL 8 defaults to `utf8mb4_0900_ai_ci`, so this is not interchangeable.
+- Strict SQL mode: Laravel `strict => true`; MariaDB smoke `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`. **MySQL 8.4 mode NOT VERIFIED.**
 - `.env` created from `.env.example`? Yes for local smoke; local `.env` keeps SQLite and a generated `APP_KEY`.
 - `APP_KEY` generated per environment? Yes locally; not committed.
 - `APP_ENV` / `APP_DEBUG`: `local` / `true` (development only).
@@ -165,6 +165,25 @@ GET /vendor/alpinejs/alpine.min.js             -> 200 application/javascript
 GET /not-found-page                            -> 404 (Persian RTL shell)
 HTML contains dir="rtl", lang="fa", Persian copy; no cdn.jsdelivr.net URL.
 
+# local Apache smoke (Alpine only, NOT target parity)
+$ apk add apache2 php84-apache2
+Server version: Apache/2.4.72 (Unix)
+LoadModule php_module modules/mod_php84.so
+DocumentRoot /home/project/public ; Listen 8080 ; FallbackResource /index.php
+
+$ curl -s -o /dev/null -w '%{http_code} %{content_type}\n' http://127.0.0.1:8080/
+200 text/html; charset=utf-8
+GET /css/app.css                               -> 200 text/css
+GET /vendor/bootstrap/bootstrap.rtl.min.css    -> 200 text/css
+GET /vendor/vazirmatn/Vazirmatn-variable.woff2 -> 200 font/woff2
+GET /vendor/alpinejs/alpine.min.js             -> 200 text/javascript
+GET /not-found-page                            -> 404 (Persian RTL shell)
+Server: Apache/2.4.72 (Unix)
+No cdn.jsdelivr.net URL in the response.
+# initial 500 was a local SQLite permission error (sessions table);
+# fixed with root:apache ownership and group-write on database/.
+# This is a local smoke result, not MySQL 8.4/Apache production parity.
+
 # skills
 $ bash /tmp/verify-skills.sh
 verified=30 mismatched=0 missing=0
@@ -174,8 +193,8 @@ verified=30 mismatched=0 missing=0
 
 - [x] `git status` clean; baseline and scaffold commits exist (`81cc41c`, `6e9980a`).
 - [x] PHP 8.4.x with required extensions; `composer check-platform-reqs` passes.
-- [ ] MySQL 8.4.x connection verified; charset/timezone confirmed. **NOT DONE — no MySQL 8.4 host.**
-- [ ] Apache serves the application; URL rewriting and PHP handler verified. **NOT DONE — no Apache host.**
+- [ ] MySQL 8.4.x connection verified; charset/timezone confirmed. **MariaDB 11.8 dev-only compatibility smoke passed; MySQL 8.4 itself NOT DONE.**
+- [ ] Apache serves the application; URL rewriting and PHP handler verified. **LOCAL SMOKE DONE** (Apache 2.4.72 + mod_php on `127.0.0.1:8080`); **target-host Apache/PHP-FPM and TLS NOT DONE.**
 - [x] `.env.example` contains no secrets; `.env` is git-ignored.
 - [x] `php artisan about` runs.
 - [x] Trivial PHPUnit tests pass (4 tests / 16 assertions).
@@ -201,14 +220,36 @@ verified=30 mismatched=0 missing=0
 - Can a fresh model run the verification and tests? **Unproven**
 - Evidence / notes: N4a remains open; see `NEXT_STEPS.md`.
 
-## 10. Known gaps and next steps
+## 10. Local Apache and MariaDB dev-only smoke (not parity)
+
+Added after the initial Phase 0 record to reduce environment risk while the VPS is unavailable. Neither item closes target-host parity.
+
+### Apache 2.4.72 local smoke
+
+- Installed `apache2 2.4.72-r0` + `php84-apache2` (mod_php) in the Alpine container.
+- Vhost: `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, `DocumentRoot /home/project/public`, `FallbackResource /index.php`.
+- Results: `/` 200, CSS 200, Bootstrap RTL CSS 200, Vazirmatn woff2 200, Alpine JS 200, unknown path 404 with the Persian shell, `Server: Apache/2.4.72 (Unix)`, no CDN URL.
+- Initial `/` returned 500 because the SQLite session write failed (`attempt to write a readonly database`); fixed by `chown root:apache database` + group write. This is a **local file-permission fix**, not a MySQL finding.
+- **Not verified:** Apache with PHP-FPM (mod_php was used), TLS, real vhost on the VPS, firewall.
+
+### MariaDB 11.8.10 dev-only compatibility smoke
+
+- Installed `mariadb 11.8.10-r0` + client, initialized `/var/lib/mysql`, and ran on `127.0.0.1:3306` with `--skip-networking=0` (Alpine's default config sets `skip-networking`).
+- Created `kabin_payroll` (`utf8mb4` / `utf8mb4_unicode_ci`) and user `kabin`; no production credentials.
+- `php artisan migrate:fresh --force` succeeded: `users`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens`, `sessions`.
+- Server values: `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_general_ci`, `time_zone=SYSTEM`, `sql_mode=STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`.
+- Laravel table collation: `utf8mb4_unicode_ci`; `strict => true`.
+- **This is MariaDB, not MySQL 8.4.** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, its own `sql_mode`) and MySQL-specific behaviour remain unverified.
+- MariaDB was **stopped and removed** after recording evidence because the tmpfs is small (~130 MB free at peak with it installed). The evidence above remains valid for the run; the package is no longer present.
+
+## 11. Known gaps and next steps
 
 - Gaps: MySQL 8.4 / Apache / TLS / VPS not provisioned; SQLite is smoke-only; no browser, keyboard, screen-reader, contrast, or zoom pass; no queue/scheduler/backup exercise; no fresh-machine rehearsal; license not chosen; 1405 values unverified; no 1406 values.
 - Deferred items (with reason): domain schema and payroll features (blocked by gates and Phase 2 approval); auth/RBAC (not needed for the shell); MySQL migrations (host unavailable).
 - Exact next step for the next session: provision the Linux VM/VPS with PHP 8.4 + MySQL 8.4 + Apache/PHP-FPM (N3); run migrations there; record MySQL charset/timezone and HTTP evidence; then run N4a.
 - Next session should read: `AGENTS.md`, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`.
 
-## 11. Sign-off
+## 12. Sign-off
 
 - Completed by: OpenCode agent (Phase 0 local scaffold).
 - Date: 2026-12-13.

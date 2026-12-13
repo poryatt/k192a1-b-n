@@ -79,7 +79,8 @@ The installed AAS snapshot is commit `a947cc0`, **not** the upstream `v22.2.0` t
 | Install scripts | ✅ `bash -n` passed |
 | External installer test | ⚠️ `animate` installed; Taste fetch hit a transient HTTP/2 reset |
 | PHP checks | ✅ Run in Phase 0 — see §9 |
-| MySQL/Apache checks | ❌ Not run — not installed |
+| Apache local smoke | ✅ Apache 2.4.72 + mod_php on `127.0.0.1:8080`; target vhost/TLS not verified |
+| MySQL 8.4 checks | ❌ Not run — MySQL 8.4 not installed; MariaDB 11.8 compatibility smoke only |
 
 The Taste failure was a network interruption, not a partial install. The existing `design-taste-frontend` directory is intact and hash-verified. Retry guidance is in `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §8.
 
@@ -162,7 +163,7 @@ After the owner authorized Phase 0 start (`docs/validation/OWNER_DECISION_2026-1
 | Style / audit | Pint passes; `composer audit` reports no advisories |
 | HTTP smoke | `/` 200; CSS/font/JS 200; unknown path 404; no CDN URL |
 | Skills | 30/30 verified against `docs/skills/SKILLS_MANIFEST.tsv` |
-| MySQL 8.4 / Apache / TLS | **Not provisioned** |
+| MySQL 8.4 / Apache / TLS | **Not provisioned**; local Apache 2.4.72 smoke passed; MariaDB 11.8 compatibility smoke only |
 | Browser/a11y/print | **Not run** (no Chromium) |
 | N4a rehearsal | **Not performed** |
 

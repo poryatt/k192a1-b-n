@@ -44,3 +44,9 @@ Doing nothing until the VPS exists would block the RTL shell, asset policy, and 
 - A MySQL 8.4 host becomes reachable from the agent.
 - The owner approves a CI-only MySQL 8.4 service.
 - Alpine packages add MySQL 8.4 (not merely MariaDB).
+
+## Update — 2026-12-13 (local Apache + MariaDB dev-only smoke)
+
+- Local Apache 2.4.72 + mod_php now serves the RTL shell on `127.0.0.1:8080`; this validates the document root, `FallbackResource`, static assets, and Persian 404 without claiming PHP-FPM/TLS parity.
+- A temporary MariaDB 11.8.10 instance accepted the framework migrations; the run confirmed connection/auth and schema creation but **not** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, MySQL `sql_mode`).
+- MariaDB was removed after the smoke to reclaim tmpfs. The deferred-parity decision in this ADR stands.

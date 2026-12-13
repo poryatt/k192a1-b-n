@@ -38,8 +38,8 @@ Until the VPS is available, work is limited to documentation, validation instrum
 
 ### N3 — Provision the verification environment
 
-- **Status:** **Partially done — local only.** PHP 8.4.28 with required extensions and Composer 2.11.4 are installed in the Alpine agent; Laravel platform checks pass. **Not installed:** MySQL 8.4, Apache/PHP-FPM, TLS, VPS access.
-- **Remaining actions:** provision the Linux VM/VPS; install PHP 8.4 + extensions, Composer (PHAR under PHP 8.4), MySQL 8.4, Apache/PHP-FPM; create database/user; configure TLS; verify versions and services.
+- **Status:** **Partially done — local only.** PHP 8.4.28 with required extensions and Composer 2.11.4 are installed. Local Apache 2.4.72 + mod_php serves the shell on `127.0.0.1:8080`. A temporary MariaDB 11.8.10 migration smoke passed. **Not installed/verified:** MySQL 8.4, target-host Apache/PHP-FPM, TLS, VPS access.
+- **Remaining actions:** provision the Linux VM/VPS; install PHP 8.4 + extensions, Composer (PHAR under PHP 8.4), MySQL 8.4, Apache/PHP-FPM; create database/user; configure TLS; verify versions and services; re-run migrations on MySQL 8.4.
 - **Acceptance:** `php -v`, `php -m`, `composer check-platform-reqs`, MySQL 8.4 connection, Apache serving the app; exact versions, paths, services, DB name/user, domain/TLS recorded in `PHASE0_COMPLETION.md`.
 - **Do not:** label Alpine/MariaDB as MySQL 8.4 parity.
 - **Skills:** `laravel-development-workflow`, `lint-and-validate`.

@@ -87,6 +87,9 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 | 43 | Restored 30 pinned skills and verified the manifest | `verified=30 mismatched=0 missing=0` | Done |
 | 44 | Created `PHASE0_COMPLETION.md` with actual outputs and explicit gaps | MySQL/Apache/browser/N4a marked not done | Partial |
 | 45 | Updated handoff, roadmap, implementation plan, stack, ADRs, README, changelog | This docs commit | Done |
+| 46 | Installed local Apache 2.4.72 + mod_php and served the shell | `Server: Apache/2.4.72`; `/` 200; assets 200; 404 shell; no CDN | Done (local only) |
+| 47 | Fixed local SQLite session-write permission failure under Apache | Initial 500 `readonly database`; after `root:apache` + group write, `/` 200 | Done (local only) |
+| 48 | Ran temporary MariaDB 11.8.10 migration compatibility smoke | `migrate:fresh` passed; 9 tables; charset/timezone recorded; package removed afterwards | Done (not parity) |
 
 **Not done in Phase 0:** MySQL 8.4 provisioning/migrations, Apache/PHP-FPM, TLS, browser/keyboard/screen-reader/contrast/zoom checks, queue/scheduler/backup exercise, N4a rehearsal, license decision, and all payroll/domain work. No gate moved.
 
