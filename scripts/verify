@@ -13,7 +13,8 @@ echo "== local assets =="
 for asset in \
     public/vendor/bootstrap/bootstrap.rtl.min.css \
     public/vendor/bootstrap/bootstrap.bundle.min.js \
-    public/vendor/vazirmatn/Vazirmatn-variable.woff2 \
+    public/fonts/vazirmatn/Vazirmatn-variable.woff2 \
+    public/fonts/vazirmatn/OFL.txt \
     public/vendor/alpinejs/alpine.min.js \
     public/vendor/chart.js/chart.umd.min.js \
     public/css/app.css
@@ -24,6 +25,16 @@ do
     fi
     echo "ok: $asset"
 done
+
+echo "== typography =="
+font=public/fonts/vazirmatn/Vazirmatn-variable.woff2
+[ "$(head -c 4 "$font")" = "wOF2" ] || { echo "BAD: $font is not a WOFF2 file" >&2; exit 1; }
+[ "$(wc -c < "$font")" -gt 50000 ] || { echo "BAD: $font is unexpectedly small" >&2; exit 1; }
+grep -q '@font-face' public/css/app.css || { echo "BAD: missing @font-face" >&2; exit 1; }
+grep -q 'font-display: swap' public/css/app.css || { echo "BAD: missing font-display: swap" >&2; exit 1; }
+grep -q 'fonts/vazirmatn/Vazirmatn-variable.woff2' resources/views/layouts/app.blade.php || { echo "BAD: font preload missing" >&2; exit 1; }
+grep -q 'Vazirmatn' public/css/app.css || { echo "BAD: Vazirmatn missing from CSS" >&2; exit 1; }
+echo "ok: local Vazirmatn WOFF2, @font-face, preload"
 
 echo "== g1 templates =="
 [ -x scripts/g1-count ] || { echo "MISSING: executable scripts/g1-count" >&2; exit 1; }

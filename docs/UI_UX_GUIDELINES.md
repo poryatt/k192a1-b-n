@@ -55,17 +55,32 @@ The primary user is an accountant or HR/admin under month-end time pressure. The
 
 ## 4. Design tokens
 
-Define tokens in CSS custom properties and document them in a future `DESIGN.md`. Minimum set:
+Define tokens in CSS custom properties and document them in `DESIGN.md`. The implemented set:
 
-| Token group | Examples |
+| Token group | Tokens |
 |---|---|
-| Color | `--color-bg`, `--color-surface`, `--color-text`, `--color-muted`, `--color-border`, `--color-primary`, `--color-danger`, `--color-warning`, `--color-success`, `--color-focus` |
-| Typography | `--font-family-base: Vazirmatn`, sizes 12/14/16/20/24/32, line heights 1.5–1.8 |
-| Spacing | 4/8/12/16/24/32/48 px scale |
-| Radius | 4/8/12 px |
-| Shadow | subtle elevation only; no heavy glassmorphism |
+| Color | `--canvas`, `--surface`, `--surface-sunken`, `--rail`, `--ink`, `--ink-soft`, `--ink-muted`, `--line`, `--action`, `--danger`, `--warning`, `--success`, `--info` |
+| Typography family | `--font-sans: "Vazirmatn", ...`; `--font-mono` only for technical identifiers |
+| Typography size | `--text-xs` 12, `--text-sm` 13, `--text-label` 14, `--text-table` 15, `--text-base` 16, `--text-md` 17, `--text-lg` 20, `--text-xl` 28, `--text-2xl` 32 (px) |
+| Typography weight | `--weight-regular` 400, `--weight-medium` 500, `--weight-semibold` 600, `--weight-bold` 700, `--weight-heavy` 800 |
+| Line height | `--leading-tight` 1.25, `--leading-heading` 1.35, `--leading-body` 1.7, `--leading-relaxed` 1.8 |
+| Spacing | `--space-1`…`--space-16` = 4/8/12/16/20/24/32/40/48/64 px |
+| Radius | `--radius-sm` 6, `--radius-md` 10, `--radius-lg` 14, `--radius-xl` 20, `--radius-pill` 999 (px) |
+| Shadow | `--shadow-card` subtle; `--shadow-overlay` for the mobile drawer only |
 | Focus | 2–3 px visible outline with offset, not removed |
-| Motion | 120/180/240 ms; standard easing; reduced-motion fallback |
+| Motion | 150/200 ms; standard easing; reduced-motion fallback |
+
+Bootstrap is bound to these tokens through `--bs-font-sans-serif`, `--bs-body-font-family`,
+`--bs-body-font-size`, `--bs-body-font-weight` and `--bs-body-line-height`.
+
+Typography rules (full record: [`TYPOGRAPHY.md`](TYPOGRAPHY.md)):
+
+- Vazirmatn 33.003 variable, self-hosted at `public/fonts/vazirmatn/`, one `@font-face`,
+  `font-display: swap`, preloaded in every layout. No CDN or Google Fonts.
+- 12px is the minimum UI text size. No negative tracking on Persian text.
+- Money, dates, statistics and table numerics use tabular figures; Latin identifiers stay Latin
+  and isolated with `unicode-bidi: isolate`.
+- No literal `font-size` outside `html { font-size: 100% }` and relative `em` for inline code.
 
 Contrast: normal text ≥4.5:1, large text ≥3:1, UI boundaries ≥3:1. Verify with a contrast tool, not by eye.
 

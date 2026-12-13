@@ -4,6 +4,15 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 
 ## [Unreleased]
 
+### Added — 2026-12-13 (UI system and Vazirmatn typography foundation)
+
+- Applied the «دقتِ آرام» product/design direction: `PRODUCT.md`, `DESIGN.md`, a new token-based `public/css/app.css`, authenticated/guest/auth layouts, sidebar/topbar shell, mobile drawer, status pills, empty/error states, and shared `x-icon` / `x-status-badge` components.
+- Installed the official **Vazirmatn 33.003** variable WOFF2 (`wght` 100–900) at `public/fonts/vazirmatn/` with `OFL.txt`, `AUTHORS.txt`, and `SOURCE.md`; removed the duplicate `public/vendor/vazirmatn/` copy.
+- Typography: one local `@font-face` with `font-display: swap`, `font-weight: 100 900`, versioned URL, preload in all layouts, immutable cache header; tokenised sizes/weights/leading; 12px floor; no negative tracking; tabular figures for money/dates/tables; Bootstrap family/size/weight variables bound to Vazirmatn.
+- Added `docs/TYPOGRAPHY.md` and ADR-013; added a typography section to `scripts/verify` and a preload assertion to `RtlShellTest`.
+- Evidence: 31 tests / 116 assertions, Pint, `sh scripts/verify`, font/CSS/licence HTTP 200 with `font/woff2`, SHA-256 match with upstream, Fontconfig/Pango raster inspection. **No browser was available**, so screenshot/console/mobile checks remain open.
+- No business logic, database, architecture, payroll, or feature work was added; F03 is not started.
+
 ### Added — 2026-12-13 (infrastructure assessment and persistence plan)
 
 - Inspected the runtime read-only: it is a **VMware VM** (not Docker/LXC) booted from the **`alpine-virt 3.25.0` ISO**; `/` is tmpfs in RAM and `/dev/sda` (7 GiB) is **blank and unused**.

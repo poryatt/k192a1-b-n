@@ -1,6 +1,6 @@
 # Next Steps
 
-**Status:** The Alpine VM is the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10. A **non-production organization/employee prototype** (auth, RBAC, tenancy, encrypted national IDs, append-only audit, synthetic data) is running and tested. The VM boots the Alpine ISO with a tmpfs root and `/dev/sda` is blank; **persistent storage, MySQL 8.4, PHP-FPM, TLS, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
+**Status:** The Alpine VM is the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10. A **non-production organization/employee prototype** (auth, RBAC, tenancy, encrypted national IDs, append-only audit, synthetic data) is running and tested, with a documented Persian design system and a local Vazirmatn typography foundation. The VM boots the Alpine ISO with a tmpfs root and `/dev/sda` is blank; **persistent storage, MySQL 8.4, PHP-FPM, TLS, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
 **Rule:** Do not start production implementation before G1, G2 and G4, or a documented override.
 
 > **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1) and later directed that the product run **on this Alpine container**. The local scaffold is committed at `6e9980a`; Apache, PHP 8.4.28, Laravel 13.46.0, and MariaDB 11.8.10 now run locally. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md) and ADR-011. MySQL 8.4, PHP-FPM, TLS, browser checks, persistent storage, and N4a remain open.
@@ -66,9 +66,17 @@ Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documenta
 - **Not done:** contracts/allowances, attendance/leave, rule packs, payroll, outputs, bank/dependents/documents, password reset/user admin, browser a11y pass, MySQL 8.4 run.
 - **Skills used:** `laravel-development-workflow`, `test-driven-development`, `build-ui`, `ui-states`, `database-design`, `lint-and-validate`.
 
+### N4b1 — UI system and Vazirmatn typography foundation (prototype)
+
+- **Status:** **Done; owner review pending (2026-12-13).** «دقتِ آرام» design tokens and layout shell applied; official Vazirmatn 33.003 variable WOFF2 installed at `public/fonts/vazirmatn/` with OFL/AUTHORS/SOURCE; one `@font-face` with `font-display: swap`, preload in all layouts, immutable caching; tokenised sizes/weights/leading, 12px floor, tabular numerics, Bootstrap family alignment.
+- **Evidence:** [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md); ADR-013; 31 tests / 116 assertions; Pint; `sh scripts/verify` (incl. typography checks); font/CSS/licence HTTP 200 with `font/woff2`; SHA-256 match with upstream `v33.003`; Pango raster inspection.
+- **Gap:** no browser engine on this VM, so screenshots, console errors, fallback-font detection and mobile clipping are **unverified**.
+- **Do not:** continue UI redesign or feature work until the owner approves the typography foundation.
+- **Skills used:** `design-taste-frontend`, `web-design-system`, `build-ui`, `ui-states`, `better-typography`, `design-system`, `accessibility-compliance-accessibility-audit`, `impeccable`, `verification-before-completion`.
+
 ### N4c — Next slice: contracts and effective-dated allowances (F03)
 
-- **Prerequisites:** decide overlap/termination and salary-change approval rules; confirm which allowance types are real vs placeholder; no legal value without an approved rule pack.
+- **Prerequisites:** owner approval of N4b1 typography; decide overlap/termination and salary-change approval rules; confirm which allowance types are real vs placeholder; no legal value without an approved rule pack.
 - **Actions:** migrations `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`; validation for start/end and overlap; effective-date resolution tests; employee screen section; audit payload allowlists.
 - **Acceptance:** overlap in the same company is blocked; salary changes are effective-dated and audited; cross-tenant access denied; Persian validation messages; no payroll calculation yet.
 - **Skills:** `laravel-development-workflow`, `test-driven-development`, `database-design`, `ui-states`.

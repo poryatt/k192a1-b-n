@@ -62,7 +62,7 @@ See [`docs/validation/VALIDATION_PLAN.md`](docs/validation/VALIDATION_PLAN.md).
 | Database | MySQL | 8.4 LTS (latest verified: 8.4.13; support to 2029-04-30) |
 | Web server | Apache | 2.4.x |
 | UI | Blade + Bootstrap RTL | Bootstrap 5.3.9 |
-| Font | Vazirmatn | 33.0.3 |
+| Font | Vazirmatn | 33.003 (local variable WOFF2, SIL OFL 1.1) |
 | Interaction | Alpine.js | 3.17.6 |
 | Charts | Chart.js | 4.6.3 (only where useful) |
 | Jalali dates | Verta | 9.3 (report's “1.x” is stale) |

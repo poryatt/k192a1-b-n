@@ -1,8 +1,8 @@
 # Current State
 
 **Last updated:** 2026-12-13  
-**Session type:** Non-production Phase 2 prototype — auth/RBAC, organization, employee foundation  
-**Overall status:** Phase 0 scaffold plus a working **non-production** organization/employee slice; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
+**Session type:** Non-production Phase 2 prototype — UI system, Vazirmatn typography foundation, auth/RBAC, organization, employee foundation  
+**Overall status:** Phase 0 scaffold plus a working **non-production** organization/employee slice and a documented Persian design/typography system; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
 
 ---
 
@@ -38,7 +38,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 ## 3. Architecture and stack
 
 - Modular monolith: `Shared`, `Identity`, `Organization`, `People`, `Time`, `Payroll`, `Rules`, `Statutory`, `Reporting`, `Notifications`, `Integrations`, `Operations`.
-- Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
+- Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.003, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
 - Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4; **MariaDB 11.8.10 runs locally** on `127.0.0.1:3306` (owner-directed; tests use in-memory SQLite); Apache 2.4.72 + mod_php on `127.0.0.1:8080`. **MySQL 8.4, PHP-FPM, TLS, and persistent storage remain unprovisioned.** Node/Vite are **not** used.
 - Installed for the prototype slice: `spatie/laravel-permission` 8.6.1 and `hekmatinasser/verta` 9.3 (report-specified packages). No other domain dependency was added.
 - No React/Vue, no microservices, no Redis, no Docker in MVP.
@@ -59,7 +59,8 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | F19–F24 | — | Deferred (V2) | — |
 | Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, users scope, audit logs, spatie RBAC; rest design-only |
 | API | — | No public API (ADR-009) | — |
-| UI | — | Prototype | Persian RTL shell, login, dashboard, employees, organization, audit, company settings |
+| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login, dashboard, employees, organization, audit, company settings, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
+| Typography | supporting | **Implemented, browser check pending** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
 | Tests | — | 31 feature tests / 116 assertions | In-memory SQLite only; not MySQL 8.4 evidence |
 
 ### Prototype artifacts added 2026-12-13
@@ -74,8 +75,12 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `app/Support/Jalali.php` | Verta-based Jalali display helper |
 | `database/migrations/2026_12_13_*` | Domain tables and user company scope |
 | `database/seeders/{RolesAndPermissionsSeeder,DemoDataSeeder}.php` | Least-privilege roles + synthetic company/employees/users |
-| `resources/views/**` | RTL login, dashboard, employee, organization, audit, settings screens |
+| `resources/views/**` | RTL login, dashboard, employee, organization, audit, settings screens; authenticated/guest/auth layout split; shared `x-icon` and `x-status-badge` components |
 | `tests/Feature/{Authentication,Organization,Employee,DashboardAndAudit}Test.php` | Behavioural coverage for the slice |
+| `PRODUCT.md`, `DESIGN.md` | Durable product/design direction «دقتِ آرام»: tokens, components, accessibility contract |
+| `public/fonts/vazirmatn/` | Official Vazirmatn 33.003 variable WOFF2 + `OFL.txt`, `AUTHORS.txt`, `SOURCE.md` |
+| `docs/TYPOGRAPHY.md` | Font provenance, type scale, numeric rules, verification and gaps |
+| `docs/decisions/ADR-013-typography-foundation.md` | Typography decision and revisit conditions |
 
 ### Phase 0 artifacts (unchanged)
 
@@ -85,7 +90,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `resources/views/layouts/app.blade.php` | Base layout: `lang="fa"`, `dir="rtl"`, skip link, landmarks, local assets |
 | `resources/views/errors/403,404,419,500,503.blade.php` | Persian RTL error shells without technical details |
 | `public/vendor/bootstrap/` | Bootstrap RTL 5.3.9 CSS/JS + MIT license |
-| `public/vendor/vazirmatn/` | Vazirmatn 33.0.3 variable font + OFL/AUTHORS/README |
+| `public/fonts/vazirmatn/` | Vazirmatn 33.003 variable font + OFL/AUTHORS/SOURCE (moved from `public/vendor/vazirmatn/`) |
 | `public/vendor/alpinejs/` | Alpine.js 3.17.6 + license |
 | `public/vendor/chart.js/` | Chart.js 4.6.3 + license (vendored; not loaded globally) |
 | `public/css/app.css` | Design tokens, focus-visible, reduced-motion, print, responsive rules |
@@ -158,6 +163,11 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | `vendor/bin/pint --dirty` | Passed after fixes |
 | `sh scripts/verify` | **Passed: all local checks** (tests, Pint, audit, assets) |
 | `composer audit` | No security vulnerability advisories found |
+| Font asset integrity | Official `v33.003` SHA-256 match; `wOF2`; 111,152 bytes; `wght` 100–900 / 9 instances; 1,333 glyphs |
+| Typography delivery over HTTP | WOFF2 `200 font/woff2`; `OFL.txt` `200 text/plain`; one `@font-face`; no remote font URL |
+| Typography local checks | `scripts/verify` typography section passed; RtlShellTest asserts the local preload |
+| Font rendering | Pango rasterisation with Fontconfig restricted to the project font directory (headings, Persian body, Rial amounts, Latin code) |
+| Browser visual/console/font-fallback check | **Not run** (no browser engine; ~75 MB free on tmpfs) |
 | `php artisan migrate:fresh --seed --force` | Passed on **MariaDB 11.8.10**; 8 migrations + RBAC tables seeded |
 | HTTP login smoke (Apache + mod_php) | `POST /login` 302 → `/dashboard`; session cookie issued |
 | HTTP pages after login | `/dashboard`, `/employees`, `/organization`, `/audit-logs`, `/settings/company`, `/employees/create`, `/employees/1` all **HTTP 200** |
@@ -185,6 +195,7 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 | ADR-010 | Phase 0 local scaffold environment and deferred parity (partly superseded) |
 | ADR-011 | Owner-directed Alpine host and MariaDB 11.8 substitution |
 | ADR-012 | Non-production organization/employee prototype slice (auth, tenancy, RBAC, encryption, audit, demo data) |
+| ADR-013 | Vazirmatn typography foundation: one local variable font, tokenised scale, Bootstrap alignment, numeric rules |
 
 ## 10. Known gaps and risks (summary)
 
@@ -243,16 +254,24 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Status:** prototype only. All gates remain open; no payroll logic and no production claim.
 - **Commit:** `f7129f4` (`main`), with this documentation note in a follow-up commit.
 
+### 12.2 Session record — UI system and typography foundation (2026-12-13)
+
+- **Completed (UI):** adopted the «دقتِ آرام» design direction (`PRODUCT.md`, `DESIGN.md`); replaced `public/css/app.css` with a token/component system; split authenticated/guest/auth layouts; rebuilt the sidebar/topbar shell, drawer, stat cards, checklist, tables (stacked mobile), forms, profile, auth split screen, audit and error screens; added `x-icon` and `x-status-badge`; removed the unused status-badge partial.
+- **Completed (typography):** moved the official Vazirmatn 33.003 variable WOFF2 to `public/fonts/vazirmatn/` with OFL/AUTHORS/SOURCE; one `@font-face` with `swap`; preload in all layouts; versioned caching; tokenised sizes/weights/leading (no literal `font-size`); Bootstrap variables and components bound to Vazirmatn; tabular figures for money/dates/tables; 12px minimum; removed negative tracking; `scripts/verify` and `RtlShellTest` cover the font.
+- **Evidence:** `php artisan test --compact` 31/31, 116 assertions; `vendor/bin/pint --test`; `sh scripts/verify` all checks; `GET` font/CSS/license 200 with correct MIME; Pango raster inspection.
+- **Not done:** no browser was available, so screenshots, console font errors, fallback detection and desktop/mobile clipping checks remain open. No payroll/feature code was added; F03 is still not started.
+- **Status:** prototype only; typography foundation awaits owner review before further UI/feature work.
+
 ## 13. Next action
 
-1. Continue the prototype with the **smallest next vertical slice**: contracts and effective-dated allowances (F03), after deciding salary-change/overlap rules.
-2. Keep the persistence decision open: snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative) before data durability matters.
-3. Run `sh scripts/dev-services start` and confirm `sh scripts/verify` plus HTTP 200.
-3. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
-4. Run the browser/a11y/print pass once Chromium or a staging URL is available.
-5. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
-6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
-7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
+1. **Owner review of the typography foundation** (`docs/TYPOGRAPHY.md`, `DESIGN.md` §2). Do not start further UI redesign or feature work until it is approved.
+2. When a browser-capable host exists, close the visual/console/mobile checks and update §8.
+3. Continue the prototype with the smallest next vertical slice: contracts and effective-dated allowances (F03), after deciding salary-change/overlap rules.
+4. Keep the persistence decision open: snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative) before data durability matters.
+5. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
+6. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
+7. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
+8. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 

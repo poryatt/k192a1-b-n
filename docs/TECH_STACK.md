@@ -16,7 +16,7 @@
 | Framework | Laravel 13.x | 13.46.0 | Requires PHP ^8.3; security fixes to 2028-03-17 |
 | Database | MySQL 8.4 LTS | 8.4.13 | Support to 2029-04-30; EOL 2032-04-30 |
 | UI | Blade + Bootstrap RTL 5.3.x | 5.3.9 | Local static assets |
-| Font | Vazirmatn 33.x | 33.0.3 | Self-hosted, OFL |
+| Font | Vazirmatn 33.x | 33.003 | Official variable WOFF2 (`wght` 100–900), self-hosted at `public/fonts/vazirmatn/`, SIL OFL 1.1; SHA-256 recorded in `docs/TYPOGRAPHY.md` |
 | JS | Alpine.js 3.x | 3.17.6 | Light interactions only |
 | Charts | Chart.js 4.x | 4.6.3 | Only where a chart answers a question |
 | Jalali dates | Verta 9.x | 9.3 | Report said “1.x”; corrected |
@@ -83,7 +83,7 @@ The Alpine VM is **not** production parity: its `mysql` package is MariaDB 11.8,
 
 ## 6. Frontend assets and build policy
 
-- Bootstrap RTL, Vazirmatn, Alpine.js, Chart.js are committed as local static assets under `public/vendor/` with licenses.
+- Bootstrap RTL, Alpine.js and Chart.js are committed as local static assets under `public/vendor/` with licenses; Vazirmatn lives under `public/fonts/vazirmatn/` with `OFL.txt`, `AUTHORS.txt` and `SOURCE.md`.
 - Project CSS/JS live under `public/css` and `public/js`.
 - No Vite/npm build is required at runtime; no CDN dependency.
 - Trade-off: no tree-shaking/bundling. The app is form-heavy and the operational simplicity is worth more than a build pipeline for MVP.

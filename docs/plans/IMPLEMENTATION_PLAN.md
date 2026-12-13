@@ -45,7 +45,7 @@
 
 ### P0-05 Static assets and RTL shell
 
-- **Actions:** vendor Bootstrap RTL 5.3.9, Vazirmatn 33.0.3, Alpine 3.17.6, Chart.js 4.6.3 under `public/vendor/` with licenses; base layout `<html lang="fa" dir="rtl">`; tokens CSS; login/error pages.
+- **Actions:** vendor Bootstrap RTL 5.3.9, Vazirmatn 33.003, Alpine 3.17.6, Chart.js 4.6.3 locally with licenses (font under `public/fonts/vazirmatn/`, libraries under `public/vendor/`); base layout `<html lang="fa" dir="rtl">`; tokens CSS; login/error pages.
 - **Acceptance:** no runtime CDN requests; RTL layout renders; keyboard focus visible; assets cache-busted.
 - **Evidence:** browser screenshot; network log showing local-only requests.
 
@@ -117,7 +117,7 @@
 
 ## 4. Phase 2 — Non-production prototype (approval required)
 
-**Execution status (2026-12-13):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done** and **P2-02 is partially done** (auth, tenancy, organization, employee foundation, RBAC, audit, demo data). Contracts/allowances are not started. P2-03 through P2-06 are not started.
+**Execution status (2026-12-13):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done** and **P2-02 is partially done** (auth, tenancy, organization, employee foundation, RBAC, audit, demo data). The UI/typography foundation is done (owner review pending). Contracts/allowances are not started. P2-03 through P2-06 are not started.
 
 ### P2-01 Scope and labelling
 
@@ -129,6 +129,13 @@
 - Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
 - **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
 - **Execution (2026-12-13):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, append-only audit, synthetic seeder, 31 feature tests (116 assertions), MariaDB `migrate:fresh --seed` and HTTP page smoke. **Not done:** contracts (F03), bank/dependents/documents, user administration, browser a11y pass.
+
+### P2-02a UI system and typography (owner-directed, before feature work)
+
+- **Status:** **Done; owner review pending (2026-12-13).** «دقتِ آرام» tokens and shell applied; official Vazirmatn 33.003 variable WOFF2 self-hosted at `public/fonts/vazirmatn/` with license; single `@font-face`, `swap`, preload, immutable cache; tokenised sizes/weights/leading; Bootstrap alignment; 12px floor; tabular numerics.
+- **Acceptance:** no remote font request; one family; no literal `font-size`; font/CSS/licence serve 200 with correct MIME; tests, Pint and `sh scripts/verify` pass.
+- **Gap:** browser visual/console check not possible on this VM.
+- **Do not** start further UI redesign or F03 until the owner approves.
 
 ### P2-02b Identity and organization hardening (before contracts)
 

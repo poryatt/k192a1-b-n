@@ -1,52 +1,139 @@
-@extends('layouts.app')
+@extends('layouts.guest')
 
 @section('title', 'کابین حقوق و بیمه ۱۴۰۵ — نمونهٔ غیرتولیدی')
 
 @section('content')
-    <div class="page-head">
-        <p class="eyebrow">نمونهٔ فنی، نه محصول آمادهٔ بهره‌برداری</p>
-        <h1>حقوق را محاسبه نکن؛ قابل اثبات کن.</h1>
-        <p class="lead">
-            کابین برای SMEهای ۱۰ تا ۸۰ نفره ساخته می‌شود: پروندهٔ سازمان و کارمند، کنترل دسترسی،
-            ردپای تغییرات و سپس محاسبهٔ تاریخ‌دار حقوق و بیمه. این نسخه فقط پایهٔ سازمان و افراد را نشان می‌دهد.
-        </p>
-    </div>
-
-    <div class="notice notice--warning" role="status">
-        <strong>این نسخه غیرتولیدی است.</strong>
-        هیچ محاسبهٔ حقوق، بیمه یا مالیات، هیچ بستهٔ قواعد ۱۴۰۵/۱۴۰۶ و هیچ خروجی رسمی در آن وجود ندارد.
-        دروازه‌های G1 تا G6 هنوز باز هستند و داده‌ها ساختگی‌اند.
-    </div>
-
-    <div class="grid">
-        <section class="card" aria-labelledby="done-title">
-            <h2 id="done-title">در این نمونه آماده است</h2>
-            <ul class="check-list">
-                <li><span class="status status--ok">آماده</span> ورود، نشست و خروج امن</li>
-                <li><span class="status status--ok">آماده</span> نقش‌ها و مجوزهای سمت سرور</li>
-                <li><span class="status status--ok">آماده</span> شرکت، شعبه، واحد سازمانی و عنوان شغلی</li>
-                <li><span class="status status--ok">آماده</span> پروندهٔ کارمند با کد ملی رمزنگاری‌شده</li>
-                <li><span class="status status--ok">آماده</span> گزارش رویدادهای حساس (Append-only)</li>
-            </ul>
-        </section>
-
-        <section class="card" aria-labelledby="not-yet-title">
-            <h2 id="not-yet-title">هنوز آماده نیست</h2>
-            <ul class="plain-list">
-                <li>قرارداد و مزایا (F03)</li>
-                <li>حضور و مرخصی (F04–F05)</li>
-                <li>بستهٔ قواعد و محاسبهٔ حقوق (F06–F10)</li>
-                <li>فیش، بیمه، مالیات و خروجی‌ها (F11–F14)</li>
-                <li>پشتیبان‌گیری و مهلت‌های قانونی (F17–F18)</li>
-            </ul>
-        </section>
-    </div>
-
-    <div class="card home-cta">
-        <div>
-            <h2>ورود به نمونه</h2>
-            <p>با حساب نمایشی وارد شوید و پروندهٔ سازمان و کارمندان ساختگی را ببینید.</p>
+    <section class="home-hero" aria-labelledby="hero-title">
+        <div class="home-hero__copy">
+            <span class="env-pill" style="justify-self: start;">
+                <span class="env-pill__dot" aria-hidden="true"></span>
+                نمونهٔ فنی، نه محصول آمادهٔ بهره‌برداری
+            </span>
+            <h1 id="hero-title">حقوق را محاسبه نکن؛ قابل اثبات کن.</h1>
+            <p class="home-hero__lead">
+                کابین برای کسب‌وکارهای ۱۰ تا ۸۰ نفره ساخته می‌شود: پروندهٔ سازمان و کارمند،
+                کنترل دسترسی، ردپای تغییرات و سپس محاسبهٔ تاریخ‌دار حقوق و بیمه.
+                این نسخه فقط پایهٔ سازمان و افراد را نشان می‌دهد.
+            </p>
+            <div class="home-hero__actions">
+                <a class="btn btn--primary" href="{{ route('login') }}">
+                    ورود به کابین
+                    <x-icon name="arrow-left" :size="18" />
+                </a>
+                <a class="btn btn--secondary" href="#status">وضعیت این نسخه</a>
+            </div>
+            <p class="home-hero__note">
+                بدون محاسبهٔ حقوق · بدون مقدار قانونی · داده‌ها ساختگی
+            </p>
         </div>
-        <a class="btn btn--primary" href="{{ route('login') }}">ورود به کابین</a>
+
+        <div class="preview" role="img" aria-label="پیش‌نمایش ساختگی داشبورد کابین: نوار کناری، سه شاخص و فهرست کارمندان نمونه">
+            <div class="preview__bar">
+                <span>پیش‌نمایش داشبورد — دادهٔ ساختگی</span>
+                <span class="preview__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            </div>
+            <div class="preview__body" aria-hidden="true">
+                <div class="preview__rail">
+                    <span class="is-active">داشبورد</span>
+                    <span>کارمندان</span>
+                    <span>سازمان</span>
+                    <span>رویدادها</span>
+                    <span>تنظیمات</span>
+                </div>
+                <div class="preview__content">
+                    <span class="preview__title">داشبورد شرکت نمونه</span>
+                    <div class="preview__stats">
+                        <div class="preview__stat"><b>۶</b><span>کارمند فعال</span></div>
+                        <div class="preview__stat"><b>۲</b><span>شعبه</span></div>
+                        <div class="preview__stat"><b>۴</b><span>واحد سازمانی</span></div>
+                    </div>
+                    <div class="preview__table">
+                        <div class="preview__row preview__row--head">
+                            <span>کارمند</span>
+                            <span>واحد</span>
+                            <span>وضعیت</span>
+                        </div>
+                        <div class="preview__row">
+                            <span class="preview__name"><span class="preview__avatar">ل</span> لیلا صادقی</span>
+                            <span>مالی</span>
+                            <span>فعال</span>
+                        </div>
+                        <div class="preview__row">
+                            <span class="preview__name"><span class="preview__avatar">م</span> مهدی رضایی</span>
+                            <span>فنی</span>
+                            <span>فعال</span>
+                        </div>
+                        <div class="preview__row">
+                            <span class="preview__name"><span class="preview__avatar">ن</span> نگار کریمی</span>
+                            <span>منابع انسانی</span>
+                            <span>معلق</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="alert alert--warning" role="status">
+        <span class="alert__icon"><x-icon name="alert" :size="18" /></span>
+        <span class="alert__content">
+            <span class="alert__title">این نسخه غیرتولیدی است.</span>
+            <span class="alert__body">
+                هیچ محاسبهٔ حقوق، بیمه یا مالیات، هیچ بستهٔ قواعد ۱۴۰۵/۱۴۰۶ و هیچ خروجی رسمی در آن وجود ندارد.
+                دروازه‌های G1 تا G6 هنوز باز هستند و داده‌ها ساختگی‌اند.
+            </span>
+        </span>
     </div>
+
+    <section class="home-section" aria-labelledby="principles-title">
+        <div class="home-section__head">
+            <h2 id="principles-title">سه چیزی که کابین را متفاوت می‌کند</h2>
+            <p>هدف، جایگزینی حسابدار نیست؛ دادن مدرک و کنترل به کسی است که نتیجه را تأیید می‌کند.</p>
+        </div>
+
+        <div class="home-cards">
+            <article class="home-card">
+                <span class="home-card__icon"><x-icon name="shield" :size="20" /></span>
+                <h3>قواعد تاریخ‌دار، بدون حدس</h3>
+                <p>هر نرخ و آستانه با تاریخ اعتبار ذخیره می‌شود؛ محاسبه با قاعدهٔ همان دوره انجام می‌شود، نه آخرین رکورد.</p>
+            </article>
+            <article class="home-card">
+                <span class="home-card__icon"><x-icon name="check" :size="20" /></span>
+                <h3>کنترل پیش از ارسال</h3>
+                <p>خطای بازدارنده از هشدار قابل تأیید جدا می‌شود تا فایل بیمه و مالیات با چشم باز ارسال شود.</p>
+            </article>
+            <article class="home-card">
+                <span class="home-card__icon"><x-icon name="activity" :size="20" /></span>
+                <h3>اصلاح ردپادار</h3>
+                <p>دورهٔ تأییدشده حذف یا بازنویسی نمی‌شود؛ هر اصلاح، نسخه و دلیل خودش را نگه می‌دارد.</p>
+            </article>
+        </div>
+    </section>
+
+    <section id="status" class="home-status" aria-labelledby="status-title">
+        <div>
+            <h2 id="status-title">وضعیت واقعی این نسخه</h2>
+            <p>
+                تنها پایهٔ سازمان، پروندهٔ کارمند، نقش‌ها و گزارش رویدادها آماده است.
+                محاسبهٔ حقوق تا تأیید بستهٔ قواعد و دروازه‌های اعتبارسنجی پیاده‌سازی نمی‌شود.
+            </p>
+            <div class="home-hero__actions" style="margin-block-start: var(--space-4);">
+                <a class="btn btn--secondary btn--sm" href="{{ route('login') }}">ورود با حساب نمایشی</a>
+            </div>
+        </div>
+
+        <div>
+            <ul class="status-list">
+                <li><x-icon name="check" :size="16" /> ورود، نشست و خروج امن</li>
+                <li><x-icon name="check" :size="16" /> نقش‌ها و مجوزهای سمت سرور</li>
+                <li><x-icon name="check" :size="16" /> شرکت، شعبه، واحد و عنوان شغلی</li>
+                <li><x-icon name="check" :size="16" /> پروندهٔ کارمند با کد ملی رمزنگاری‌شده</li>
+                <li><x-icon name="check" :size="16" /> گزارش فقط-افزودنی رویدادها</li>
+            </ul>
+            <p class="field__hint" style="margin-block-start: var(--space-4);">
+                هنوز آماده نیست: قرارداد و مزایا (F03)، حضور و مرخصی (F04–F05)،
+                بستهٔ قواعد و محاسبهٔ حقوق (F06–F10)، فیش و بیمه و مالیات (F11–F14).
+            </p>
+        </div>
+    </section>
 @endsection

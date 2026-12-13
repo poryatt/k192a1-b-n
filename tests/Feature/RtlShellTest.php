@@ -25,7 +25,7 @@ class RtlShellTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('cdn.jsdelivr.net');
         $response->assertSee('vendor/bootstrap/bootstrap.rtl.min.css', false);
-        $response->assertSee('vendor/vazirmatn/Vazirmatn-variable.woff2', false);
+        $response->assertSee('fonts/vazirmatn/Vazirmatn-variable.woff2', false);
         $response->assertSee('vendor/alpinejs/alpine.min.js', false);
     }
 
