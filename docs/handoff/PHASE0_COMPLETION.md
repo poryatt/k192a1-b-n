@@ -59,9 +59,9 @@ Composer direct dependencies (from `composer.lock`): `laravel/framework v13.46.0
 ## 5. Services and paths
 
 - Application root: `/home/project`.
-- Web document root: `public/`, served by Apache at `http://127.0.0.1:8080/`.
+- Web document root: `public/`, served by Apache at `http://127.0.0.1:8080/` and `http://127.0.0.1/` (port 80 alias for platform mappings).
 - PHP-FPM service / socket: **NOT PROVISIONED** (mod_php is used).
-- Apache service / vhost file: **RUNNING LOCALLY** — Alpine `apache2 2.4.72` + `php84-apache2` (mod_php), `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080`, DocumentRoot `/home/project/public`. Target PHP-FPM/TLS parity remains **NOT PROVISIONED**.
+- Apache service / vhost file: **RUNNING LOCALLY** — Alpine `apache2 2.4.72` + `php84-apache2` (mod_php), `/etc/apache2/conf.d/laravel-local.conf`, `Listen 8080` and port 80 alias, DocumentRoot `/home/project/public`. PHP-FPM/TLS parity remains **NOT PROVISIONED**.
 - MariaDB service / socket / port: **RUNNING LOCALLY** — `/run/mysqld/mysqld.sock`, `127.0.0.1:3306`, database `kabin_payroll`, user `kabin`. Bound to loopback only. **Not MySQL 8.4.**
 - Service helper: `sh scripts/dev-services {start|stop|restart|status}`.
 - Queue worker command / supervisor: `php artisan queue:work` documented; **NOT EXERCISED** (no jobs).

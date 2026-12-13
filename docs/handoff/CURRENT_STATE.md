@@ -116,7 +116,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Composer | **2.11.4** (PHAR under PHP 8.4; not Alpine's php85 package) |
 | Laravel | **13.46.0** |
 | MySQL | ⚠️ **MariaDB 11.8.10 is installed and running** on `127.0.0.1:3306` (owner-directed substitution). MySQL 8.4 itself is **not installed**; not parity |
-| Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on `127.0.0.1:8080`; PHP-FPM/TLS not provisioned |
+| Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on ports 80 and 8080; PHP-FPM/TLS not provisioned |
 | Node / npm | ❌ Not installed (no Vite/npm runtime needed) |
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ❌ Not installed in this container (skill helpers requiring them are not run) |

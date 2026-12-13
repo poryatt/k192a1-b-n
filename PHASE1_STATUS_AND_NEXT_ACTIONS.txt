@@ -16,7 +16,7 @@ separate VM/VPS. The agent already had root; the password shared in chat
 is NOT stored and should be rotated.
 
 What now runs here:
-- Apache 2.4.72 + mod_php 8.4.28 on 127.0.0.1:8080
+- Apache 2.4.72 + mod_php 8.4.28 on 127.0.0.1:8080 (and port 80 alias)
 - MariaDB 11.8.10 on 127.0.0.1:3306 (loopback only)
 - database kabin_payroll, user kabin; password only in git-ignored .env
 - 9 framework tables; migrations and DB-backed sessions verified
