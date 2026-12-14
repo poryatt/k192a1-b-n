@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, and `salary_changes`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
-**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database. Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
+**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`, `pay_periods`, `attendance_import_batches`, `attendance_punches`, and `attendance_days`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
+**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database (28 tables after the attendance slice). Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) and [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
 ---
@@ -56,9 +56,9 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `attendance_import_batches` | Import audit | `company_id`, `imported_by`, `file_name`, `file_hash`, `row_count`, `success_count`, `error_count`, `errors_json`, `status`, `created_at`; index `(company_id, file_hash)` |
-| `attendance_punches` | Raw punches | `company_id`, `employee_id`, `batch_id?`, `punch_at`, `direction` (`in`/`out`), `source`, `source_hash`; `UNIQUE(employee_id, punch_at, direction, source_hash)` |
-| `attendance_days` | Consolidated day | `company_id`, `employee_id`, `work_date`, `worked_minutes`, `overtime_minutes`, `night_minutes`, `leave_minutes`, `status`, `source`, `corrected_by?`, `correction_reason?`; `UNIQUE(employee_id, work_date)` |
+| `attendance_import_batches` | Import audit | **Implemented prototype:** `company_id`, `pay_period_id`, `imported_by?`, `original_name`, `file_hash` (SHA-256 of exact bytes), `total_rows`, `accepted_rows`, `rejected_rows`, `pending_rows`, `errors_json`, timestamps; `UNIQUE(company_id, file_hash)`; index `attendance_batches_period_created_index (company_id, pay_period_id, created_at)`; no delete path |
+| `attendance_punches` | Raw punches | **Implemented prototype:** `company_id`, `attendance_import_batch_id`, `employee_id?` (null for pending/excluded), `employee_no_raw`, `work_date` (company-local Gregorian), `punch_at` (canonical UTC), `direction` (`in`/`out`), `source_hash`, `status` (`accepted`/`pending`/`excluded`), `row_number`, `resolved_by?`, `resolved_at?`, `resolution_reason?`; `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)`, indexes `(company_id, work_date, employee_id)`, `(company_id, status)`; no delete path |
+| `attendance_days` | Derived daily aggregate | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at?`, `last_out_at?`, `punch_count`, `status` (`complete`/`incomplete`); `UNIQUE(employee_id, work_date)`, index `(company_id, work_date, status)`; rebuilt from accepted punches; worked/overtime/night/leave minutes are not implemented |
 | `leave_types` | Leave definitions (MVP) | `company_id`, `code`, `name`, `paid`, `affects_payroll`, `affects_insurance`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
 | `leave_entries` | Basic leave records (MVP) | `company_id`, `employee_id`, `leave_type_id`, `start_date`, `end_date`, `days`, `hours?`, `reason`, `approved_by?`, `approved_at?`, `status`; index `(employee_id, start_date)`; full workflow/balances are V2 (`leave_requests`, `leave_balances`) |
 | `holidays` | Official/company holidays (refinement) | `company_id?` (null = national), `date`, `name`, `type`; `UNIQUE(company_id, date)` |
@@ -67,7 +67,7 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `pay_periods` | Jalali month | `company_id`, `year_jalali`, `month_jalali`, `start_date`, `end_date`, `working_days`, `status`; `UNIQUE(company_id, year_jalali, month_jalali)` |
+| `pay_periods` | Jalali month | **Implemented prototype:** `company_id`, `year_jalali`, `month_jalali`, `start_date`, `end_date` (Gregorian bounds from Verta), `status` (`open`/`closed`; no close UI yet); `UNIQUE(company_id, year_jalali, month_jalali)`, index `(company_id, start_date, end_date)`; planned `working_days` is not implemented |
 | `payroll_runs` | Calculation version | `company_id`, `pay_period_id`, `run_no`, `status`, `version`, `rule_pack_id`, `rule_pack_checksum`, `input_snapshot` (JSON), `calculation_hash`, `totals_json`, `calculated_by`, `approved_by?`, `approved_at?`, `locked_at?`, `supersedes_run_id?`, `rejection_reason?`; `UNIQUE(pay_period_id, run_no)`; index `(company_id, status)` |
 | `payroll_items` | One per employee/run | `company_id`, `payroll_run_id`, `employee_id`, `employee_snapshot` (JSON: name, national ID hash, insurance no, position, branch), `gross_rial`, `deductions_rial`, `net_rial`, `employer_cost_rial`, `rounding_remainder_rial`, `status`; `UNIQUE(payroll_run_id, employee_id)` |
 | `payroll_item_lines` | Itemized earning/deduction | `company_id`, `payroll_item_id`, `rule_value_id?`, `kind` (`earning`/`deduction`/`employer`/`tax`/`insurance`), `rule_key`, `description`, `quantity`, `unit`, `rate`, `amount_rial`, `rounding_remainder`, `sort_order`; index `(payroll_item_id, kind)` |
@@ -119,6 +119,7 @@ The report's 35 tables are preserved as a domain model, including `leave_types` 
 companies 1─* branches / departments / positions / users / employees
 employees 1─* contracts 1─* contract_allowances
 employees 1─* attendance_punches / attendance_days / dependents / documents
+companies 1─* pay_periods 1─* attendance_import_batches 1─* attendance_punches
 employees 1─* leave_entries *─1 leave_types
 companies 1─* pay_periods 1─* payroll_runs 1─* payroll_items 1─* payroll_item_lines
 rule_packs 1─* rule_values / tax_brackets / insurance_rates
@@ -133,7 +134,8 @@ users 1─* audit_logs
 - `employees`: `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, employee_no)`.
 - `contracts`: index `(company_id, employee_id, start_date, end_date)`.
 - `attendance_days`: `UNIQUE(employee_id, work_date)`.
-- `attendance_punches`: `UNIQUE(employee_id, punch_at, direction, source_hash)`.
+- `attendance_punches`: `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)` (pending/excluded rows keep `employee_id` null); index `(company_id, work_date, employee_id)`.
+- `attendance_import_batches`: `UNIQUE(company_id, file_hash)`.
 - `leave_entries`: index `(employee_id, start_date)`; overlap/approval invariants in the service.
 - `pay_periods`: `UNIQUE(company_id, year_jalali, month_jalali)`.
 - `payroll_runs`: `UNIQUE(pay_period_id, run_no)`, index `(company_id, status)`.
@@ -209,7 +211,11 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `allowance_types` | `2026_12_14_000200_create_allowance_types_table.php` | Versioned by `(company_id, code, effective_from)`; decimal percent `(5,2)`; `formula` rejected by validation |
 | `contract_allowances` | `2026_12_14_000300_create_contract_allowances_table.php` | Required `source`; one value mode; unique per type/effective date; FKs restrict |
 | `salary_changes` | `2026_12_14_000400_create_salary_changes_table.php` | Append-only; old/new base snapshots; unique effective date per contract; approver FK |
+| `pay_periods` | `2026_12_14_000500_create_time_tables.php` | Jalali year/month unique per company; Gregorian bounds; `open`/`closed` status; FKs restrict; no delete path |
+| `attendance_import_batches` | same | Exact-file SHA-256 unique per company; row counters + `errors_json`; `pay_period_id`/importer FKs; explicit index name for 64-char limit |
+| `attendance_punches` | same | Local `work_date`, UTC `punch_at`, raw employee no, pending/accepted/excluded status, resolution fields; source-hash and employee-time-direction uniqueness; FKs restrict |
+| `attendance_days` | same | Derived aggregate, `complete`/`incomplete`, unique employee/workday, first-in/last-out UTC timestamps |
 
-The prototype adds no payroll, attendance, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.
+The prototype still has no payroll, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.
 
-P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`. The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.
+P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

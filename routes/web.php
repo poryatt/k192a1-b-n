@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AllowanceTypeController;
+use App\Http\Controllers\Attendance\ImportController as AttendanceImportController;
+use App\Http\Controllers\Attendance\PeriodController as AttendancePeriodController;
+use App\Http\Controllers\Attendance\PunchController as AttendancePunchController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -61,6 +64,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/contracts/{contract}/allowances', [ContractController::class, 'storeAllowance'])->name('contracts.allowances.store');
     Route::put('/contracts/{contract}/allowances/{allowance}', [ContractController::class, 'updateAllowance'])->name('contracts.allowances.update');
     Route::post('/contracts/{contract}/salary-changes', [SalaryChangeController::class, 'store'])->name('contracts.salary-changes.store');
+
+    Route::get('/attendance', [AttendancePeriodController::class, 'index'])->name('attendance.periods.index');
+    Route::post('/attendance/periods', [AttendancePeriodController::class, 'store'])->name('attendance.periods.store');
+    Route::get('/attendance/template', [AttendancePeriodController::class, 'template'])->name('attendance.template');
+    Route::get('/attendance/periods/{period}', [AttendancePeriodController::class, 'show'])->name('attendance.periods.show');
+    Route::post('/attendance/periods/{period}/import', [AttendanceImportController::class, 'store'])->name('attendance.periods.import');
+    Route::post('/attendance/punches/{punch}/resolve', [AttendancePunchController::class, 'resolve'])->name('attendance.punches.resolve');
 
     Route::get('/settings/allowance-types', [AllowanceTypeController::class, 'index'])->name('settings.allowance-types.index');
     Route::post('/settings/allowance-types', [AllowanceTypeController::class, 'store'])->name('settings.allowance-types.store');

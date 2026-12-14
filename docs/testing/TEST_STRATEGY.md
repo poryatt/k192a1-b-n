@@ -62,7 +62,7 @@ Each fixture must include: scenario description, input data, rule pack version/c
 
 - Employee uniqueness (national ID hash), contract overlap, effective-dated salary changes.
 - Identity: login/logout/suspension, email normalization, password reset enumeration resistance/throttling/token expiry/session revocation, owner user administration with tenant/self/last-owner safeguards, accountant read-only audit/write denial, HR audit denial, dedicated hash-key precedence and fail-closed behavior.
-- Attendance import: valid file, duplicate hash, orphan rows, formula injection, 250 rows.
+- Attendance import: valid file, duplicate hash, orphan rows, 250 rows, Jalali dates/digits, invalid headers, all-or-nothing rows, corrected-row dedupe after pending assignment, 5,000-row limit, tenant isolation, accountant read-only, preflight block/warn states. (Excel/preview/formula-injection cases remain future F04 work.)
 - Basic leave entry: type/date/approval flows into payroll; full workflow/balances remain V2.
 - Payroll lifecycle: draft → calculated → approved → locked; edit rejection; corrective run; adjustment.
 - Approval concurrency: two approvers, stale version rejected.
@@ -80,7 +80,7 @@ Each fixture must include: scenario description, input data, rule pack version/c
 4. A blocking preflight issue prevents export.
 5. A4 print for a long name/large amount does not break layout.
 
-Playwright is installed as a skill but its runtime (Node + Chromium) is not yet set up. Do not claim browser tests until executed.
+Playwright is available only in a temporary browser harness on this VM; there is no committed E2E suite. Do not claim browser tests until committed and run.
 
 ### 3.4 Accessibility
 
@@ -188,12 +188,12 @@ No merge with failing tests. No weakening tests without explanation and approval
 
 | Suite | Status |
 |---|---|
-| Unit | None dedicated; some pure behavior (national-ID hash-key resolution) is covered in feature tests |
-| Feature | **76 tests / 390 assertions passed** on in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (non-parity, **not** MySQL 8.4). Covers auth, RBAC/tenancy, organization/employees, F03 contracts/allowances/salary changes, audit, P2-02b identity hardening |
-| E2E | No committed Playwright suite; temporary Chromium 158 harness ran browser checks for layout/F03/auth-user-admin screens (0 overflow/console errors) |
+| Unit | None dedicated; some pure behavior (national-ID hash-key resolution, Jalali month bounds/dates) is covered in feature tests |
+| Feature | **89 tests / 498 assertions passed** on in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (28 tables, non-parity, **not** MySQL 8.4). Covers auth, RBAC/tenancy, organization/employees, F03 contracts/allowances/salary changes, attendance/period/preflight (13 tests, 108 assertions), audit, P2-02b identity hardening |
+| E2E | No committed Playwright suite; temporary Chromium 158 harness ran browser checks for layout/F03/auth-user-admin/attendance screens (0 overflow/console errors) |
 | Accessibility | No formal keyboard/screen-reader/contrast suite; overflow, zoom, print, and browser smoke checks recorded in handoff/`LAYOUT_VERIFICATION.md` |
-| Security | Partial feature coverage (tenant isolation, role denial, audit immutability, credential-free audit, reset/token/session behavior, key fail-closed); no independent penetration test |
-| Performance | None |
+| Security | Partial feature coverage (tenant isolation, role denial, audit immutability, credential-free audit, reset/token/session behavior, key fail-closed, attendance CSV/row limits and tenant checks); no independent penetration test |
+| Performance | None (attendance 250-row functional case only) |
 | Backup/restore | None |
 | MySQL 8.4 | **Not run — blocked** (MariaDB substitution only; P2-02b acceptance open) |
 

@@ -161,6 +161,24 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Commit:** `86ccdfe` (`feat: add identity hardening and read-only audit access`). Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
 
+## 2026-12-14 — Attendance CSV import, Jalali periods, correction queue and preflight (P2-04; F04/F05/F06/F07 partial)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 92 | Added four time/attendance migrations | `2026_12_14_000500_create_time_tables.php`: `pay_periods`, `attendance_import_batches`, `attendance_punches`, `attendance_days`; applied on MariaDB 11.8.10 | Done |
+| 93 | Added Jalali period creation and month bounds | `Jalali::monthBounds()` derives Gregorian start/end/day count from Verta; unique `(company_id, year_jalali, month_jalali)`; Esfand leap length tested; `attendance.period_created` audit | Done |
+| 94 | Added strict CSV import and duplicate protection | Exact `employee_no,work_date,check_in,check_out` header; UTF-8/BOM; 2 MB/5,000 rows; Jalali dates/digits; per-row Persian errors; all-or-nothing rows; file SHA-256 and punch semantic dedupe; 250-row test | Done |
+| 95 | Added pending-punch correction queue | Unknown employee rows stored pending (not dropped); assign/exclude with mandatory reason, same-company check, duplicate check, closed-period refusal, day rebuild, append-only audit | Done |
+| 96 | Added derived attendance days and canonical time handling | `first_in_at`/`last_out_at`, `punch_count`, `complete`/`incomplete`; rebuild after import/resolve; local `work_date` + UTC `punch_at`; verified 08:00 Asia/Tehran = 04:30 UTC | Done |
+| 97 | Added attendance-completeness preflight | Blocks on latest-batch rejected rows, pending punches, no attendance; warns on incomplete days/active employees without days; stable codes/counts; explicitly not payroll/legal validation | Done |
+| 98 | Added policies, permissions and Persian RTL screens | Owner/HR `attendance.view`+`attendance.manage`; accountant view-only; company equality; no delete; period list/create/show, import, template, correction queue, batches and daily table | Done |
+| 99 | Extended synthetic demo data | One 1405/08 period, 40 days, 80 punches, one batch via the real import service for four active demo employees; suspended/terminated excluded; idempotent | Done |
+| 100 | Added automated coverage | `AttendanceTest.php` 13 tests / 108 assertions; full suite 89 tests / 498 assertions on SQLite and on separate MariaDB 11.8.10 `kabin_payroll_test` (28 tables, non-parity) | Done |
+| 101 | Ran style, verification and browser checks | Pint; `sh scripts/verify`; local migrate/seed; Chromium 158 HR index/show + accountant read-only show at 390/768/1024/1440 px with 0 overflow/console errors | Done |
+| 102 | Recorded attendance decisions and evidence | ADR-017; [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md); requirements, schema, plan, roadmap, security, test strategy, README, changelog and handoff updated | Done |
+
+**Not done in P2-04:** MySQL 8.4 parity run; period-close UI; batch void/supersede and historical-batch reconciliation; leave entries (F05); holidays/workweek/working days (F07); accepted-day correction/overnight shifts/bulk resolution (F06); Excel/column mapping/preview and formula-injection handling (F04 remainder); payroll-lock/preflight integration; day pagination beyond 120 rows; import route throttling. No payroll calculation, legal value or gate was added.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
@@ -172,6 +190,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - 2026-12-13 owner-directed runtime check: MariaDB `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`; `php artisan migrate:status` shows 3 migrations / 9 tables; `curl /` → 200; `sessions` row written; `storage/logs/laravel.log` 0 bytes; root@localhost uses `unix_socket`; TCP root login denied; `scripts/dev-services status` → both up.
 - 2026-12-14 F03 check: `php artisan test` 50/50 (209 assertions), `./vendor/bin/pint` passed, `sh scripts/verify` all checks passed; four F03 migrations applied on MariaDB 11.8.10; `DemoDataSeeder` run twice with no duplicate rows; browser pass (Chromium 158) 0 overflow and 0 console errors on five pages at four widths. No legal value was added.
 - 2026-12-14 P2-02b check: `php artisan test` 76/76 (390 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 76/76 (390 assertions) on MariaDB 11.8.10 (non-parity), Pint passed, `sh scripts/verify` passed; `RolesAndPermissionsSeeder` re-run; Chromium 158 browser pass verified forgot/reset, owner user list/create, and accountant read-only audit at 390/768/1024/1440 px with 0 overflow/console errors. **MySQL 8.4 was not run**; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
+- 2026-12-14 P2-04 check: `php artisan test` 89/89 (498 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 89/89 (498 assertions) on MariaDB 11.8.10 (28 tables, non-parity), Pint passed, `sh scripts/verify` passed; local `kabin_payroll` migrated/seeded with 1 period, 40 days, 80 punches, 1 batch; Chromium 158 attendance browser pass at 390/768/1024/1440 px with 0 overflow/console errors. **MySQL 8.4 was not run**; see [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

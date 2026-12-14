@@ -54,6 +54,8 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
 - **Primary tables:** `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`.
 - **Prototype status (2026-12-14):** **Partial, non-production.** Implemented and browser-checked: contract create/edit with Persian start/end validation; per-employee overlap blocked for every non-cancelled contract (adjacent zero-gap contracts allowed); contract base salary fixed at creation; effective-dated salary changes with approver (`owner`), reason, unique date per contract, forward-only dates, and append-only history; `Contract::baseSalaryOn()` effective resolution; company-defined allowance types and contract allowance values with `effective_from` + required `source`; fixed/percent modes only (`formula` rejected); type and window immutability; tenant isolation, policies, and allowlisted audit for all seven actions. **Not done:** payslips/payroll runs do not exist, so “historical payslips do not change” is not yet end-to-end testable; backdated corrections, database-level overlap constraints, and legal allowance catalogues are absent. Decisions and trade-offs: [`decisions/ADR-015-contracts-and-effective-dated-pay.md`](decisions/ADR-015-contracts-and-effective-dated-pay.md).
 
+### F04 — Attendance import
+
 - **Module:** Integrations / Time.
 - **Requirement:** Import Excel/CSV attendance with column mapping, preview, row-level errors, duplicate-file detection, and idempotent commit.
 - **Acceptance:**
@@ -62,6 +64,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - unmatched employee identifiers are listed, not dropped;
   - formula/CSV-injection payloads are neutralized in previews and exports.
 - **Primary tables:** `attendance_import_batches`, `attendance_punches`.
+- **Prototype status (2026-12-14):** **Partial, non-production.** CSV-only import with a strict `employee_no,work_date,check_in,check_out` header, UTF-8/BOM handling, 2 MB/5,000-row limits, Jalali dates, Persian/Latin digits, per-row Persian errors, all-or-nothing row inserts, exact file-byte SHA-256 rejection, and punch-level semantic dedupe. A 250-row file is tested with row-level accounting. Unmatched employee numbers become pending punches in a correction queue rather than being dropped. **Not done:** Excel/column mapping, a preview/commit step, and formula-injection escaping in previews/exports (no preview or export exists yet); the report's “warned before commit” is implemented as an upload rejection because there is no preview stage. Decisions: [`decisions/ADR-017-attendance-import-periods-and-preflight.md`](decisions/ADR-017-attendance-import-periods-and-preflight.md).
 
 ### F05 — Attendance records and exceptions
 
@@ -74,6 +77,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - basic leave entry records type/date/approval and flows into payroll;
   - totals used by payroll are visible before calculation.
 - **Primary tables:** `attendance_days`, `attendance_punches`, `leave_types`, `leave_entries`.
+- **Prototype status (2026-12-14):** **Partial, non-production.** Accepted punches are aggregated into `attendance_days` per employee/workday; a day is `complete` only with an in/out pair in the correct order, otherwise `incomplete`; aggregate rows are rebuilt after import/resolution and deleted when no accepted punches remain. Pending punches and unknown employees are visible in the correction queue. **Not done:** basic leave entries, imported-vs-manual distinction (all current records are imported), payroll-visible totals, holidays/workweek, and F22's full workflow/balances.
 
 ### F06 — Attendance correction
 
@@ -85,6 +89,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - correction is blocked after the payroll run is locked;
   - corrected values flow into a new calculation version, not a locked run.
 - **Primary tables:** `attendance_days`, `audit_logs`.
+- **Prototype status (2026-12-14):** **Partial, non-production.** Pending punches can be assigned to a same-company employee or excluded; both require a non-empty reason, are refused after a closed period or on an already-resolved row, rebuild the affected day, and write an append-only `attendance.punch_resolved` audit entry with before/after values and actor. **Not done:** correction of an already-accepted punch/day, bulk resolution, batch void/supersede, and payroll-lock enforcement (no payroll run exists); the period `open` status is the current guard. See ADR-017.
 
 ### F07 — Jalali pay period
 
@@ -96,6 +101,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - `UNIQUE(company_id, year_jalali, month_jalali)`;
   - period stores both Jalali labels and Gregorian boundaries.
 - **Primary tables:** `pay_periods`, `holidays` (proposed addition).
+- **Prototype status (2026-12-14):** **Partial, non-production.** A company-scoped Jalali year/month period is created with Gregorian `start_date`/`end_date` derived from `Jalali::monthBounds()` (Verta), correct 29/30/31-day lengths and Esfand leap-year behavior; `UNIQUE(company_id, year_jalali, month_jalali)` blocks duplicates; `open`/`closed` status exists and imports/resolutions check it. **Not done:** holidays, workweek/working-day calculation, a period-close UI, and statutory/calendar configurability. See ADR-017.
 
 ### F08 — Versioned rule pack
 

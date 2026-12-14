@@ -31,6 +31,9 @@ return [
         'salary_change.recorded' => 'ثبت تغییر مزد',
         'allowance_type.created' => 'ایجاد نوع مزایا',
         'allowance_type.updated' => 'ویرایش نوع مزایا',
+        'attendance.period_created' => 'ایجاد دورهٔ کارکرد',
+        'attendance.imported' => 'ورود فایل کارکرد',
+        'attendance.punch_resolved' => 'اصلاح تردد در صف اصلاح',
         'system.seeded' => 'بارگذاری دادهٔ نمونه',
     ],
 
@@ -45,6 +48,9 @@ return [
         'ContractAllowance' => 'مقدار مزایا',
         'SalaryChange' => 'تغییر مزد',
         'AllowanceType' => 'نوع مزایا',
+        'PayPeriod' => 'دورهٔ کارکرد',
+        'AttendanceImportBatch' => 'فایل ورود کارکرد',
+        'AttendancePunch' => 'تردد',
     ],
 
     'fields' => [

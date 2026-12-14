@@ -4,7 +4,7 @@
 **Scope:** Application, data, deployment, and operations  
 **Rule:** A control is not “implemented” until it exists in code and has been verified.
 
-> **Prototype implementation note (2026-12-14):** P2-02b added owner user administration, password reset, read-only accountant audit access, and a fail-closed dedicated national-ID hash key. Evidence and trade-offs are in ADR-016 and `docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`. MySQL 8.4 parity, email delivery, time-boxed support access, and the full pre-pilot security suite remain open.
+> **Prototype implementation note (2026-12-14):** P2-02b added owner user administration, password reset, read-only accountant audit access, and a fail-closed dedicated national-ID hash key. The attendance slice (F04/F05/F06/F07 partial) added Jalali periods, strict CSV import, a pending-punch correction queue, derived attendance days, and attendance completeness preflight with new `attendance.view`/`attendance.manage` permissions. Evidence and trade-offs are in ADR-016, ADR-017, `docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`, and `docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`. MySQL 8.4 parity, email delivery, time-boxed support access, formula-injection handling for future previews/exports, and the full pre-pilot security suite remain open.
 
 ---
 
@@ -63,7 +63,7 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - Cross-tenant IDs return 404/403 without leaking existence or data.
 - Support access: consented, time-limited, audited; not a normal tenant role.
 
-**Implemented for the prototype (2026-12-14):** `owner` alone receives `users.view`/`users.manage` and can list, create, deactivate, and activate users in the same company. `UserPolicy` enforces company equality, forbids acting on one's own account, and the controller refuses deactivation of the last active owner. Deactivation suspends the account, clears `remember_token`, deletes its `sessions` rows, and is audited (`user.created`, `user.deactivated`, `user.activated`) with no credentials in payloads. There is no update, delete, role-change, or admin password-reset route. `accountant` receives `audit.view` and only read permissions across current screens; HR remains denied audit. **Not done:** time-boxed support access, user edit/role change/delete, and admin-initiated password reset.
+**Implemented for the prototype (2026-12-14):** `owner` alone receives `users.view`/`users.manage` and can list, create, deactivate, and activate users in the same company. `UserPolicy` enforces company equality, forbids acting on one's own account, and the controller refuses deactivation of the last active owner. Deactivation suspends the account, clears `remember_token`, deletes its `sessions` rows, and is audited (`user.created`, `user.deactivated`, `user.activated`) with no credentials in payloads. There is no update, delete, role-change, or admin password-reset route. `accountant` receives `audit.view` and only read permissions across current screens; HR remains denied audit. **Attendance (2026-12-14):** `attendance.view` is granted to owner/HR/accountant; `attendance.manage` only to owner/HR. `PayPeriodPolicy`, `AttendanceImportBatchPolicy`, and `AttendancePunchPolicy` compare the user's company with the record's company and expose no delete path; `accountant` cannot create periods, import, or resolve punches (verified by tests and browser inspection). **Not done:** time-boxed support access, user edit/role change/delete, and admin-initiated password reset.
 
 ## 5. Input and output
 
@@ -71,6 +71,8 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - Integer parsing for money; reject floats and ambiguous separators; handle Persian/Latin digits explicitly.
 - File uploads: allowed MIME/extensions, size/row limits, checksum, private storage, no executable paths.
 - CSV/XLSX previews and exports neutralize formula injection (leading `=`, `+`, `-`, `@`, tab, CR).
+
+**Implemented for the prototype (attendance, 2026-12-14):** CSV import requires `attendance.manage`, UTF-8 encoding, at most 2 MB and 5,000 rows, and the exact four-column header. Original file bytes are not stored; only the original filename, SHA-256 of the bytes, counters, and row errors (line number, raw employee number, Persian message) are persisted. Malformed rows are never stored; unknown employee numbers become pending punches rather than auto-creating master data. Imported values are rendered through Blade escaping. There is no attendance preview or export surface yet; formula-injection neutralization must be added with the first preview/export. **Not done:** MIME/extension sniffing beyond the UploadedFile validation, malware scanning, and rate limiting on import routes.
 - Blade escapes by default; raw HTML is prohibited unless sanitized with a reviewed allowlist.
 - SQL via Eloquent/query builder bindings; raw SQL only with bindings and review.
 - JSON responses use explicit resource fields; no model serialization of secrets.
@@ -98,6 +100,8 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - retention follows legal review; do not delete financial history.
 
 Database-level triggers are deferred; if added, they must not create a second conflicting audit model.
+
+**Implemented for the prototype (attendance, 2026-12-14):** `attendance.period_created` (year/month/derived Gregorian bounds/status), `attendance.imported` (period, filename, row counters), and `attendance.punch_resolved` (before/after status and employee id, mandatory reason) are recorded through the existing allowlisted append-only audit log. Raw file bytes and national IDs are not stored in these payloads. Periods, batches, and punches have no update/delete route for audit history; pending punches are resolved, never deleted (except that a pending row can be excluded and keeps its record).
 
 ## 8. Files and exports
 
@@ -166,7 +170,7 @@ Minimum test coverage before pilot:
 - audit immutability (no update/delete path);
 - backup restore.
 
-**Prototype evidence (2026-12-14):** `php artisan test` — 76 tests / 390 assertions on in-memory SQLite; the same suite passed on a separate MariaDB 11.8.10 test database (non-parity, **not** MySQL 8.4). Coverage includes owner user management, self/last-owner/tenant boundaries, password reset enumeration resistance, throttling, single-use/expired/weak-password behavior, session revocation, Persian notification, accountant read-only audit and write denial, HR audit denial, dedicated-key precedence and fail-closed behavior, and credential-free audit payloads. Browser checks covered the forgot/reset and user-admin screens at 390/768/1024/1440 px. **Not run:** MySQL 8.4, real email delivery, full RBAC matrix beyond current screens, independent penetration test, backup restore.
+**Prototype evidence (2026-12-14):** `php artisan test` — 89 tests / 498 assertions on in-memory SQLite; the same suite passed on a separate MariaDB 11.8.10 test database (28 tables, non-parity, **not** MySQL 8.4). Coverage includes owner user management, self/last-owner/tenant boundaries, password reset enumeration resistance, throttling, single-use/expired/weak-password behavior, session revocation, Persian notification, accountant read-only audit and write denial, HR audit denial, dedicated-key precedence and fail-closed behavior, credential-free audit payloads, attendance period uniqueness/month bounds, CSV header/size/row validation, duplicate file/punch rejection, pending resolution with reason and audit, tenant isolation, and accountant read-only attendance. Browser checks covered the forgot/reset, user-admin, and attendance screens at 390/768/1024/1440 px. **Not run:** MySQL 8.4, real email delivery, attendance formula-injection preview/export cases, full RBAC matrix beyond current screens, independent penetration test, backup restore.
 
 An independent penetration test is required before commercial release. A scanner or checklist is not proof of security.
 

@@ -83,7 +83,7 @@ Four new tables (`contracts`, `allowance_types`, `contract_allowances`, `salary_
 - MariaDB 11.8.10: four migrations applied, roles re-seeded, `DemoDataSeeder` run twice without duplicate rows.
 - Browser pass (Chromium 158 + `playwright-core`, real Apache/MariaDB stack): owner/HR/accountant views, add/edit panels with focus and `Escape`, 0 horizontal overflow on five F03 pages at 390/768/1024/1440 px, 0 console errors; screenshots inspected at desktop and mobile.
 - No legal value was added; all seeded allowances/contracts are labelled synthetic.
-- These counts are the F03 record at the time. After ADR-016 (P2-02b), the current full suite is **76 tests / 390 assertions** on SQLite and the same suite on a separate MariaDB 11.8.10 test database (non-parity). See ADR-016.
+- These counts are the F03 record at the time. After ADR-016 (P2-02b) and ADR-017 (P2-04 attendance), the current full suite is **89 tests / 498 assertions** on SQLite and the same suite on a separate MariaDB 11.8.10 test database (non-parity). See ADR-016 and ADR-017.
 
 ## 7. Revisit conditions
 

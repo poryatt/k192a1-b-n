@@ -117,7 +117,7 @@
 
 ## 4. Phase 2 — Non-production prototype (approval required)
 
-**Execution status (2026-12-14):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done.** **P2-02 is partially done:** auth, tenancy, organization, employee foundation, RBAC, audit, demo data; contracts/allowances/salary changes are implemented as a prototype (F03, N4c); P2-02b password reset, owner user administration, read-only accountant audit, and dedicated national-ID hash key are implemented and tested (**76 feature tests / 390 assertions**). **P2-02b's MySQL 8.4 run is still blocked** (host has MariaDB 11.8.10 only), so its acceptance item is not fully closed. The UI/typography and layout passes are implemented and browser-verified (owner review pending). P2-03 through P2-06 are not started.
+**Execution status (2026-12-14):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done.** **P2-02 is partially done:** auth, tenancy, organization, employee foundation, RBAC, audit, demo data; contracts/allowances/salary changes are implemented as a prototype (F03, N4c); P2-02b password reset, owner user administration, read-only accountant audit, and dedicated national-ID hash key are implemented and tested; the P2-04 attendance/period/correction/preflight slice is implemented and tested. Current full suite: **89 feature tests / 498 assertions**. **P2-02b's MySQL 8.4 run is still blocked** (host has MariaDB 11.8.10 only), so its acceptance item is not fully closed. The UI/typography and layout passes are implemented and browser-verified (owner review pending). P2-03 and P2-05/P2-06 are not started; P2-04 is done as a prototype with documented gaps.
 
 ### P2-01 Scope and labelling
 
@@ -128,7 +128,7 @@
 
 - Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
 - **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
-- **Execution (2026-12-14):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, contracts/allowance types/allowance values/effective-dated salary changes (F03), password reset, owner user administration, read-only accountant audit, dedicated national-ID hash key (P2-02b application scope), append-only audit, synthetic seeder, **76 feature tests (390 assertions)**, MariaDB migrations/seeding (idempotent seed re-run), and browser checks for the F03/auth/user-admin/audit screens. **Not done:** bank/dependents/documents, formal a11y pass, MySQL 8.4 run.
+- **Execution (2026-12-14):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, contracts/allowance types/allowance values/effective-dated salary changes (F03), password reset, owner user administration, read-only accountant audit, dedicated national-ID hash key (P2-02b application scope), attendance periods/import/correction/preflight (P2-04), append-only audit, synthetic seeder, **89 feature tests (498 assertions)**, MariaDB migrations/seeding (idempotent seed re-run), and browser checks for the F03/auth/user-admin/audit/attendance screens. **Not done:** bank/dependents/documents, leave/holidays, formal a11y pass, MySQL 8.4 run.
 
 ### P2-02a UI system and typography (owner-directed, before feature work)
 
@@ -152,7 +152,7 @@
 
 - **Status:** **Done as a non-production prototype (2026-12-14); owner review pending.** Four new tables; contract overlap blocking per employee; allowance types/values effective-dated with required source; owner-approved salary changes with reason and append-only history; Persian RTL screens; synthetic demo data.
 - **Acceptance:** overlap in the same company is blocked; allowance values require effective date and source; salary changes require approver and reason; cross-tenant access denied; Persian validation messages; tests, Pint, `verify`, and browser checks pass; no payroll calculation added. Historical-payslip immutability awaits F11+ payroll runs.
-- **Evidence:** 50 tests / 209 assertions at completion (now 76 / 390 after P2-02b); ADR-015; browser pass.
+- **Evidence:** 50 tests / 209 assertions at completion (now 89 / 498 after P2-02b and P2-04); ADR-015; browser pass.
 - **Scope note:** P2-02b remains open only for the MySQL 8.4 run; F03 defaults (overlap scope, owner-only approval, no legal allowance seed) are recorded in ADR-015 for owner confirmation.
 
 ### P2-03 Draft rule pack + basis screen
@@ -162,8 +162,10 @@
 
 ### P2-04 Attendance import + preflight
 
-- Small CSV import; row errors; one period; preflight blocking/warning.
-- **Acceptance:** bad rows rejected; duplicate file warned; blocking issue prevents calculation.
+- **Status:** **Done as a non-production prototype (2026-12-14); owner review pending.** Implemented a company-scoped Jalali period (correct month bounds from Verta, duplicate blocked), strict CSV import with row-level Persian errors and duplicate file/punch protection, unknown-employee pending queue with assign/exclude + reason + append-only audit, derived `attendance_days` (`complete`/`incomplete`), and a read-only preflight (blocking: latest-batch rejected rows, pending punches, no attendance; warnings: incomplete days, active employees without days). Owner/HR manage; accountant view-only.
+- **Acceptance:** bad rows rejected without storage; identical file bytes rejected; pending rows visible and resolvable; 250-row file accounted; Esfand/leap month length tested; tenant isolation and accountant read-only tested; preflight blocks/warns as designed; no payroll calculation or legal value added.
+- **Evidence:** 13 attendance tests within a full suite of **89 tests / 498 assertions** (SQLite); same suite passed on a separate MariaDB 11.8.10 test database (28 tables, **non-parity, not MySQL 8.4**); Pint; `sh scripts/verify`; local migration/seed; Chromium 158 browser pass at 390/768/1024/1440 px with 0 overflow/console errors. See ADR-017 and [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
+- **Not done:** Excel/column mapping/preview (F04 remainder), leave entries (F05), accepted-day manual correction and batch void/supersede (F06), holidays/working days and period-close UI (F07), payroll-lock enforcement, and expanded payroll preflight. MySQL 8.4 acceptance remains blocked.
 
 ### P2-05 Calculation + payslip + audit
 

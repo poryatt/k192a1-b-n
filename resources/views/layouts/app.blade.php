@@ -73,6 +73,12 @@
                             <span>کارمندان</span>
                         </a>
                     @endcan
+                    @can('viewAny', App\Models\PayPeriod::class)
+                        <a class="nav-link" href="{{ route('attendance.periods.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>
+                            <x-icon name="clock" />
+                            <span>کارکرد و حضور</span>
+                        </a>
+                    @endcan
                 </div>
 
                 @if ($shellUser?->can('organization.view'))
@@ -190,6 +196,19 @@
                         <span class="alert__content">
                             <span class="alert__title">انجام شد</span>
                             <span class="alert__body">{{ session('status') }}</span>
+                        </span>
+                        <button type="button" class="icon-button alert__dismiss" @click="shown = false" aria-label="بستن پیام">
+                            <x-icon name="close" :size="16" />
+                        </button>
+                    </div>
+                @endif
+
+                @if (session('warning'))
+                    <div class="alert alert--warning" role="alert" x-data="{ shown: true }" x-show="shown">
+                        <span class="alert__icon"><x-icon name="alert" :size="18" /></span>
+                        <span class="alert__content">
+                            <span class="alert__title">نیازمند بررسی</span>
+                            <span class="alert__body">{{ session('warning') }}</span>
                         </span>
                         <button type="button" class="icon-button alert__dismiss" @click="shown = false" aria-label="بستن پیام">
                             <x-icon name="close" :size="16" />

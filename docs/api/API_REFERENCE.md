@@ -11,7 +11,20 @@
 - No `/api` routes for external consumers.
 - Internal boundaries are application services, DTOs, and domain events.
 - Controllers are thin adapters; they do not contain payroll logic.
-- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, audit, owner user administration). No JSON API or public contract exists yet; auth and user-admin behavior is recorded in ADR-016.
+- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, attendance, audit, owner user administration). No JSON API or public contract exists yet; auth/user-admin behavior is recorded in ADR-016 and attendance behavior in ADR-017.
+
+### 1.1 Prototype attendance routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| GET | `/attendance` | `attendance.view` | Period list (paginated) |
+| POST | `/attendance/periods` | `attendance.manage` | Create a Jalali period from year/month |
+| GET | `/attendance/template` | `attendance.view` | Static CSV template download |
+| GET | `/attendance/periods/{period}` | `attendance.view` | Preflight, batches, pending queue, daily table |
+| POST | `/attendance/periods/{period}/import` | `attendance.manage` | Import the strict attendance CSV |
+| POST | `/attendance/punches/{punch}/resolve` | `attendance.manage` | Assign or exclude a pending punch with a reason |
+
+All routes are session-authenticated, CSRF-protected, and company-scoped by policy. They are not an external API and have no versioning promise.
 
 ## 2. Internal service contracts (proposed)
 
@@ -48,6 +61,26 @@ interface PayslipBuilder {
 - Explicit `companyId` on every request DTO.
 - No Eloquent models in domain DTOs.
 - Stable error codes; Persian messages at the presentation boundary.
+
+### 2.1 Implemented prototype attendance services
+
+```php
+final class AttendanceImportService
+{
+    public function importUploadedFile(PayPeriod $period, UploadedFile $file, User $actor): AttendanceImportBatch;
+    public function importContents(PayPeriod $period, string $contents, string $originalName, ?User $actor): AttendanceImportBatch;
+    public function resolve(AttendancePunch $punch, string $action, ?int $employeeId, string $reason, User $actor): AttendancePunch;
+    public function rebuildDay(int $companyId, int $employeeId, string $workDate): void;
+}
+
+final class AttendancePreflight
+{
+    /** @return array{status: 'blocked'|'warning'|'ready', can_proceed: bool, issues: list<array{severity: string, code: string, message: string}>, counts: array<string, int>} */
+    public function evaluate(PayPeriod $period): array;
+}
+```
+
+`importContents` is the testable core; `importUploadedFile` reads the uploaded bytes and delegates. Validation failures throw `ValidationException` with Persian messages. Import/resolve run inside database transactions and write append-only audit entries. `AttendancePreflight` is read-only and validates attendance completeness only, not payroll or legal correctness.
 
 ### Domain events (examples)
 

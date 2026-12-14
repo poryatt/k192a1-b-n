@@ -228,6 +228,14 @@ No Docker in MVP. Docker may be reconsidered for CI/reproducibility only with ex
 | ADR-007 | Environment and tooling |
 | ADR-008 | Validation gates and prototype boundary |
 | ADR-009 | No public API in MVP |
+| ADR-010 | Phase 0 local scaffold and deferred parity |
+| ADR-011 | Owner-directed Alpine host and MariaDB 11.8 substitution |
+| ADR-012 | Non-production organization/employee prototype slice |
+| ADR-013 | Vazirmatn typography foundation |
+| ADR-014 | Layout/spacing/responsive contract |
+| ADR-015 | Contracts, allowances and effective-dated salary changes |
+| ADR-016 | Identity and organization hardening |
+| ADR-017 | Attendance CSV import, Jalali periods, correction queue and preflight |
 
 ## 14. Revisit triggers
 

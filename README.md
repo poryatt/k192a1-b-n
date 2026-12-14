@@ -4,9 +4,9 @@
 
 A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initial ICP: 10–80 employees; technical ceiling: 250). The product is designed to calculate payroll with effective-dated rule packs, show blocking errors and warnings before approval, preserve an auditable trail, and produce explainable Persian/Jalali outputs.
 
-> **Current status: non-production prototype — organization, employee and contract foundation. No payroll feature exists.**
+> **Current status: non-production prototype — organization, employee, contract and attendance foundation. No payroll feature exists.**
 >
-> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login and password reset, RBAC, owner user administration, read-only accountant audit, tenant-scoped organization and employee records, encrypted national IDs with a fail-closed dedicated hash key, contracts, allowance types/values, effective-dated salary changes, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 76 feature tests pass on in-memory SQLite and the same suite passed on a separate MariaDB 11.8.10 test database (non-parity). On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and the P2-02b MySQL 8.4 acceptance run have not been completed**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011, ADR-012, ADR-015 and ADR-016.
+> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login and password reset, RBAC, owner user administration, read-only accountant audit, tenant-scoped organization and employee records, encrypted national IDs with a fail-closed dedicated hash key, contracts, allowance types/values, effective-dated salary changes, Jalali pay periods, strict attendance CSV import, pending-punch correction queue, derived attendance days, attendance-completeness preflight, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 89 feature tests pass on in-memory SQLite and the same suite passed on a separate MariaDB 11.8.10 test database (28 tables; non-parity). On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and the P2-02b MySQL 8.4 acceptance run have not been completed**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011, ADR-012, ADR-015, ADR-016 and ADR-017.
 
 ---
 
@@ -96,6 +96,7 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 | Implementation plan | [`docs/plans/IMPLEMENTATION_PLAN.md`](docs/plans/IMPLEMENTATION_PLAN.md) |
 | Validation plan & gates | [`docs/validation/VALIDATION_PLAN.md`](docs/validation/VALIDATION_PLAN.md) |
 | Phase 1 owner decision | [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md) |
+| Database evidence (MySQL 8.4 blocked; MariaDB non-parity) | [`P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md), [`P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md) |
 | Interview kit / consent / coding | [`INTERVIEW_KIT_FA.md`](docs/validation/INTERVIEW_KIT_FA.md), [`CONSENT_FORM_FA.md`](docs/validation/CONSENT_FORM_FA.md), [`PAIN_CODING_RUBRIC_FA.md`](docs/validation/PAIN_CODING_RUBRIC_FA.md), [`PAIN_CARDS_FA.md`](docs/validation/PAIN_CARDS_FA.md) |
 | Rule register | [`RULE_SOURCE_REGISTER.md`](docs/validation/RULE_SOURCE_REGISTER.md) |
 | Pilot offer / LOI | [`PILOT_OFFER_AND_LOI_FA.md`](docs/validation/PILOT_OFFER_AND_LOI_FA.md) |
@@ -115,7 +116,7 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 
 The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, Apache 2.4.72 + mod_php, **MariaDB 11.8.10**, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded; migrations and DB-backed sessions work.
 
-**Not installed here:** MySQL 8.4, PHP-FPM, and TLS. Tests default to in-memory SQLite; the full suite also passed on a separate MariaDB 11.8.10 test database (non-parity). MariaDB is a **documented substitution**, not **MySQL 8.4** parity; Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4. Chromium 158 and Node 26 exist only in the temporary `/tmp/opencode/browser` harness (not project dependencies). Root is on the persistent `/dev/sda1`; a full reboot rehearsal and off-host backups remain outstanding. See [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
+**Not installed here:** MySQL 8.4, PHP-FPM, and TLS. Tests default to in-memory SQLite; the full suite also passed on a separate MariaDB 11.8.10 test database (28 tables, non-parity). MariaDB is a **documented substitution**, not **MySQL 8.4** parity; Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4. Chromium 158 and Node 26 exist in the temporary `/tmp/opencode/browser` harness (not project dependencies). Root is on the persistent `/dev/sda1`; a full reboot rehearsal and off-host backups remain outstanding. See [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) and [`docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
 
 Start/stop the local services with:
 
@@ -134,9 +135,9 @@ After `php artisan migrate:fresh --seed`, open `/login` and use one of these **s
 
 | Email | Role | Can do |
 |---|---|---|
-| `owner@kabin.test` | owner | organization, employees, contracts, allowances, company settings, users, audit |
-| `hr@kabin.test` | hr | view organization; manage employees, contracts, and allowances; no audit or users |
-| `accountant@kabin.test` | accountant | read-only view of organization, employees, contracts, allowances, and audit |
+| `owner@kabin.test` | owner | organization, employees, contracts, allowances, attendance, company settings, users, audit |
+| `hr@kabin.test` | hr | view organization; manage employees, contracts, allowances, attendance; no audit or users |
+| `accountant@kabin.test` | accountant | read-only view of organization, employees, contracts, allowances, attendance, and audit |
 
 Never use demo credentials or seeded data outside this prototype. The login page shows the same credentials.
 
@@ -157,12 +158,12 @@ Never use demo credentials or seeded data outside this prototype. The login page
 
 **Decision requested:** provide a **MySQL 8.4** host to close P2-02b's acceptance item and verify parity (or explicitly accept continuing with that item blocked); verify a full reboot and set up off-host backups; confirm the application license.
 
-On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine VM**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; migrations, seeders, DB-backed sessions, and the 76-test suite are verified on the non-parity runtime. Root is now the persistent `/dev/sda1`; a reboot rehearsal and off-host backups are still outstanding.
+On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine VM**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; migrations, seeders, DB-backed sessions, and the 89-test suite are verified on the non-parity runtime. Root is now the persistent `/dev/sda1`; a reboot rehearsal and off-host backups are still outstanding.
 
 The next executable steps are:
 
 1. Keep the local runtime healthy with `sh scripts/dev-services start`; run `sh scripts/verify`.
-2. Provide a MySQL 8.4 host and run `php artisan migrate:fresh --seed --force` plus the full suite there to close P2-02b's MySQL 8.4 acceptance item; record exact results per [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) (and PHP-FPM/TLS parity when exposed).
+2. Provide a MySQL 8.4 host and run `php artisan migrate:fresh --seed --force` plus the full suite (including the attendance slice) there to close P2-02b's MySQL 8.4 acceptance item; record exact results per [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) (and PHP-FPM/TLS parity when exposed).
 3. Run the focused keyboard/screen-reader/contrast pass on the existing screens; overflow, zoom, print, and browser smoke checks are already recorded.
 4. Verify a full reboot, set up off-host backups, perform the N4a fresh-machine rehearsal, and finish the remaining Phase 0 fields.
 5. Complete the Phase 1 consent fields and protocol lock, then begin the 15 interviews.
