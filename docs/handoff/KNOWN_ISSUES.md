@@ -1,9 +1,9 @@
 # Known Issues, Gaps, and Risks
 
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-14  
 **Rule:** An issue is not closed because it is documented; it is closed with evidence.
 
-> **Current VM note (2026-12-13):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, and **MariaDB 11.8.10** are present and running; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, TLS, Chromium, Playwright, Node, Python, and jq remain absent. The owner directed use of this VM; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. The VM boots from the **Alpine live ISO** and `/` is tmpfs, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), `CURRENT_STATE.md` §7, `PHASE0_COMPLETION.md`, and ADR-011.
+> **Current VM note (2026-12-14):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, **MariaDB 11.8.10**, Node 26.15.0, Chromium 158, Python 3.14, and jq are present; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, and TLS remain absent. The owner directed use of this VM; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. The VM boots from the **Alpine live ISO** and `/` is tmpfs, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), `CURRENT_STATE.md` §7, `PHASE0_COMPLETION.md`, and ADR-011.
 
 ---
 
@@ -18,18 +18,22 @@
 | S5 | Report's version column is stale | Installation could fail if copied literally | Use verified versions (ADR-002) |
 | S6 | Report contains internal inconsistencies (e.g. Operations module vs F17 mapping, 35 tables vs holidays) | Design ambiguity | Resolved in ADR-001/003; owner review |
 
-## 1a. Prototype functional gaps (2026-12-13)
+## 1a. Prototype functional gaps (updated 2026-12-14)
 
 | # | Issue | Impact | Next action |
 |---|---|---|---|
-| P1 | No contracts/allowances/salary changes (F03) | No payroll base | Next slice N4c |
+| P1 | ~~No contracts/allowances/salary changes (F03)~~ | **Resolved for the prototype 2026-12-14** — contract CRUD/show, overlap blocking, allowance types/values with source, owner-approved effective-dated salary changes, audit, tests, browser checks | Review ADR-015 defaults; add payroll-side immutability evidence later |
+| P1a | Payslips/payroll runs do not exist | “Historical payslips do not change” cannot be tested end-to-end | Build F11+ with frozen snapshots; add regression test |
+| P1b | Overlap protection is service-level only | Employee/contract row locks serialize application writes, but there is no database exclusion constraint and no MySQL 8.4 concurrency test | Add production-safe DB constraint or concurrency test on MySQL 8.4 |
+| P1c | Backdated salary corrections are rejected | Real corrections need a dedicated workflow; owners cannot fix a mis-dated raise without direct DB work | Design an append-only correction/supersede flow with audit |
+| P1d | Allowance `formula` type rejected; no legal allowance catalogue | Only fixed/percent and synthetic company-defined types exist | Approve calculation semantics and a sourced catalogue only after G4 |
 | P2 | Bank details/Sheba, dependents, documents (F02 remainder) | Incomplete employee file | Add with encryption and private storage |
 | P3 | National-ID checksum not validated (10-digit format only) | Some structurally invalid IDs accepted | Obtain authoritative algorithm/test vectors (L8) |
 | P4 | Forms accept Gregorian dates; only display is Jalali | Persian UX gap | Add Jalali date picker/conversion with tests |
 | P5 | No password reset/user administration | Demo users are seeded only | Build admin user management with audit |
 | P6 | No read-only accountant/auditor role or time-boxed support access | Audit visibility limited to owner | Add least-privilege roles |
 | P7 | Blind-index key falls back to `APP_KEY` locally | Not acceptable for real data | Set dedicated `NATIONAL_ID_HASH_KEY` before any real PII |
-| P8 | No browser/keyboard/contrast/zoom pass | Accessibility unverified | Run Chromium/Playwright or manual pass |
+| P8 | No keyboard/contrast/zoom pass | Keyboard tab-order sequence and contrast measurements unverified; overflow/zoom/print are now checked | Run a focused a11y pass before pilots |
 | P9 | Tests use SQLite; runtime MariaDB | Not MySQL 8.4 evidence | Run suite on MySQL 8.4 when available |
 | P10 | Seed data and demo password are known | Must never run with real data | Guard seeding by environment before pilot |
 
@@ -50,7 +54,7 @@
 | L11 | Bank payment file format unspecified | Payment extract ambiguous | Choose generic reviewed extract or defer |
 | L12 | Data retention/deletion law unresolved | Cannot define deletion policy | Legal review; retain by default |
 | L13 | Negative net policy unspecified | UX/blocking ambiguity | Accountant decision; warning + acknowledgment initially |
-| L14 | Segregation of duties unspecified | Approval control unclear | Define role policy before build |
+| L14 | Segregation of duties unspecified | Approval control unclear | F03 prototype restricts salary approval to `owner`; define the full role policy before production |
 | L15 | Rounding policy choice | 1-rial differences | Explicit policy + remainder storage + golden cases |
 | L16 | Interview/consent instruments are untested drafts | Leading questions or poor flow could bias G1 | Run 1–2 mock interviews; revise before data collection |
 | L17 | Consent form and LOI template have not been legally reviewed | Weak consent/data terms; unenforceable LOI | Legal review before use |
@@ -64,8 +68,8 @@
 | E1 | ~~No Git repository~~ | — | **Resolved:** repository on `main`; baseline `81cc41c`, scaffold `6e9980a`, clean tree |
 | E2 | MySQL 8.4 absent; PHP-FPM/TLS absent | Cannot claim MySQL parity | Provide a MySQL 8.4 host or keep MariaDB runs labelled non-parity; add PHP-FPM/TLS when exposed |
 | E3 | Alpine `mysql` is MariaDB 11.8, not MySQL 8.4 | False parity risk | Do not claim MySQL results; MariaDB is the documented local runtime (ADR-011) |
-| E4 | Python is installed, but Chromium/Playwright are absent in the current container and optional skill engines are not fully verified | Browser-based `impeccable`/design-taste checks cannot run here | Verify each engine after installing the browser runtime; see handoff §3.8 |
-| E5 | Playwright is not installed in the current container; prior session had 1.57.0 | No browser automation/E2E is runnable here; bundled glibc browsers are not the Alpine runtime | Install per handoff §3.8; use `executablePath: '/usr/bin/chromium'`; write app E2E after scaffold |
+| E4 | Chromium 158 + Node 26 are installed in the guest; optional skill engines are not fully verified | Browser checks run; design-skill judge passes were not executed | Verify each skill engine when a skill needs it; see handoff §3.8 |
+| E5 | `playwright-core` 1.57.0 is installed only in the temporary `/tmp/opencode/browser` harness, not as a project dependency | No committed E2E suite; temp harness is lost on wipe | Add a `devDependencies` Playwright setup only when app E2E tests are scheduled; use `executablePath: '/usr/bin/chromium'` |
 | E6 | PHP 8.4 active support ends 2026-12-31 | Security-only runtime soon | Review PHP 8.5/XAMPP before production |
 | E7 | No CI provider chosen | Verification inconsistent | Choose CI with MySQL 8.4 or local script |
 | E8 | 2.3 GB RAM / ~129 MB free on a 1.2 GB tmpfs after MariaDB | Limits heavy builds and further packages; Chromium adds ~1 GB; tmpfs consumes ~1.1 GB of RAM | Move the root to disk (frees the tmpfs), avoid large installs, add swap |
@@ -75,7 +79,7 @@
 | E12 | No fresh-machine handoff rehearsal | Docs may still require prior chat/machine knowledge | Run N4a on a clean VM/container; fix gaps |
 | E13 | Tests use in-memory SQLite; runtime uses MariaDB | MySQL 8.4 charset/timezone/strict-mode issues are unknown | Run migrations and tests on MySQL 8.4; do not cite SQLite/MariaDB as parity |
 | E14 | Application license unspecified | Composer warns; distribution terms unclear | Owner decides; add `license` to `composer.json` |
-| E15 | No browser/keyboard/contrast/zoom pass | RTL shell visually unverified beyond HTML/CSS and HTTP smoke | Run Playwright/manual pass when Chromium or a staging URL exists |
+| E15 | ~~No browser/keyboard/contrast/zoom pass~~ | **Resolved for layout 2026-12-14** — see `docs/testing/LAYOUT_VERIFICATION.md` §6. Keyboard-sequence, screen-reader text and contrast measurement remain open (P8) | Continue with the P8 a11y pass |
 | E16 | Apache uses mod_php, not PHP-FPM; no TLS | PHP-FPM/TLS behaviour is unverified | Add PHP-FPM + TLS and record it |
 | E17 | Root filesystem is tmpfs; `/dev/sda` (7 GiB) is blank | A VM reboot returns to the live ISO and loses packages, database data, and `.env` | Install Alpine to `/dev/sda` (`setup-disk -m sys`) or attach a persistent disk; back up off-host |
 | E18 | OS root password was shared in chat; SSH allows root password login | Credential exposure; remote access risk | Rotate it; prefer key-based auth; keep the VM on NAT; never store it in Git or docs |
@@ -83,6 +87,16 @@
 | E20 | No swap; ~78 MB RAM available; tmpfs root uses ~1.1 GB | OOM risk under builds/browser work | Move root to disk, then add a 1 GB swap file if needed |
 | E21 | No VMware Tools / open-vm-tools in the guest | No graceful host shutdown, shared folders, or time sync integration | Install `open-vm-tools` after disk persistence if needed |
 | E22 | Windows access relies on the VMware NAT/bridged network | `192.168.184.131` may be unreachable without port-forwarding | Check the adapter mode; add a VMnet8 NAT port-forward if required |
+
+## 3a. Layout and responsive gaps (2026-12-13)
+
+| # | Issue | Impact | Next action |
+|---|---|---|---|
+| L1 | ~~No browser engine on this host; the layout pass is verified statically only~~ | **Resolved 2026-12-14** — Chromium 158 + Playwright-core pass: overflow, drawer, `:target`, print, zoom all pass; 2 CSS specificity defects found and fixed | Re-run `docs/testing/LAYOUT_VERIFICATION.md` §7 after layout changes |
+| L2 | Row editors are `:target` states | Reloading keeps the editor open and the URL carries `#edit-…`; there is no modal focus trap | Accept for now; revisit before payroll-period editing exists |
+| L3 | Stacked tables (≤760 px) drop side-by-side columns | Phone users cannot compare rows across columns | Confirm with real use; add a compact mode only if it becomes a blocker |
+| L4 | Stacked-record heading pattern was untested with real long Persian values | **Partially checked 2026-12-14** — demo values wrap cleanly on 390 px; production-length names still untested | Test with realistic fixtures before pilots |
+| L5 | The organization table has 5 columns when the user can manage | **Checked 2026-12-14** — 0 overflow at 1024/900 px; remains tight between 761–1023 px but no clipping | Re-check only if real values get longer |
 
 ## 4. Product and architecture risks
 

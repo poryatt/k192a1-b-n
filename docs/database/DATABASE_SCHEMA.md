@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Partially implemented (prototype, 2026-12-13). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, and spatie RBAC tables. All other tables remain design-only.  
+**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, and `salary_changes`. All other tables remain design-only.  
 **Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite. Neither is MySQL 8.4 evidence.  
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
@@ -47,10 +47,10 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 | `employees` | Employee master | `company_id`, `employee_no`, `first_name`, `last_name`, `national_id_encrypted`, `national_id_hash`, `national_id_last4`, `insurance_number`, `birth_date`, `hire_date`, `termination_date?`, `status`, `branch_id?`, `department_id?`, `position_id?`; `UNIQUE(company_id, employee_no)`, `UNIQUE(company_id, national_id_hash)`, indexes `(company_id, status)`, `(company_id, insurance_number)` |
 | `documents` | Files/metadata (report name) | `company_id`, `employee_id`, `type`, `path`, `file_hash`, `uploaded_by`, `created_at`; private storage |
 | `dependents` | Family/insurance dependents | `company_id`, `employee_id`, `name`, `national_id_encrypted`, `national_id_hash`, `relation`, `birth_date`, `is_insured` |
-| `contracts` | Employment contracts | `company_id`, `employee_id`, `contract_no`, `type`, `start_date`, `end_date?`, `base_salary_rial`, `status`, `signed_at?`; index `(employee_id, start_date, end_date)`; overlap prevented in service + DB-safe checks |
-| `allowance_types` | Allowance definitions | `company_id`, `code`, `name`, `calc_type` (`fixed`/`percent`/`formula`), `taxable`, `insurable`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
-| `contract_allowances` | Employee allowance values | `company_id`, `contract_id`, `allowance_type_id`, `amount_rial?`, `percent?`, `effective_from`, `effective_to?`; `UNIQUE(contract_id, allowance_type_id, effective_from)` |
-| `salary_changes` | Effective-dated salary history | `company_id`, `employee_id`, `contract_id`, `old_base_rial`, `new_base_rial`, `effective_date`, `reason`, `approved_by`, `approved_at`; index `(employee_id, effective_date)` |
+| `contracts` | Employment contracts | `company_id`, `employee_id`, `contract_no`, `type`, `start_date`, `end_date?`, `base_salary_rial`, `status`, `signed_at?`; `UNIQUE(company_id, contract_no)`; index `(company_id, employee_id, start_date, end_date)`; overlap blocked in the service for non-cancelled rows inside a row-locking transaction (no MySQL exclusion constraint) |
+| `allowance_types` | Allowance definitions | `company_id`, `code`, `name`, `calc_type` (`fixed`/`percent`/`formula`), `taxable`, `insurable`, `source_note`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)`; prototype accepts `fixed`/`percent` only and rejects `formula` |
+| `contract_allowances` | Employee allowance values | `company_id`, `contract_id`, `allowance_type_id`, `amount_rial?`, `percent?`, `effective_from`, `effective_to?`, `source`; exactly one of amount/percent matching the type; `UNIQUE(contract_id, allowance_type_id, effective_from)` |
+| `salary_changes` | Effective-dated salary history | `company_id`, `employee_id`, `contract_id`, `old_base_rial`, `new_base_rial`, `effective_date`, `reason`, `approved_by`, `approved_at`; `UNIQUE(contract_id, effective_date)`; index `(company_id, employee_id, effective_date)`; append-only |
 
 ### 2.3 Time and attendance
 
@@ -193,7 +193,7 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 6. Exact national-ID/insurance-number validation rules.
 7. Data retention/deletion policy (legal review).
 
-## 11. Prototype implementation status (2026-12-13)
+## 11. Prototype implementation status (2026-12-14)
 
 | Table | Migration | Notes |
 |---|---|---|
@@ -205,5 +205,9 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `users` scope | `2026_12_13_162330_add_company_scope_to_users_table.php` | Nullable `company_id`, `employee_id`, `status`, `last_login_at` |
 | `audit_logs` | `2026_12_13_162340_create_audit_logs_table.php` | Append-only; no `updated_at` |
 | spatie RBAC | `2026_12_13_162228_create_permission_tables.php` | Published package migration |
+| `contracts` | `2026_12_14_000100_create_contracts_table.php` | Integer Rial; per-company contract number; FKs restrict; no soft delete |
+| `allowance_types` | `2026_12_14_000200_create_allowance_types_table.php` | Versioned by `(company_id, code, effective_from)`; decimal percent `(5,2)`; `formula` rejected by validation |
+| `contract_allowances` | `2026_12_14_000300_create_contract_allowances_table.php` | Required `source`; one value mode; unique per type/effective date; FKs restrict |
+| `salary_changes` | `2026_12_14_000400_create_salary_changes_table.php` | Append-only; old/new base snapshots; unique effective date per contract; approver FK |
 
-All other tables in §2 remain unimplemented design. The prototype adds no payroll, attendance, leave, rule-pack or statutory table.
+The prototype adds no payroll, attendance, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.

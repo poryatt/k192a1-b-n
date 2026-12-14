@@ -77,10 +77,15 @@ Weight tokens: `400` regular, `500` medium labels/navigation, `600` semibold but
 4-based scale: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
 - Sidebar width: 268px; topbar height: 64px; content max-width: 1280px.
 - Page padding: 32px desktop, 20px tablet, 16px mobile.
-- Group related items tightly; separate sections with 32–40px.
-- Desktop: fixed sidebar + scrolling content. Under 1024px: sidebar becomes an off-canvas drawer with overlay; topbar keeps a labelled menu button.
-- Tables convert to stacked records under 760px, each cell labelled by `data-label`.
+- Group related items tightly; separate sections with 32–40px, blocks inside a section with 24px.
+- `.topbar__inner`, `.app-footer__inner` and `.app-main` share the same max-width + inline padding, so their text edges align at every width.
+- Desktop: fixed sidebar + scrolling content. Under 1024px: sidebar becomes an off-canvas drawer with overlay; topbar keeps a labelled menu button (44px). The closed drawer has no shadow and no pointer events; opening the drawer locks body scroll and makes the content frame `inert`.
+- Tables convert to stacked records under 760px, each cell labelled by `data-label`; the first cell becomes the record heading with its label above it.
+- Row editors and audit change details are full-width `:target` rows, not in-cell forms. Creation forms sit in a collapsed add panel above the table.
+- Vertical rhythm comes from shared modifiers (`.dashboard-section`, `.progress-block--spaced`, `.empty-state--inset`, `.form-actions--flush`, `.form-aside__note`, `.home-status__actions`), never from inline margins.
 - One primary action per view; actions stay on one line where possible.
+
+Breakpoint contract: `1399` stats 4→2 · `1280` tighter table padding · `1180` dashboard/profile/form 2→1 column · `1023` drawer navigation · `760` stacked tables and single-column forms · `560` preview stats 2-up · `480` compact stat padding · `420` preview rail hidden, alerts wrap · `360` single-column stats. Layout uses logical properties only and never `100vw`; the page container uses `overflow-x: clip` so the sticky topbar keeps working.
 
 ## 4. Shape and depth
 
@@ -92,12 +97,13 @@ Weight tokens: `400` regular, `500` medium labels/navigation, `600` semibold but
 
 - **Buttons:** primary (filled jade), secondary (white + border), ghost (text), danger. Height 40–44px, 16px label, visible hover, active, focus, disabled and busy states. Icon-only controls are 40×40 with an accessible name.
 - **Inputs:** 44px, label above, hint below, error beside the field with an icon and Persian recovery text. Focus ring 2px with 2px offset. Invalid state uses border + message, not color alone.
-- **Tables:** contained in a bordered surface; sticky header; 14–16px text; row hover; one obvious row action; status pills; numeric columns tabular and aligned.
+- **Tables:** contained in a bordered surface; 14–16px text; row hover; one obvious row action; status pills; numeric columns tabular and aligned. No sticky table header — it would stack against the sticky topbar; the table header repeats per section instead.
 - **Status:** pill with dot + text. Tones: success, warning, danger, neutral, info.
 - **Alerts:** full border, tinted ground, icon, title and body. No left-only accent bar.
 - **Empty states:** icon tile, plain title, one sentence and the next action. Filtered-empty differs from first-use empty.
 - **Navigation:** sidebar sections with icons and labels; `aria-current="page"`; company and user context pinned at the bottom.
-- **Details/inline edit:** `<details>` with a clear summary and a bordered form panel; no modal for routine edits.
+- **Row editing:** a full-width `:target` row inside the table, opened by the row action and closed by a «بستن» link to the table title. Routed editing, no modal, no JavaScript.
+- **Add panel:** a `<details class="add-panel">` between the card header and the table for creating a record; open state is visible, not hover-only.
 
 ## 6. Icons and imagery
 
@@ -119,6 +125,6 @@ Plain Persian, sentence case, verbs on buttons («ثبت پرونده»، «ذخ
 
 - WCAG 2.2 AA target; skip link first in tab order; focus visible at all times.
 - One `h1` per page, ordered headings, landmarks, labelled controls, `aria-current` on navigation.
-- 44px touch targets; no keyboard trap; drawer closes with Escape; overlay click closes.
+- 44px touch targets; no keyboard trap; drawer closes with Escape; overlay click closes; focus moves to the drawer's close button on open and returns to the menu button on close; the content frame is `inert` while the drawer is open.
 - Status is never color-only. Errors are announced within a `role="alert"` summary and repeated beside the field.
 - Tables keep header associations; responsive stacked rows preserve labels.

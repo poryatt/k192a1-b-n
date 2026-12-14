@@ -89,8 +89,10 @@ Contrast: normal text ≥4.5:1, large text ≥3:1, UI boundaries ≥3:1. Verify 
 - RTL sidebar (collapsible on mobile) + top bar with company, current Jalali period, and user menu.
 - Breadcrumbs and a clear page title.
 - Dashboard: period status, upcoming deadlines, blocking preflight issues, recent runs. No decorative charts.
-- Employee and payroll tables: server-side pagination, filters, sticky header, row actions with accessible names.
-- On narrow screens, tables become stacked cards with labels; horizontal scroll is a fallback, not the only option.
+- Employee and payroll tables: server-side pagination, filters, row actions with accessible names. The header is not sticky (the topbar is); the header repeats inside each table section.
+- Row editing is a full-width `:target` row inside the table; creation uses a collapsed add panel above the table.
+- On narrow screens, tables become stacked cards with labels; horizontal scroll is a fallback, not the only option. The first cell of a stacked record becomes the record heading.
+- Topbar, footer and main content share the same max-width and inline padding, so text edges align at every width.
 - Skip link to main content; landmarks (`header`, `nav`, `main`, `footer`).
 
 ## 6. Forms

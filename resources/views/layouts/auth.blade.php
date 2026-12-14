@@ -16,6 +16,14 @@
     <a class="skip-link" href="#main-content">پرش به فرم ورود</a>
 
     <div class="auth-shell">
+        <main id="main-content" class="auth-panel" tabindex="-1">
+            <a class="auth-panel__brand" href="{{ url('/') }}">
+                <span class="brand-mark" aria-hidden="true">ک</span>
+                <span>کابین حقوق و بیمه ۱۴۰۵</span>
+            </a>
+            @yield('content')
+        </main>
+
         <aside class="auth-visual" aria-label="دربارهٔ کابین">
             <a class="auth-visual__brand" href="{{ url('/') }}">
                 <span class="brand-mark" aria-hidden="true">ک</span>
@@ -48,17 +56,31 @@
                 نمونهٔ غیرتولیدی · هیچ محاسبهٔ حقوق یا مقدار قانونی در این نسخه وجود ندارد.
             </p>
         </aside>
-
-        <main id="main-content" class="auth-panel" tabindex="-1">
-            <a class="auth-panel__brand" href="{{ url('/') }}">
-                <span class="brand-mark" aria-hidden="true">ک</span>
-                <span>کابین حقوق و بیمه ۱۴۰۵</span>
-            </a>
-            @yield('content')
-        </main>
     </div>
 
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var invalid = document.querySelector('[aria-invalid="true"]');
+            if (invalid) {
+                invalid.focus({ preventScroll: true });
+                if (invalid.scrollIntoView) {
+                    invalid.scrollIntoView({ block: 'center', behavior: 'instant' });
+                }
+            }
+
+            document.addEventListener('submit', function (event) {
+                var button = event.target.querySelector('[data-busy-label]');
+                if (!button || button.dataset.busy === '1') return;
+                button.dataset.busy = '1';
+                button.setAttribute('aria-busy', 'true');
+                button.style.pointerEvents = 'none';
+                button.style.minInlineSize = button.offsetWidth + 'px';
+                button.textContent = button.dataset.busyLabel;
+                button.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>');
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

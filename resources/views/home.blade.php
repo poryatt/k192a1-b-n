@@ -5,7 +5,7 @@
 @section('content')
     <section class="home-hero" aria-labelledby="hero-title">
         <div class="home-hero__copy">
-            <span class="env-pill" style="justify-self: start;">
+            <span class="env-pill env-pill--start">
                 <span class="env-pill__dot" aria-hidden="true"></span>
                 نمونهٔ فنی، نه محصول آمادهٔ بهره‌برداری
             </span>
@@ -85,55 +85,74 @@
         </span>
     </div>
 
-    <section class="home-section" aria-labelledby="principles-title">
-        <div class="home-section__head">
+    <section class="home-band" aria-labelledby="principles-title">
+        <div class="home-band__head">
             <h2 id="principles-title">سه چیزی که کابین را متفاوت می‌کند</h2>
             <p>هدف، جایگزینی حسابدار نیست؛ دادن مدرک و کنترل به کسی است که نتیجه را تأیید می‌کند.</p>
         </div>
 
-        <div class="home-cards">
-            <article class="home-card">
-                <span class="home-card__icon"><x-icon name="shield" :size="20" /></span>
+        <div class="principles-grid">
+            <article class="principle">
+                <span class="principle__index" aria-hidden="true">۱</span>
                 <h3>قواعد تاریخ‌دار، بدون حدس</h3>
                 <p>هر نرخ و آستانه با تاریخ اعتبار ذخیره می‌شود؛ محاسبه با قاعدهٔ همان دوره انجام می‌شود، نه آخرین رکورد.</p>
             </article>
-            <article class="home-card">
-                <span class="home-card__icon"><x-icon name="check" :size="20" /></span>
+            <article class="principle">
+                <span class="principle__index" aria-hidden="true">۲</span>
                 <h3>کنترل پیش از ارسال</h3>
                 <p>خطای بازدارنده از هشدار قابل تأیید جدا می‌شود تا فایل بیمه و مالیات با چشم باز ارسال شود.</p>
             </article>
-            <article class="home-card">
-                <span class="home-card__icon"><x-icon name="activity" :size="20" /></span>
+            <article class="principle">
+                <span class="principle__index" aria-hidden="true">۳</span>
                 <h3>اصلاح ردپادار</h3>
                 <p>دورهٔ تأییدشده حذف یا بازنویسی نمی‌شود؛ هر اصلاح، نسخه و دلیل خودش را نگه می‌دارد.</p>
             </article>
         </div>
     </section>
 
-    <section id="status" class="home-status" aria-labelledby="status-title">
-        <div>
+    <section id="status" class="home-band" aria-labelledby="status-title">
+        <div class="home-band__head">
             <h2 id="status-title">وضعیت واقعی این نسخه</h2>
             <p>
                 تنها پایهٔ سازمان، پروندهٔ کارمند، نقش‌ها و گزارش رویدادها آماده است.
                 محاسبهٔ حقوق تا تأیید بستهٔ قواعد و دروازه‌های اعتبارسنجی پیاده‌سازی نمی‌شود.
             </p>
-            <div class="home-hero__actions" style="margin-block-start: var(--space-4);">
-                <a class="btn btn--secondary btn--sm" href="{{ route('login') }}">ورود با حساب نمایشی</a>
-            </div>
         </div>
 
-        <div>
-            <ul class="status-list">
-                <li><x-icon name="check" :size="16" /> ورود، نشست و خروج امن</li>
-                <li><x-icon name="check" :size="16" /> نقش‌ها و مجوزهای سمت سرور</li>
-                <li><x-icon name="check" :size="16" /> شرکت، شعبه، واحد و عنوان شغلی</li>
-                <li><x-icon name="check" :size="16" /> پروندهٔ کارمند با کد ملی رمزنگاری‌شده</li>
-                <li><x-icon name="check" :size="16" /> گزارش فقط-افزودنی رویدادها</li>
-            </ul>
-            <p class="field__hint" style="margin-block-start: var(--space-4);">
-                هنوز آماده نیست: قرارداد و مزایا (F03)، حضور و مرخصی (F04–F05)،
-                بستهٔ قواعد و محاسبهٔ حقوق (F06–F10)، فیش و بیمه و مالیات (F11–F14).
-            </p>
+        <div class="status-columns">
+            <div class="status-column status-column--ready">
+                <p class="status-column__label">
+                    <x-icon name="check" :size="18" />
+                    آماده است
+                </p>
+                <ul class="status-verdict status-verdict--ready">
+                    <li><x-icon name="check" :size="16" /> ورود، نشست و خروج امن</li>
+                    <li><x-icon name="check" :size="16" /> نقش‌ها و مجوزهای سمت سرور</li>
+                    <li><x-icon name="check" :size="16" /> شرکت، شعبه، واحد و عنوان شغلی</li>
+                    <li><x-icon name="check" :size="16" /> پروندهٔ کارمند با کد ملی رمزنگاری‌شده</li>
+                    <li><x-icon name="check" :size="16" /> گزارش فقط-افزودنی رویدادها</li>
+                </ul>
+                <div class="empty-state__actions">
+                    <a class="btn btn--secondary btn--sm" href="{{ route('login') }}">ورود با حساب نمایشی</a>
+                </div>
+            </div>
+
+            <div class="status-column status-column--missing">
+                <p class="status-column__label">
+                    <x-icon name="clock" :size="18" />
+                    آماده نیست
+                </p>
+                <ul class="status-verdict status-verdict--missing">
+                    <li><x-icon name="clock" :size="16" /> قرارداد و مزایای تاریخ‌دار <code class="ltr">F03</code></li>
+                    <li><x-icon name="clock" :size="16" /> حضور و مرخصی <code class="ltr">F04–F05</code></li>
+                    <li><x-icon name="clock" :size="16" /> بستهٔ قواعد و محاسبهٔ حقوق <code class="ltr">F06–F10</code></li>
+                    <li><x-icon name="clock" :size="16" /> فیش، بیمه و مالیات <code class="ltr">F11–F14</code></li>
+                    <li><x-icon name="clock" :size="16" /> خروجی رسمی و ارسال <code class="ltr">F15–F18</code></li>
+                </ul>
+                <p class="field__hint">
+                    این موارد با داده و قاعدهٔ ساختگی نمایش داده نمی‌شوند.
+                </p>
+            </div>
         </div>
     </section>
 @endsection

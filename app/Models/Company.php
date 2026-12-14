@@ -60,4 +60,14 @@ class Company extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    public function allowanceTypes(): HasMany
+    {
+        return $this->hasMany(AllowanceType::class);
+    }
 }

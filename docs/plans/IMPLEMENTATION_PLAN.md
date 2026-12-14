@@ -117,7 +117,7 @@
 
 ## 4. Phase 2 — Non-production prototype (approval required)
 
-**Execution status (2026-12-13):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done** and **P2-02 is partially done** (auth, tenancy, organization, employee foundation, RBAC, audit, demo data). The UI/typography foundation is done (owner review pending). Contracts/allowances are not started. P2-03 through P2-06 are not started.
+**Execution status (2026-12-14):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done.** **P2-02 is partially done:** auth, tenancy, organization, employee foundation, RBAC, audit, demo data; contracts/allowances/salary changes are now implemented as a prototype (F03, N4c) with 50 feature tests, but **P2-02b (password reset, user administration, read-only auditor, dedicated hash key, MySQL 8.4 run) is still not started** and was intentionally not allowed to block F03. The UI/typography and layout passes are implemented and browser-verified (owner review pending). P2-03 through P2-06 are not started.
 
 ### P2-01 Scope and labelling
 
@@ -128,20 +128,32 @@
 
 - Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
 - **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
-- **Execution (2026-12-13):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, append-only audit, synthetic seeder, 31 feature tests (116 assertions), MariaDB `migrate:fresh --seed` and HTTP page smoke. **Not done:** contracts (F03), bank/dependents/documents, user administration, browser a11y pass.
+- **Execution (2026-12-14):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, contracts/allowance types/allowance values/effective-dated salary changes (F03), append-only audit, synthetic seeder, 50 feature tests (209 assertions), MariaDB migrations/seeding (idempotent seed re-run) and browser checks for the F03 screens. **Not done:** bank/dependents/documents, user administration, formal a11y pass, MySQL 8.4 run.
 
 ### P2-02a UI system and typography (owner-directed, before feature work)
 
 - **Status:** **Done; owner review pending (2026-12-13).** «دقتِ آرام» tokens and shell applied; official Vazirmatn 33.003 variable WOFF2 self-hosted at `public/fonts/vazirmatn/` with license; single `@font-face`, `swap`, preload, immutable cache; tokenised sizes/weights/leading; Bootstrap alignment; 12px floor; tabular numerics.
 - **Acceptance:** no remote font request; one family; no literal `font-size`; font/CSS/licence serve 200 with correct MIME; tests, Pint and `sh scripts/verify` pass.
-- **Gap:** browser visual/console check not possible on this VM.
-- **Do not** start further UI redesign or F03 until the owner approves.
+- **Gap:** browser visual/console check was not possible at the time; subsequently covered by the 2026-12-14 browser passes.
+
+### P2-02a2 Layout, spacing and responsive pass (owner-directed)
+
+- **Status:** **Done; browser-verified 2026-12-14; owner review pending.** Layout-only pass: one shell alignment contract, drawer semantics (no closed shadow, scroll lock, `inert`, focus move/return), full-width `:target` row editors for organization and audit, collapsed add panels above tables, named spacing modifiers replacing nine views' inline margins, `td.ltr`/`dd.ltr` → inline `.ltr` spans, 9-step responsive contract with logical properties only.
+- **Acceptance:** no route/controller/policy/migration/business-rule change; fully RTL with logical properties only; 44 px touch targets; one `h1` per page; tests, Pint and `sh scripts/verify` pass; every page returns 200.
+- **Browser evidence:** 0 overflow at 390/768/1024/1440 px and 200 % zoom, drawer/Escape/focus/`inert`, `:target` editors, print, 0 console errors; see `docs/testing/LAYOUT_VERIFICATION.md` §6.
 
 ### P2-02b Identity and organization hardening (before contracts)
 
 - Add password reset and administrative user management; add a read-only accountant/auditor role; add a dedicated `NATIONAL_ID_HASH_KEY`; run the suite on MySQL 8.4.
 - **Acceptance:** owner can create/deactivate users; accountant can read audit without write access; MySQL 8.4 run recorded.
-- **Execution:** not started.
+- **Execution:** **not started.** Note: F03 (P2-02c) was implemented before this task; see ADR-015.
+
+### P2-02c Contracts, allowance values and effective-dated salary changes (F03)
+
+- **Status:** **Done as a non-production prototype (2026-12-14); owner review pending.** Four new tables; contract overlap blocking per employee; allowance types/values effective-dated with required source; owner-approved salary changes with reason and append-only history; Persian RTL screens; synthetic demo data.
+- **Acceptance:** overlap in the same company is blocked; allowance values require effective date and source; salary changes require approver and reason; cross-tenant access denied; Persian validation messages; tests, Pint, `verify`, and browser checks pass; no payroll calculation added. Historical-payslip immutability awaits F11+ payroll runs.
+- **Evidence:** 50 tests / 209 assertions; ADR-015; browser pass.
+- **Scope note:** P2-02b remains open; F03 defaults (overlap scope, owner-only approval, no legal allowance seed) are recorded in ADR-015 for owner confirmation.
 
 ### P2-03 Draft rule pack + basis screen
 

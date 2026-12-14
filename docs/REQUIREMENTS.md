@@ -52,8 +52,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - a salary change requires an approver and reason;
   - historical payslips do not change when the employee profile changes later.
 - **Primary tables:** `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`.
-
-### F04 — Attendance import
+- **Prototype status (2026-12-14):** **Partial, non-production.** Implemented and browser-checked: contract create/edit with Persian start/end validation; per-employee overlap blocked for every non-cancelled contract (adjacent zero-gap contracts allowed); contract base salary fixed at creation; effective-dated salary changes with approver (`owner`), reason, unique date per contract, forward-only dates, and append-only history; `Contract::baseSalaryOn()` effective resolution; company-defined allowance types and contract allowance values with `effective_from` + required `source`; fixed/percent modes only (`formula` rejected); type and window immutability; tenant isolation, policies, and allowlisted audit for all seven actions. **Not done:** payslips/payroll runs do not exist, so “historical payslips do not change” is not yet end-to-end testable; backdated corrections, database-level overlap constraints, and legal allowance catalogues are absent. Decisions and trade-offs: [`decisions/ADR-015-contracts-and-effective-dated-pay.md`](decisions/ADR-015-contracts-and-effective-dated-pay.md).
 
 - **Module:** Integrations / Time.
 - **Requirement:** Import Excel/CSV attendance with column mapping, preview, row-level errors, duplicate-file detection, and idempotent commit.

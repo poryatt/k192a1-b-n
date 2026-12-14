@@ -4,9 +4,9 @@
 
 A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initial ICP: 10–80 employees; technical ceiling: 250). The product is designed to calculate payroll with effective-dated rule packs, show blocking errors and warnings before approval, preserve an auditable trail, and produce explainable Persian/Jalali outputs.
 
-> **Current status: non-production prototype — organization/employee foundation only. No payroll feature exists.**
+> **Current status: non-production prototype — organization, employee and contract foundation. No payroll feature exists.**
 >
-> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login, RBAC, tenant-scoped organization and employee records, encrypted national IDs, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 31 feature tests pass. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011 and ADR-012.
+> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login, RBAC, tenant-scoped organization and employee records, encrypted national IDs, contracts, allowance types/values, effective-dated salary changes, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 50 feature tests pass. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011, ADR-012 and ADR-015.
 
 ---
 

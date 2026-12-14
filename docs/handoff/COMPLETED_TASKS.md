@@ -104,6 +104,43 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Not done in Phase 0:** MySQL 8.4 provisioning/migrations, Apache/PHP-FPM, TLS, browser/keyboard/screen-reader/contrast/zoom checks, queue/scheduler/backup exercise, N4a rehearsal, license decision, and all payroll/domain work. No gate moved.
 
+## 2026-12-13 — Layout, spacing and responsive pass (prototype)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 58 | Loaded and applied the ten required layout/design skills before editing | `ckw-design`, `better-layout`, `design-spatial`, `design-system`, `unslop-ui`, `better-typography`, `better-ui`, `better-accessibility`, `design-taste-frontend`, `redesign-existing-projects` loaded via the native skill tool | Done |
+| 59 | Audited the existing layout and presented a phased plan | Shell, grids, tables, forms, dashboard, auth, RTL and breakpoint findings; plan approved by the owner | Done |
+| 60 | Unified the shell alignment and drawer behaviour | `.topbar__inner`/`.app-footer__inner`/`.app-main` share max-width + padding; `100dvh`; closed drawer has no shadow/pointer events; scroll lock; `inert`; focus move/return; static toggle label | Done |
+| 61 | Moved organization/audit editing to full-width `:target` rows | 7 editor rows + 3 add panels on `/organization`; audit change detail rows with `json-view`; `colspan` 5/3/3/5; close links resolve to table titles | Done |
+| 62 | Replaced inline layout styles with shared modifiers | Nine views cleaned; only the dynamic progress-bar width remains inline; 0 non-dynamic inline styles across ten rendered pages | Done |
+| 63 | Fixed RTL and mobile table behaviour | `td.ltr`/`dd.ltr` → inner `.ltr` spans; stacked records at ≤760 px with the first cell as the record heading | Done |
+| 64 | Wrote the responsive contract | 1399/1280/1180/1023/760/560/480/420/360 px; logical properties only; no `100vw`; `overflow-x: clip` | Done |
+| 65 | Verified statically | 31 tests / 116 assertions; Pint; `sh scripts/verify`; 10 pages HTTP 200; 0 structural errors, 0 duplicate ids, 0 nameless buttons, 0 unlabelled inputs, 0 unresolved classes | Done |
+| 66 | Recorded the pass | `docs/testing/LAYOUT_VERIFICATION.md`, ADR-014, `DESIGN.md` §3/§5/§9, `UI_UX_GUIDELINES.md` §5, handoff docs, changelog | Done |
+| 67 | Browser verification (screenshots, `scrollWidth` gate, drawer, keyboard, print) | **Passed 2026-12-14** — Chromium 158 + playwright-core: 0 overflow at 390/768/1024/1440/720 px; drawer focus/Escape/overlay/`inert`/scroll-lock; full-width `:target` rows; print hides chrome; 0 console errors | Done |
+| 68 | Fixed two CSS specificity defects found in the browser | `.sidebar .sidebar__close` (drawer close button was never displayed) and `.topbar .menu-button` (hamburger/close visible at ≥1024 px); re-verified at 390–1440 px | Done |
+| 69 | Restored the local stack and port 8080 | Reinstalled Apache 2.4.72 + PHP 8.4.28 (mod_php) + MariaDB 11.8.10; `Listen 8080` + port 80; `skip-networking` removed for loopback; DB reseeded; `.env` group-readable by `apache`; services added to runlevel `default` | Done |
+
+**Not done in the layout pass:** no controller, policy, migration, route, model, validation, authorization, audit, or payroll change. No business rule was touched.
+
+## 2026-12-14 — Contracts, allowance values and effective-dated salary changes (F03, prototype)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 70 | Added four migrations for `contracts`, `allowance_types`, `contract_allowances`, `salary_changes` | `database/migrations/2026_12_14_0001*`–`0004*`; applied on MariaDB 11.8.10 | Done |
+| 71 | Added models, relations, factories, and effective-date resolution | `Contract::baseSalaryOn()`, `ContractService`, four factories; 19 feature tests | Done |
+| 72 | Enforced contract rules | Start/end validation; per-employee overlap blocked for non-cancelled contracts inside a row-locked transaction; zero-gap allowed; contract number unique per company; base salary immutable via update | Done |
+| 73 | Added allowance types and values | Effective-dated `allowance_types` (`fixed`/`percent`; `formula` rejected); code/mode/window immutable; `contract_allowances` require one value mode, `effective_from`, and non-empty `source`; same-type overlap blocked | Done |
+| 74 | Added approved effective-dated salary changes | `owner`-only `contracts.approve`; reason/approver required; forward-only date inside contract; unique date per contract; append-only old/new snapshots; no update/delete routes | Done |
+| 75 | Added authorization and audit | `contracts.view/manage/approve`, `allowances.view/manage`; record-level company checks; seven allowlisted audit actions; cross-tenant 404 | Done |
+| 76 | Built Persian RTL screens | Employee contracts section; contract create/edit/show; allowance add/edit panel; salary-change form/history; allowance-type settings; shared inline editor | Done |
+| 77 | Extended synthetic demo data | Six contracts, `SYN-HOUSING`/`SYN-HARDSHIP` types, allowance values, one salary change; labelled synthetic/non-legal; idempotent re-run | Done |
+| 78 | Ran tests, style, verification, migrations and seeding | 50 tests / 209 assertions; Pint; `sh scripts/verify`; four migrations; both seeders run twice without duplicates | Done |
+| 79 | Browser-checked the new screens and roles | Chromium 158: owner/HR/accountant visibility; inline add/edit focus + `Escape`; 0 horizontal overflow on five pages at 390/768/1024/1440 px; 0 console errors; screenshots inspected | Done |
+| 80 | Recorded F03 decisions and trade-offs | [`../decisions/ADR-015-contracts-and-effective-dated-pay.md`](../decisions/ADR-015-contracts-and-effective-dated-pay.md); requirements, schema, plan, roadmap, handoff and README updated | Done |
+
+**Not done in F03:** payroll runs/payslips (payslip immutability not end-to-end testable), backdated correction workflow, database-level overlap exclusion, legal allowance catalogue, P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run). No gate moved.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
@@ -113,6 +150,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - No command output was fabricated; unrun checks are reported as unrun.
 - 2026-12-13 Phase 1 prep check: 51 Markdown files (excluding `vendor/`) had no broken relative links and balanced code fences; `G1_TRACKER.tsv` and `G1_CODING_SHEET.csv` have 17 fields per row. This checks formatting only, not content accuracy or legal validity.
 - 2026-12-13 owner-directed runtime check: MariaDB `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`; `php artisan migrate:status` shows 3 migrations / 9 tables; `curl /` → 200; `sessions` row written; `storage/logs/laravel.log` 0 bytes; root@localhost uses `unix_socket`; TCP root login denied; `scripts/dev-services status` → both up.
+- 2026-12-14 F03 check: `php artisan test` 50/50 (209 assertions), `./vendor/bin/pint` passed, `sh scripts/verify` all checks passed; four F03 migrations applied on MariaDB 11.8.10; `DemoDataSeeder` run twice with no duplicate rows; browser pass (Chromium 158) 0 overflow and 0 console errors on five pages at four widths. No legal value was added.
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

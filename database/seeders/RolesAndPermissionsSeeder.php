@@ -18,13 +18,18 @@ class RolesAndPermissionsSeeder extends Seeder
         'owner' => [
             'organization.view', 'organization.manage',
             'employees.view', 'employees.manage',
+            'contracts.view', 'contracts.manage', 'contracts.approve',
+            'allowances.view', 'allowances.manage',
             'company.manage', 'audit.view',
         ],
         'accountant' => [
             'organization.view', 'employees.view',
+            'contracts.view', 'allowances.view',
         ],
         'hr' => [
             'organization.view', 'employees.view', 'employees.manage',
+            'contracts.view', 'contracts.manage',
+            'allowances.view', 'allowances.manage',
         ],
     ];
 
@@ -35,6 +40,8 @@ class RolesAndPermissionsSeeder extends Seeder
         $permissions = [
             'organization.view', 'organization.manage',
             'employees.view', 'employees.manage',
+            'contracts.view', 'contracts.manage', 'contracts.approve',
+            'allowances.view', 'allowances.manage',
             'company.manage', 'audit.view',
         ];
 

@@ -96,7 +96,14 @@ class EmployeeController extends Controller
     {
         $this->authorize('view', $employee);
 
-        $employee->load(['branch', 'department', 'position']);
+        $employee->load([
+            'branch',
+            'department',
+            'position',
+            'contracts' => fn ($query) => $query
+                ->with('salaryChanges')
+                ->orderByDesc('start_date'),
+        ]);
 
         return view('employees.show', [
             'employee' => $employee,

@@ -74,45 +74,49 @@
     @else
         <div class="table-surface">
             <div class="table-toolbar">
-                <span class="table-toolbar__title">
+                <h2 class="table-toolbar__title">
                     <x-icon name="users" :size="16" />
                     فهرست کارمندان
-                    <span class="count-pill">{{ $employees->total() }}</span>
+                    <span class="count-pill"><x-fa-num :value="$employees->total()" /></span>
+                </h2>
+                <span class="card__meta">
+                    صفحهٔ <x-fa-num :value="$employees->currentPage()" /> از <x-fa-num :value="$employees->lastPage()" />
                 </span>
-                <span class="card__meta">صفحهٔ {{ $employees->currentPage() }} از {{ $employees->lastPage() }}</span>
             </div>
 
             <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table" role="table">
                     <caption class="visually-hidden">فهرست کارمندان شرکت</caption>
                     <thead>
-                        <tr>
-                            <th scope="col">کارمند</th>
-                            <th scope="col">شمارهٔ کارمندی</th>
-                            <th scope="col">واحد</th>
-                            <th scope="col">عنوان شغلی</th>
-                            <th scope="col">وضعیت</th>
-                            <th scope="col">عملیات</th>
+                        <tr role="row">
+                            <th scope="col" role="columnheader">کارمند</th>
+                            <th scope="col" role="columnheader">شمارهٔ کارمندی</th>
+                            <th scope="col" role="columnheader">واحد</th>
+                            <th scope="col" role="columnheader">عنوان شغلی</th>
+                            <th scope="col" role="columnheader">وضعیت</th>
+                            <th scope="col" role="columnheader">عملیات</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($employees as $employee)
-                            <tr>
-                                <td data-label="کارمند">
+                            <tr role="row">
+                                <td role="cell">
+                                    <span class="cell-label">کارمند</span>
                                     <span class="cell-primary">
                                         <a class="cell-primary__title" href="{{ route('employees.show', $employee) }}">{{ $employee->full_name }}</a>
                                         <span class="cell-primary__meta">کد ملی: <span class="ltr">{{ $employee->masked_national_id }}</span></span>
                                     </span>
                                 </td>
-                                <td class="ltr" data-label="شمارهٔ کارمندی">{{ $employee->employee_no }}</td>
-                                <td data-label="واحد">{{ $employee->department?->name ?? '—' }}</td>
-                                <td data-label="عنوان شغلی">{{ $employee->position?->title ?? '—' }}</td>
-                                <td data-label="وضعیت"><x-status-badge :status="$employee->status" /></td>
-                                <td data-label="عملیات">
+                                <td role="cell"><span class="cell-label">شمارهٔ کارمندی</span><span class="ltr">{{ $employee->employee_no }}</span></td>
+                                <td role="cell"><span class="cell-label">واحد</span><span>{{ $employee->department?->name ?? '—' }}</span></td>
+                                <td role="cell"><span class="cell-label">عنوان شغلی</span><span>{{ $employee->position?->title ?? '—' }}</span></td>
+                                <td role="cell"><span class="cell-label">وضعیت</span><x-status-badge :status="$employee->status" /></td>
+                                <td role="cell" class="table-actions-cell">
+                                    <span class="cell-label">عملیات</span>
                                     <span class="table-actions">
-                                        <a class="text-link" href="{{ route('employees.show', $employee) }}">مشاهده</a>
+                                        <a class="text-link" href="{{ route('employees.show', $employee) }}" aria-label="مشاهدهٔ پروندهٔ {{ $employee->full_name }}">مشاهده</a>
                                         @can('update', $employee)
-                                            <a class="text-link text-link--quiet" href="{{ route('employees.edit', $employee) }}">ویرایش</a>
+                                            <a class="text-link text-link--quiet" href="{{ route('employees.edit', $employee) }}" aria-label="ویرایش پروندهٔ {{ $employee->full_name }}">ویرایش</a>
                                         @endcan
                                     </span>
                                 </td>

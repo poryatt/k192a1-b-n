@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** Phase 1 assets drafted 2026-12-13; Phase 0 approval pending; dates are deliberately omitted until gates and environment are real  
+**Status:** Phase 0 local scaffold done (MySQL 8.4/Apache/PHP-FPM/TLS, browser checks and N4a gaps remain); Phase 1 instruments drafted; Phase 2 prototype partially built (F01/F02/F03/F16 + UI/layout); all gates open; dates are deliberately omitted until gates and environment are real  
 **Gate dependency:** Production build is blocked by G1, G2 and G4
 
 ---
@@ -9,9 +9,9 @@
 
 | Phase | Goal | Gate dependency | Status |
 |---|---|---|---|
-| 0 | Repository and environment readiness | None | Not started; Phase 0 approval pending |
+| 0 | Repository and environment readiness | None | **Partial, local** — scaffold, tests, Apache/PHP/MariaDB; MySQL 8.4/PHP-FPM/TLS/N4a open |
 | 1 | Validation and rule evidence | None (creates G1/G2/G4 evidence) | Instruments drafted; zero interviews |
-| 2 | Non-production prototype | Owner approval; synthetic data only | Authorized in principle after Phase 0; not started |
+| 2 | Non-production prototype | Owner approval; synthetic data only | **In progress** — auth/RBAC, organization, employees, contracts/allowances (F03), UI/typography/layout; synthetic data only |
 | 3 | Production MVP F01–F18 | **G1, G2, G4** | Blocked |
 | 4 | Parallel runs and pilots | Phase 3; produces G3/G5/G6 | Blocked |
 | 5 | Release readiness | G3/G5/G6 evidence | Blocked |

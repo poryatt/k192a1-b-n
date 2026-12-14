@@ -1,6 +1,6 @@
 # Next Steps
 
-**Status:** The Alpine VM is the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10. A **non-production organization/employee prototype** (auth, RBAC, tenancy, encrypted national IDs, append-only audit, synthetic data) is running and tested, with a documented Persian design system and a local Vazirmatn typography foundation. The VM boots the Alpine ISO with a tmpfs root and `/dev/sda` is blank; **persistent storage, MySQL 8.4, PHP-FPM, TLS, and the fresh-machine rehearsal are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
+**Status:** The Alpine VM is the **owner-directed local runtime**: Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10. A **non-production organization/employee/contract prototype** (auth, RBAC, tenancy, encrypted national IDs, contracts/allowances/effective-dated salary changes, append-only audit, synthetic data) is running and tested, with a documented Persian design system, a local Vazirmatn typography foundation, and a browser-verified layout/responsive contract. **Persistent storage, MySQL 8.4, PHP-FPM, TLS, the fresh-machine rehearsal, and P2-02b identity hardening are pending.** The Phase 1 execution pack is ready (0/15 interviews); all gates remain open.  
 **Rule:** Do not start production implementation before G1, G2 and G4, or a documented override.
 
 > **Phase 0 record (2026-12-13):** Owner authorized Phase 0 (`docs/validation/OWNER_DECISION_2026-12-13.md` §3.1) and later directed that the product run **on this Alpine container**. The local scaffold is committed at `6e9980a`; Apache, PHP 8.4.28, Laravel 13.46.0, and MariaDB 11.8.10 now run locally. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md) and ADR-011. MySQL 8.4, PHP-FPM, TLS, browser checks, persistent storage, and N4a remain open.
@@ -12,7 +12,7 @@
 1. **MySQL 8.4 parity:** provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB 11.8 with the deviation labelled (ADR-011).
 2. **Durability:** the VM boots the Alpine ISO with a tmpfs root and `/dev/sda` (7 GiB) is blank. Approve [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md): snapshot + off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative), plus backups.
 3. Confirm the **license** for the application (currently unspecified; `composer.json` warns).
-4. The **Phase 2** synthetic-data prototype is **authorized and partially built** (F01/F02/F16 slice). Continue prototype work only; production payroll remains blocked.
+4. The **Phase 2** synthetic-data prototype is **authorized and partially built** (F01/F02/F03/F16 slice). Continue prototype work only; review ADR-015 defaults for F03; production payroll remains blocked.
 5. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 
 Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documentation, validation instruments, and local checks that are clearly labelled non-parity.
@@ -21,7 +21,7 @@ Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documenta
 
 ### N0 — Read the AI handoff and verify the environment
 
-- **Status:** **Done with gaps (2026-12-13).** The handoff was read; missing tools were installed; skills were restored. Apache, PHP 8.4, and MariaDB 11.8 now run. Chromium/Playwright, MySQL 8.4, PHP-FPM, TLS, Python, jq, and Node remain absent and are recorded.
+- **Status:** **Done with gaps (updated 2026-12-14).** The handoff was read; missing tools were installed; skills were restored. Apache, PHP 8.4, MariaDB 11.8, Node 26, Chromium 158, Python 3.14, and jq 1.8 now run locally. MySQL 8.4, PHP-FPM, and TLS remain absent and are recorded.
 - **Acceptance:** 30 skills verified; tool versions and MCP status recorded; browser result recorded honestly; no application code changed without approval. See [`PHASE0_COMPLETION.md`](PHASE0_COMPLETION.md).
 - **Skills:** `context-engineering`, `using-agent-skills`, `verification-before-completion`.
 
@@ -61,9 +61,9 @@ Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documenta
 
 ### N4b — Non-production foundation slice (F01/F02/F16, prototype)
 
-- **Status:** **Done as a prototype (2026-12-13).** Session auth, inactive-user blocking, throttling, roles/permissions, tenant global scope + policies, encrypted national ID with HMAC blind index, organization CRUD (create/update), employee create/edit/show, company identity settings, append-only audit, synthetic seeder, Persian RTL screens.
+- **Status:** **Done as a prototype (2026-12-13).** Session auth, inactive-user blocking, throttling, roles/permissions, tenant global scope + policies, encrypted national ID with HMAC blind index, organization CRUD (create/update), employee create/edit/show, company identity settings, append-only audit, synthetic seeder, Persian RTL screens. Contracts/allowances/salary changes were added separately in N4c (2026-12-14).
 - **Evidence:** 31 tests / 116 assertions; Pint; `sh scripts/verify`; MariaDB `migrate:fresh --seed`; HTTP 200 on all authenticated pages after login; see [`CURRENT_STATE.md`](CURRENT_STATE.md) §8.
-- **Not done:** contracts/allowances, attendance/leave, rule packs, payroll, outputs, bank/dependents/documents, password reset/user admin, browser a11y pass, MySQL 8.4 run.
+- **Not done:** attendance/leave, rule packs, payroll, outputs, bank/dependents/documents, password reset/user admin, formal browser a11y pass, MySQL 8.4 run.
 - **Skills used:** `laravel-development-workflow`, `test-driven-development`, `build-ui`, `ui-states`, `database-design`, `lint-and-validate`.
 
 ### N4b1 — UI system and Vazirmatn typography foundation (prototype)
@@ -74,12 +74,21 @@ Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documenta
 - **Do not:** continue UI redesign or feature work until the owner approves the typography foundation.
 - **Skills used:** `design-taste-frontend`, `web-design-system`, `build-ui`, `ui-states`, `better-typography`, `design-system`, `accessibility-compliance-accessibility-audit`, `impeccable`, `verification-before-completion`.
 
-### N4c — Next slice: contracts and effective-dated allowances (F03)
+### N4b2 — Layout, spacing and responsive pass (prototype)
 
-- **Prerequisites:** owner approval of N4b1 typography; decide overlap/termination and salary-change approval rules; confirm which allowance types are real vs placeholder; no legal value without an approved rule pack.
-- **Actions:** migrations `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`; validation for start/end and overlap; effective-date resolution tests; employee screen section; audit payload allowlists.
-- **Acceptance:** overlap in the same company is blocked; salary changes are effective-dated and audited; cross-tenant access denied; Persian validation messages; no payroll calculation yet.
-- **Skills:** `laravel-development-workflow`, `test-driven-development`, `database-design`, `ui-states`.
+- **Status:** **Done; browser-verified 2026-12-14; owner review pending.** Layout-only pass over the authenticated and public shells: one alignment contract for topbar/footer/main; drawer semantics (no closed shadow, scroll lock, `inert`, focus move/return); full-width `:target` row editors for organization and audit; collapsed add panels above tables; nine inline-margin views replaced by named spacing modifiers; `td.ltr`/`dd.ltr` → inline `.ltr` spans; 9-step responsive contract with logical properties only.
+- **Evidence:** [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md); ADR-014; 31 tests / 116 assertions at the time (now 50 with F03); Pint; `sh scripts/verify`; all ten pages HTTP 200; rendered-DOM and CSS assertions; browser pass (overflow, drawer, `:target`, print, zoom) with 0 console errors.
+- **Browser-checked gaps:** screenshots, the `scrollWidth` overflow gate, drawer focus/Escape/overlay/`inert`, 200 % zoom and print preview are **now verified**; two CSS specificity defects were found and fixed. Still open: formal keyboard tab-order audit, screen-reader text, measured contrast.
+- **Do not:** start further UI redesign without owner review. F03 reuses the frozen layout system without redesigning the shell.
+- **Skills used:** `ckw-design`, `better-layout`, `design-spatial`, `design-system`, `unslop-ui`, `better-typography`, `better-ui`, `better-accessibility`, `design-taste-frontend`, `redesign-existing-projects`.
+
+### N4c — Contracts, allowance values and effective-dated salary changes (F03)
+
+- **Status:** **Done as a non-production prototype (2026-12-14); owner review pending.** Four tables (`contracts`, `allowance_types`, `contract_allowances`, `salary_changes`), models, factories, policies, FormRequests, `ContractService`, controllers/routes, Persian RTL screens on employee/contract/allowance-type pages, permissions, synthetic demo data, and 19 new feature tests.
+- **Acceptance evidence:** start/end validation; per-employee overlap blocked for non-cancelled contracts (zero-gap allowed); allowance values require `effective_from` + non-empty `source` and match fixed/percent mode; salary changes require `owner` approval, reason, in-contract and forward-only effective date; append-only history; `Contract::baseSalaryOn()`; cross-tenant denied; Persian messages; audit allowlists. 50 tests / 209 assertions, Pint, `sh scripts/verify`, MariaDB migrations/seeding, and browser checks pass.
+- **Defaults awaiting owner confirmation (ADR-015):** per-employee overlap, owner-only salary approval, no legal allowance catalogue, forward-only salary changes, contract base salary not editable via update form, `formula` rejected.
+- **Not done:** payroll runs/payslips (so payslip immutability is not end-to-end testable), backdated correction workflow, database-level overlap constraint, P2-02b hardening.
+- **Skills used:** `laravel-development-workflow`, `laravel-expert`, `test-driven-development`, `database-design`, `api-patterns`, `clean-code`, `security-and-hardening`, `laravel-security-audit`, `code-review-and-quality`, `build-ui`, `ui-states`, `design-taste-frontend`, `accessibility-compliance-accessibility-audit`, `spec-driven-development`, `writing-plans`, `documentation-and-adrs`, `lint-and-validate`, `verification-before-completion`.
 
 ### N5 — Validation instrument and interviews (Phase 1)
 
@@ -112,7 +121,7 @@ Until a MySQL 8.4 host exists, work is limited to the MariaDB runtime, documenta
 
 ### N9 — Phase 2 prototype (only if approved)
 
-- **Status:** **Authorized in principle only; not started.** Phase 0 local scaffold exists; VPS parity and N4a do not.
+- **Status:** **In progress (updated 2026-12-14).** Owner authorized the synthetic prototype; F01/F02/F03/F16 partial slice, auth/RBAC, UI/typography/layout, and browser checks exist. P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run) is still open; P2-03 through P2-06 not started; N3/N4a and MySQL parity remain open.
 - **Prerequisites:** N3/N4a; synthetic data policy; N7 draft pack; explicit confirmation after Phase 0.
 - **Actions:** narrow slice per `docs/plans/IMPLEMENTATION_PLAN.md` §4; persistent non-production banner.
 - **Acceptance:** accountant feedback; no real PII; no gate claimed passed.

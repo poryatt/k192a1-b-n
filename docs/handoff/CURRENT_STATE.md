@@ -1,8 +1,8 @@
 # Current State
 
-**Last updated:** 2026-12-13  
-**Session type:** Non-production Phase 2 prototype — UI system, Vazirmatn typography foundation, auth/RBAC, organization, employee foundation  
-**Overall status:** Phase 0 scaffold plus a working **non-production** organization/employee slice and a documented Persian design/typography system; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
+**Last updated:** 2026-12-14  
+**Session type:** Non-production Phase 2 prototype — F03 contracts, allowance types/values, and effective-dated salary changes (N4c); layout pass browser-verified  
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract slice (F01/F02/F03/F16 partial), a documented Persian design/typography system, and a browser-verified layout contract; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
 
 ---
 
@@ -52,16 +52,18 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 |---|---|---|---|
 | Company, branches, departments, positions | F01 | **Partial** (prototype) | Migrations, tenant-scoped models, org screen, create/update, tests |
 | Employee file | F02 | **Partial** (prototype) | Encrypted national ID + hash + last4, duplicate/format checks, create/edit/show, audit; bank details, dependents and documents **not implemented** |
-| Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests |
+| Contracts, allowances, salary changes | F03 | **Partial** (prototype, 2026-12-14) | Contracts create/edit/show; overlap blocked per employee; allowance types/values with effective date + required source; owner-approved effective-dated salary changes; effective resolution; policies/audit. Payslips do not exist yet, so payslip immutability is not end-to-end testable; backdated corrections deferred. See ADR-015 |
+| Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests; added `contracts.*` and `allowances.*` permissions |
 | Authentication | supporting | **Done for prototype** | Session login/logout, inactive-user block, throttling, `last_login_at`, audit |
 | Dashboard | supporting | **Prototype** | Company counts and explicit “no payroll period” notice; no financial figures |
-| F03–F15, F17–F18 | — | Not started | — |
+| F04–F15, F17–F18 | — | Not started | — |
 | F19–F24 | — | Deferred (V2) | — |
-| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, users scope, audit logs, spatie RBAC; rest design-only |
+| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, contracts, allowance types/values, salary changes, users scope, audit logs, spatie RBAC; rest design-only |
 | API | — | No public API (ADR-009) | — |
-| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login, dashboard, employees, organization, audit, company settings, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
-| Typography | supporting | **Implemented, browser check pending** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
-| Tests | — | 31 feature tests / 116 assertions | In-memory SQLite only; not MySQL 8.4 evidence |
+| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login, dashboard, employees, organization, contracts, allowance types, audit, company settings, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
+| Layout system | supporting | **Implemented, browser-verified 2026-12-14** | One shell contract (aligned topbar/footer/main), drawer semantics, full-width `:target` row editors, add panels, named spacing modifiers, 9-step breakpoint contract; see [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) and ADR-014 |
+| Typography | supporting | **Implemented, loads over HTTP (Chromium pass 2026-12-14)** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
+| Tests | — | 50 feature tests / 209 assertions | In-memory SQLite only; not MySQL 8.4 evidence. F03 adds 19 tests in `ContractTest.php` |
 
 ### Prototype artifacts added 2026-12-13
 
@@ -81,6 +83,25 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `public/fonts/vazirmatn/` | Official Vazirmatn 33.003 variable WOFF2 + `OFL.txt`, `AUTHORS.txt`, `SOURCE.md` |
 | `docs/TYPOGRAPHY.md` | Font provenance, type scale, numeric rules, verification and gaps |
 | `docs/decisions/ADR-013-typography-foundation.md` | Typography decision and revisit conditions |
+| `docs/testing/LAYOUT_VERIFICATION.md` | Layout method, rendered-DOM/CSS evidence, width arithmetic, and the explicit list of unverified browser checks |
+| `docs/decisions/ADR-014-layout-pass.md` | Layout/spacing/responsive decision, alternatives, consequences |
+
+### Prototype artifacts added 2026-12-14 (F03)
+
+| Path | What it is |
+|---|---|
+| `database/migrations/2026_12_14_0001*`–`0004*` | `contracts`, `allowance_types`, `contract_allowances` (with `source`), `salary_changes` |
+| `app/Models/{Contract,AllowanceType,ContractAllowance,SalaryChange}.php` | Labels, status helpers, effective-date `Contract::baseSalaryOn()`, relations; employee/company relations |
+| `app/Services/People/ContractService.php` | Overlap check with row locks, range/history integrity, allowance validation/overlap, salary-change approval rules, audit allowlists, effective resolution |
+| `app/Policies/{ContractPolicy,AllowanceTypePolicy}.php` | View/manage/approve boundaries; cross-company denied; no delete |
+| `app/Http/Controllers/{Organization/ContractController,Organization/SalaryChangeController,AllowanceTypeController}.php` | Contract, salary-change and allowance-type endpoints |
+| `app/Http/Requests/{StoreContractRequest,UpdateContractRequest,StoreContractAllowanceRequest,StoreSalaryChangeRequest}.php` | Server validation + Persian messages |
+| `resources/views/contracts/{form,show}.blade.php`, `resources/views/settings/allowance-types.blade.php` | Persian RTL screens; inline add/edit editors share `window.inlineEditor` |
+| `resources/views/employees/show.blade.php` | Contracts section replaces placeholder |
+| `database/factories/{Contract,AllowanceType,ContractAllowance,SalaryChange}Factory.php` | Test/synthetic data factories |
+| `tests/Feature/ContractTest.php` | 19 F03 feature tests |
+| `database/seeders/{RolesAndPermissionsSeeder,DemoDataSeeder}.php` | New permissions/roles; six synthetic contracts, two synthetic allowance types (`SYN-HOUSING`, `SYN-HARDSHIP`), allowance values, one salary change; idempotent |
+| `docs/decisions/ADR-015-contracts-and-effective-dated-pay.md` | F03 decisions, alternatives, prototype defaults, trade-offs |
 
 ### Phase 0 artifacts (unchanged)
 
@@ -117,10 +138,11 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/database/DATABASE_SCHEMA.md` | 35-table model + refinements |
 | `docs/api/API_REFERENCE.md` | Internal contracts; no public API |
 | `docs/testing/TEST_STRATEGY.md` | Pyramid, golden cases, evidence |
+| `docs/testing/LAYOUT_VERIFICATION.md` | Layout evidence: static checks plus the 2026-12-14 browser pass (overflow, drawer, `:target`, print, zoom) |
 | `docs/plans/ROADMAP.md` | Phases and gate dependencies |
 | `docs/plans/IMPLEMENTATION_PLAN.md` | Concrete Phase 0/1/2 tasks |
 | `docs/validation/` | G1–G6 assets and owner decision |
-| `docs/decisions/ADR-001…012` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice |
+| `docs/decisions/ADR-001…015` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice, typography, layout, contracts/allowances |
 | `docs/handoff/PHASE0_COMPLETION.md` | Phase 0 evidence and gaps |
 | `docs/SKILLS_REPORT.md` | Skill discovery/installation report |
 | `docs/skills/SKILLS_MANIFEST.tsv` | 30-skill integrity manifest |
@@ -144,37 +166,44 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Laravel | **13.46.0** |
 | MySQL | ⚠️ **MariaDB 11.8.10 is installed and running** on `127.0.0.1:3306` (owner-directed substitution). MySQL 8.4 itself is **not installed**; not parity |
 | Apache | ✅ Local `apache2 2.4.72` + `php84-apache2` (mod_php) on ports 80 and 8080; PHP-FPM/TLS not provisioned |
-| Node / npm | ❌ Not installed (no Vite/npm runtime needed) |
+| Node / npm | ✅ **26.15.0 / 12.2.3** (installed in the guest; still no Vite/npm runtime in the app itself) |
 | Git | 2.56.1; repository on `main` |
-| Python / jq | ❌ Not installed in this container (skill helpers requiring them are not run) |
-| Chromium / Playwright | ❌ Not installed; no browser/a11y pass performed |
-| Disk / RAM / CPU | 1.2 GB tmpfs, ~129 MB free; 2.3 GB RAM (~1.1 GB shared by tmpfs), no swap / 2 vCPU |
-| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, clean working tree |
+| Python / jq | ✅ **3.14.11 / jq 1.8.1** (available for skill helpers) |
+| Chromium / Playwright | ✅ **Chromium 158.0.8127.107**; `playwright-core` 1.57.0 only in the temporary `/tmp/opencode/browser` harness (not a project dependency) |
+| Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, 3.8 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
+| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`; layout pass, typography/UI system, F03 implementation and docs are **uncommitted** pending owner review |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
-The Alpine VM is the **owner-directed local runtime**, not production parity. The VM boots from the Alpine ISO and `/` is tmpfs (RAM), so packages, database data, and `.env` are lost on a VM reboot. The 7 GiB `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), ADR-007, ADR-010, and ADR-011.
+The Alpine VM is the **owner-directed local runtime**, not production parity. The root filesystem is now the persistent `/dev/sda1` (it was tmpfs in earlier sessions), and `apache2` + `mariadb` are in the default runlevel so they start at boot. A full reboot rehearsal is still outstanding (N4a). See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), ADR-007, ADR-010, and ADR-011.
 
 ## 8. Tests and verification executed
 
 | Check | Result |
 |---|---|
-| `php artisan test` | **Passed: 31 tests, 116 assertions** (2026-12-13 prototype slice) |
-| `vendor/bin/pint --dirty` | Passed after fixes |
+| `php artisan test` | **Passed: 50 tests, 209 assertions** (2026-12-14, includes 19 F03 contract/allowance/salary tests) |
+| `vendor/bin/pint` | Passed after fixes |
 | `sh scripts/verify` | **Passed: all local checks** (tests, Pint, audit, assets) |
+| F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
+| F03 browser pass (Chromium 158) | **Passed 2026-12-14** — owner/HR/accountant role visibility on contract screens; inline add/edit panels focus and `Escape`; 0 horizontal overflow on five F03 pages at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
 | `composer audit` | No security vulnerability advisories found |
 | Font asset integrity | Official `v33.003` SHA-256 match; `wOF2`; 111,152 bytes; `wght` 100–900 / 9 instances; 1,333 glyphs |
 | Typography delivery over HTTP | WOFF2 `200 font/woff2`; `OFL.txt` `200 text/plain`; one `@font-face`; no remote font URL |
 | Typography local checks | `scripts/verify` typography section passed; RtlShellTest asserts the local preload |
 | Font rendering | Pango rasterisation with Fontconfig restricted to the project font directory (headings, Persian body, Rial amounts, Latin code) |
-| Browser visual/console/font-fallback check | **Not run** (no browser engine; ~75 MB free on tmpfs) |
+| Browser visual/console/font-fallback check | **Passed 2026-12-14** — Chromium 158 headless, 0 console errors, 7 pages |
+| Layout rendered-DOM checks (10 pages) | **Passed** — 0 structural errors, 0 duplicate ids, 0 nameless buttons, 0 unlabelled visible inputs, 0 unresolved classes, 0 non-dynamic inline styles |
+| Layout CSS checks | **Passed** — 470/470 braces, 0 unresolved tokens, 0 `100vw`, 0 physical `left/right` properties; 9 breakpoints + motion + print |
+| Layout in-page anchors | **Passed** — 11 `#fragment` targets on `/organization`, 0 missing |
+| Audit change-detail row | **Passed** — now rendered in a real browser from seeded data (1 editor row, 2 JSON blocks, close link resolves) |
+| Layout browser pass (screenshots, `scrollWidth` gate, drawer, `:target`, print, 200 % zoom) | **Passed 2026-12-14** — 0 overflow at 390/768/1024/1440/720 px; drawer focus/Escape/overlay/`inert` pass; editor rows full-width; print hides chrome. Two CSS specificity defects found and fixed. See [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) §6 |
 | `php artisan migrate:fresh --seed --force` | Passed on **MariaDB 11.8.10**; 8 migrations + RBAC tables seeded |
 | HTTP login smoke (Apache + mod_php) | `POST /login` 302 → `/dashboard`; session cookie issued |
 | HTTP pages after login | `/dashboard`, `/employees`, `/organization`, `/audit-logs`, `/settings/company`, `/employees/create`, `/employees/1` all **HTTP 200** |
 | Guest protection | `/dashboard` → 302 `/login` |
 | MySQL 8.4 migrations | **Not run** (not provisioned) |
-| Browser keyboard/screen-reader/contrast pass | **Not run** (no Chromium/Playwright) |
-| 320px / 200% zoom check | **Not run** |
+| Browser keyboard/screen-reader/contrast pass | **Not run** (layout/F03 browser smoke only; tab-order, screen-reader text, measured contrast remain open) |
+| 320px / 200% zoom check | **Partial** — 200 % zoom checked 2026-12-14; 320 px width not specifically measured (390 px minimum passed) |
 | Queue worker / scheduler / backup-restore | **Not run** |
 
 No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 evidence, and MariaDB is not a supported production target for this product.
@@ -196,6 +225,8 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 | ADR-011 | Owner-directed Alpine host and MariaDB 11.8 substitution |
 | ADR-012 | Non-production organization/employee prototype slice (auth, tenancy, RBAC, encryption, audit, demo data) |
 | ADR-013 | Vazirmatn typography foundation: one local variable font, tokenised scale, Bootstrap alignment, numeric rules |
+| ADR-014 | Layout pass: shell alignment contract, drawer semantics, full-width `:target` editors, add panels, named spacing modifiers, breakpoint contract |
+| ADR-015 | Contracts, allowance types/values and effective-dated salary changes (F03): overlap/approval defaults, immutability, audit, synthetic demo data |
 
 ## 10. Known gaps and risks (summary)
 
@@ -203,8 +234,9 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 - The VM boots from the Alpine ISO with a **tmpfs root**; database data and configuration are lost on a VM reboot. `/dev/sda` (7 GiB) is blank, so no on-disk copy exists and no off-host backup exists yet.
 - Tests run on in-memory SQLite only; they are not MySQL 8.4 evidence.
 - **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no password reset, user administration, or session listing; no rate limiting beyond login.
+- **F03 prototype gaps:** overlap checking is service-level (transaction locks the employee and contract rows; no database exclusion constraint, and no MySQL 8.4 concurrency test); backdated salary corrections are rejected pending a dedicated correction workflow; allowance `formula` types are rejected; no payslips/payroll runs exist, so “historical payslips do not change” is not yet end-to-end testable; approval is owner-only (segregation of duties L14 unresolved); no legal allowance type/amount is seeded. See ADR-015.
 - **Authorization gap:** audit visibility is restricted to `owner`; there is no read-only accountant/auditor role yet, and no time-boxed support access.
-- No browser, keyboard, screen-reader, contrast, or 320px/200% zoom pass has been run.
+- Browser layout pass is done (2026-12-14), but a formal keyboard tab-order audit, screen-reader announcement check, and measured contrast pass are still not run.
 - Fresh-machine rehearsal (N4a) has not been performed.
 - License choice is unresolved; `composer.json` has no `license` field (Composer warns).
 - No queue worker, scheduler, or backup/restore has been exercised.
@@ -227,10 +259,10 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
 - Phase 1 consent fields, protocol lock, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
-- Phase 2 prototype continuation: contracts/allowances (F03), attendance/leave (F04–F05), rule-pack imports (F06–F07), then preflight/calculation only after an approved rules package.
-- Payroll features F03–F15 and F17–F18; domain tables beyond the current eight; no payroll calculation exists.
+- Phase 2 prototype continuation: attendance/leave (F04–F05), rule-pack imports (F06–F07), then preflight/calculation only after an approved rules package; P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run).
+- Payroll features F04–F15 and F17–F18; domain tables beyond the current twelve; no payroll calculation exists.
 - User administration (creating users, password reset), accountant read-only audit role, time-boxed support access.
-- Browser/a11y verification and a MySQL 8.4 migration run.
+- Browser/a11y verification beyond layout/F03 smoke, and a MySQL 8.4 migration run.
 
 ## 12. Session handoff record (2026-12-13, owner-directed local runtime)
 
@@ -262,11 +294,37 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Not done:** no browser was available, so screenshots, console font errors, fallback detection and desktop/mobile clipping checks remain open. No payroll/feature code was added; F03 is still not started.
 - **Status:** prototype only; typography foundation awaits owner review before further UI/feature work.
 
+### 12.3 Session record — layout, spacing and responsive pass (2026-12-13)
+
+- **Scope:** layout only. No controller, policy, migration, route, model, business rule, or payroll change.
+- **Shell:** one alignment contract for `.topbar__inner` / `.app-footer__inner` / `.app-main`; `100dvh` on the app and auth shells; closed drawer has no shadow and no pointer events; drawer open locks body scroll and marks the content frame `inert`; focus moves to the drawer's close button and returns to the menu button; the topbar toggle now carries a static `aria-label` before Alpine loads.
+- **Tables:** dead sticky header removed (it stacked against the sticky topbar); ≤1280 px tighter cell padding; `overflow-wrap: anywhere`; tabular numerals; stacked records at ≤760 px with the first cell as the record heading; `td.ltr` / `dd.ltr` replaced by inner `.ltr` spans.
+- **Editing:** organization edit forms and audit change details moved out of the cell into full-width `:target` rows with a «بستن» link; three creation forms became collapsed add panels above their tables; `colspan` matches 5/3/3/5 columns.
+- **Rhythm:** named modifiers (`.dashboard-section`, `.progress-block--spaced`, `.activity--inset`, `.empty-state--inset/--flush`, `.form-actions--flush`, `.form-aside__note`, `.home-status__actions/--note`, `.env-pill--start`, `.fact-grid--single`, `.profile-grid`) replace inline margins in nine views. One inline style remains: the dynamic progress-bar width.
+- **Hierarchy:** dashboard lost a duplicate "add employee" quick link and the stat cards stopped being links; the single primary action lives in the page header.
+- **Responsive:** 1399 stats 4→2, 1280 table padding, 1180 dashboard/profile/form →1 column, 1023 drawer, 760 stacked tables, 560 preview stats 2-up, 480 stat padding, 420 preview rail hidden, 360 single-column stats. Logical properties only; no `100vw`.
+- **Evidence:** 31 tests / 116 assertions, Pint, `sh scripts/verify`, all ten pages HTTP 200, rendered-DOM and CSS assertions in [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md).
+- **Browser pass (2026-12-14):** Chromium 158 + `playwright-core` verified 0 horizontal overflow at 390/768/1024/1440 px and at 200 % zoom, drawer open/close/`Escape`/overlay/`inert`/focus, full-width `:target` editor rows (organization + audit), and print. Found and fixed two CSS specificity defects (drawer close button never displayed; hamburger + close button visible at ≥1024 px). See [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) §6.
+- **Still open:** formal keyboard tab-order audit, screen-reader announcement text, measured contrast, and production-length Persian values.
+- **Status:** layout implemented and browser-verified; **awaiting owner review**. No feature or payroll work was added.
+
+### 12.4 Session record — contracts, allowance values and effective-dated salary changes (F03, 2026-12-14)
+
+- **Scope:** non-production prototype. Four tables (`contracts`, `allowance_types`, `contract_allowances`, `salary_changes`), models, factories, policies, FormRequests, `ContractService`, three controllers, routes, Persian RTL screens, permissions, and synthetic demo data. No payroll calculation, payslip, attendance, leave, rule-pack or statutory feature was added.
+- **Contract rules:** `end_date >= start_date`; overlap blocked for every non-cancelled contract of the same employee in the same company (adjacent zero-gap allowed, employee/contract row locks inside the transaction); contract number unique per company; base salary is fixed at creation and never edited by the contract form; shrinking/moving a contract may not exclude recorded salary changes or allowance windows (including open-ended allowances).
+- **Allowances:** company-defined `allowance_types` versioned by `(company_id, code, effective_from)`; `fixed`/`percent` only (`formula` rejected); `taxable`/`insurable` are explicit company flags with no legal default; code/calc mode/validity immutable after create. `contract_allowances` requires exactly one value mode, `effective_from`, and a non-empty `source`; same-type windows may not overlap and must sit inside the contract and type windows; open-ended values only when both are open-ended; an existing value's type cannot be changed.
+- **Salary changes:** only `contracts.approve` (`owner`) can record; reason, approver, and `approved_at` required; effective date inside the contract and after the latest recorded change; old/new base snapshots and unique effective date per contract; no update/delete routes; `Contract::baseSalaryOn()` resolves by date.
+- **Authorization and audit:** new `contracts.view/manage/approve` and `allowances.view/manage`; owner=all, hr=view/manage, accountant=view; record-level company equality in policies. Seven allowlisted audit actions; no employee PII in payloads.
+- **Evidence:** 50 tests / 209 assertions; Pint; `sh scripts/verify`; MariaDB migrations + idempotent seed re-runs; browser pass at 390/768/1024/1440 px with 0 overflow and 0 console errors; role visibility checks. Details and trade-offs: ADR-015.
+- **Prototype defaults awaiting owner confirmation:** per-employee overlap (not only active), `owner`-only salary approval, no legal allowance catalogue, forward-only salary changes.
+- **Not done:** payroll runs/payslips (payslip immutability not yet testable end-to-end), backdated correction workflow, database-level overlap constraint, legal allowance values, P2-02b user/admin hardening.
+- **Status:** F03 implemented as a prototype; **awaiting owner review**. All gates remain open.
+
 ## 13. Next action
 
-1. **Owner review of the typography foundation** (`docs/TYPOGRAPHY.md`, `DESIGN.md` §2). Do not start further UI redesign or feature work until it is approved.
-2. When a browser-capable host exists, close the visual/console/mobile checks and update §8.
-3. Continue the prototype with the smallest next vertical slice: contracts and effective-dated allowances (F03), after deciding salary-change/overlap rules.
+1. **Owner review of the layout pass and F03** ([`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md), ADR-014, ADR-015, `DESIGN.md` §3/§5). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes). Decide whether to commit the uncommitted layout/UI/F03 work.
+2. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items.
+3. Continue the prototype with the next slice: attendance/leave (F04–F05) or P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run); do not start payroll calculation before an approved rules package.
 4. Keep the persistence decision open: snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative) before data durability matters.
 5. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
 6. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.

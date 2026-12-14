@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\AllowanceTypeController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Organization\ContractController;
 use App\Http\Controllers\Organization\EmployeeController;
 use App\Http\Controllers\Organization\OrganizationController;
+use App\Http\Controllers\Organization\SalaryChangeController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -35,6 +38,20 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
     Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
     Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+
+    Route::get('/employees/{employee}/contracts/create', [ContractController::class, 'create'])->name('contracts.create');
+    Route::post('/employees/{employee}/contracts', [ContractController::class, 'store'])->name('contracts.store');
+
+    Route::get('/contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
+    Route::get('/contracts/{contract}/edit', [ContractController::class, 'edit'])->name('contracts.edit');
+    Route::put('/contracts/{contract}', [ContractController::class, 'update'])->name('contracts.update');
+    Route::post('/contracts/{contract}/allowances', [ContractController::class, 'storeAllowance'])->name('contracts.allowances.store');
+    Route::put('/contracts/{contract}/allowances/{allowance}', [ContractController::class, 'updateAllowance'])->name('contracts.allowances.update');
+    Route::post('/contracts/{contract}/salary-changes', [SalaryChangeController::class, 'store'])->name('contracts.salary-changes.store');
+
+    Route::get('/settings/allowance-types', [AllowanceTypeController::class, 'index'])->name('settings.allowance-types.index');
+    Route::post('/settings/allowance-types', [AllowanceTypeController::class, 'store'])->name('settings.allowance-types.store');
+    Route::put('/settings/allowance-types/{allowanceType}', [AllowanceTypeController::class, 'update'])->name('settings.allowance-types.update');
 
     Route::get('/settings/company', [CompanySettingsController::class, 'edit'])->name('settings.company.edit');
     Route::put('/settings/company', [CompanySettingsController::class, 'update'])->name('settings.company.update');

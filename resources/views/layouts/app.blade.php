@@ -13,7 +13,21 @@
     <style>[x-cloak]{display:none!important}</style>
     @stack('head')
 </head>
-<body>
+<body
+    x-data="{
+        navOpen: false,
+        openNav() {
+            this.navOpen = true;
+            this.$nextTick(() => this.$refs.navClose?.focus());
+        },
+        closeNav() {
+            this.navOpen = false;
+            this.$nextTick(() => this.$refs.navToggle?.focus());
+        }
+    }"
+    :class="{ 'nav-open': navOpen }"
+    @keydown.escape.window="if (navOpen) closeNav()"
+>
     <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
 
     @php
@@ -28,17 +42,28 @@
         $initial = $shellUser ? mb_substr($shellUser->name, 0, 1) : 'ک';
     @endphp
 
-    <div class="app-shell" x-data="{ navOpen: false }" @keydown.escape.window="navOpen = false">
-        <div class="sidebar-overlay" x-show="navOpen" x-cloak @click="navOpen = false" aria-hidden="true"></div>
+    <div class="app-shell">
+        <div class="sidebar-overlay" x-show="navOpen" x-cloak @click="closeNav()" aria-hidden="true"></div>
 
         <aside id="sidebar" class="sidebar" :class="{ 'is-open': navOpen }" aria-label="نوار کناری">
-            <a class="sidebar__brand" href="{{ route('dashboard') }}">
-                <span class="brand-mark" aria-hidden="true">ک</span>
-                <span class="brand-copy">
-                    <span class="brand-copy__name">کابین حقوق و بیمه</span>
-                    <span class="brand-copy__sub">۱۴۰۵ · نمونهٔ غیرتولیدی</span>
-                </span>
-            </a>
+            <div class="sidebar__head">
+                <a class="sidebar__brand" href="{{ route('dashboard') }}">
+                    <span class="brand-mark" aria-hidden="true">ک</span>
+                    <span class="brand-copy">
+                        <span class="brand-copy__name">کابین حقوق و بیمه</span>
+                        <span class="brand-copy__sub">۱۴۰۵ · نمونهٔ غیرتولیدی</span>
+                    </span>
+                </a>
+                <button
+                    type="button"
+                    class="icon-button sidebar__close"
+                    x-ref="navClose"
+                    @click="closeNav()"
+                    aria-label="بستن منوی ناوبری"
+                >
+                    <x-icon name="close" :size="18" />
+                </button>
+            </div>
 
             <nav class="sidebar__nav" aria-label="ناوبری اصلی">
                 <div class="nav-group">
@@ -62,6 +87,18 @@
                             <x-icon name="building" />
                             <span>ساختار سازمانی</span>
                         </a>
+                    </div>
+                @endif
+
+                @if ($shellUser?->can('contracts.view') || $shellUser?->can('allowances.view'))
+                    <div class="nav-group">
+                        <span class="nav-group__label">حقوق و مزایا</span>
+                        @if ($shellUser?->can('allowances.view'))
+                            <a class="nav-link" href="{{ route('settings.allowance-types.index') }}" @if (request()->routeIs('settings.allowance-types.*')) aria-current="page" @endif>
+                                <x-icon name="file" />
+                                <span>انواع مزایا</span>
+                            </a>
+                        @endif
                     </div>
                 @endif
 
@@ -110,45 +147,52 @@
             </div>
         </aside>
 
-        <div class="app-frame">
+        <div class="app-frame" :inert="navOpen">
             <header class="topbar">
-                <div class="topbar__start">
-                    <button
-                        type="button"
-                        class="icon-button menu-button"
-                        @click="navOpen = ! navOpen"
-                        :aria-expanded="navOpen ? 'true' : 'false'"
-                        aria-controls="sidebar"
-                        :aria-label="navOpen ? 'بستن منوی ناوبری' : 'باز کردن منوی ناوبری'"
-                    >
-                        <x-icon name="menu" />
-                    </button>
-                    <div class="topbar__context">
-                        <span class="topbar__label">فضای کاری</span>
-                        <span class="topbar__value">{{ $shellCompany?->name ?? 'کابین' }}</span>
+                <div class="topbar__inner">
+                    <div class="topbar__start">
+                        <button
+                            type="button"
+                            class="icon-button menu-button"
+                            x-ref="navToggle"
+                            @click="openNav()"
+                            :aria-expanded="navOpen ? 'true' : 'false'"
+                            aria-controls="sidebar"
+                            aria-label="منوی ناوبری"
+                            :aria-label="navOpen ? 'بستن منوی ناوبری' : 'باز کردن منوی ناوبری'"
+                        >
+                            <x-icon name="menu" />
+                        </button>
+                        <div class="topbar__context">
+                            <span class="topbar__label">فضای کاری</span>
+                            <span class="topbar__value">{{ $shellCompany?->name ?? 'کابین' }}</span>
+                        </div>
                     </div>
-                </div>
 
-                <div class="topbar__actions">
-                    <span class="topbar__date">
-                        <x-icon name="calendar" :size="16" />
-                        <span>@yield('today', \App\Support\Jalali::date(now()))</span>
-                    </span>
-                    <span class="env-pill">
-                        <span class="env-pill__dot" aria-hidden="true"></span>
-                        نمونهٔ غیرتولیدی
-                    </span>
+                    <div class="topbar__actions">
+                        <span class="topbar__date">
+                            <x-icon name="calendar" :size="16" />
+                            <span>@yield('today', \App\Support\Jalali::date(now()))</span>
+                        </span>
+                        <span class="env-pill">
+                            <span class="env-pill__dot" aria-hidden="true"></span>
+                            نمونهٔ غیرتولیدی
+                        </span>
+                    </div>
                 </div>
             </header>
 
             <main id="main-content" class="app-main" tabindex="-1">
                 @if (session('status'))
-                    <div class="alert alert--success" role="status">
+                    <div class="alert alert--success" role="status" x-data="{ shown: true }" x-show="shown">
                         <span class="alert__icon"><x-icon name="check" :size="18" /></span>
                         <span class="alert__content">
                             <span class="alert__title">انجام شد</span>
                             <span class="alert__body">{{ session('status') }}</span>
                         </span>
+                        <button type="button" class="icon-button alert__dismiss" @click="shown = false" aria-label="بستن پیام">
+                            <x-icon name="close" :size="16" />
+                        </button>
                     </div>
                 @endif
 
@@ -165,6 +209,71 @@
     </div>
 
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
+    <script>
+        window.inlineEditor = function (add, edit) {
+            return {
+                add: add,
+                edit: edit,
+                focusFirst: function (panel) {
+                    if (!panel) return;
+                    var tries = 0;
+                    var attempt = function () {
+                        var field = panel.querySelector('input:not([type=hidden]), select, textarea');
+                        if (field) {
+                            field.focus();
+                            if (document.activeElement === field) return;
+                        }
+                        if (tries++ < 6) requestAnimationFrame(attempt);
+                    };
+                    requestAnimationFrame(attempt);
+                },
+                openAdd: function () {
+                    this.add = true;
+                    this.$nextTick(() => this.focusFirst(this.$refs.addPanel));
+                },
+                closeAdd: function () {
+                    this.add = false;
+                    this.$nextTick(() => {
+                        if (this.$refs.addTrigger) this.$refs.addTrigger.focus();
+                    });
+                },
+                toggleEdit: function (id) {
+                    this.edit = this.edit === id ? null : id;
+                    if (this.edit === id) {
+                        this.$nextTick(() => this.focusFirst(this.$refs['editor-' + id]));
+                    }
+                },
+                closeEdit: function (id) {
+                    this.edit = null;
+                    this.$nextTick(() => {
+                        var trigger = this.$refs['trigger-' + id];
+                        if (trigger) trigger.focus();
+                    });
+                }
+            };
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var invalid = document.querySelector('[aria-invalid="true"]');
+            if (invalid) {
+                invalid.focus({ preventScroll: true });
+                if (invalid.scrollIntoView) {
+                    invalid.scrollIntoView({ block: 'center', behavior: 'instant' });
+                }
+            }
+
+            document.addEventListener('submit', function (event) {
+                var button = event.target.querySelector('[data-busy-label]');
+                if (!button || button.dataset.busy === '1') return;
+                button.dataset.busy = '1';
+                button.setAttribute('aria-busy', 'true');
+                button.style.pointerEvents = 'none';
+                button.style.minInlineSize = button.offsetWidth + 'px';
+                button.textContent = button.dataset.busyLabel;
+                button.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>');
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>
