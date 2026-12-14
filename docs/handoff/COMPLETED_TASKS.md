@@ -179,6 +179,8 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Not done in P2-04:** MySQL 8.4 parity run; period-close UI; batch void/supersede and historical-batch reconciliation; leave entries (F05); holidays/workweek/working days (F07); accepted-day correction/overnight shifts/bulk resolution (F06); Excel/column mapping/preview and formula-injection handling (F04 remainder); payroll-lock/preflight integration; day pagination beyond 120 rows; import route throttling. No payroll calculation, legal value or gate was added.
 
+**Commit:** `5d01f27` (`feat: add attendance import, Jalali periods and preflight`) plus this follow-up documentation note. Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.

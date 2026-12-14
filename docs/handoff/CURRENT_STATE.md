@@ -211,7 +211,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Python / jq | ✅ **3.14.11 / jq 1.8.1** (available for skill helpers) |
 | Chromium / Playwright | ✅ **Chromium 158.0.8127.107**; `playwright-core` 1.57.0 only in the temporary `/tmp/opencode/browser` harness (not a project dependency) |
 | Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, ~3.0 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
-| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`; attendance slice adds this uncommitted/commit set; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
+| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`, P2-04 `5d01f27`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
