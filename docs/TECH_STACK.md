@@ -74,12 +74,12 @@ Verify with `php -m` and Composer's platform check at install time. Do not assum
 
 | Environment | Purpose | Stack | Status |
 |---|---|---|---|
-| Agent VM (live ISO) | **Owner-directed local runtime** | VMware VM, Alpine 3.25 live ISO, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, **MariaDB 11.8.10**, Apache 2.4.72 + mod_php, 30 skills; no MySQL 8.4/Chromium/Node | App runs and migrations pass; tmpfs root in RAM, `/dev/sda` blank; **not MySQL 8.4 or production parity** |
+| Agent VM | **Owner-directed local runtime** | VMware VM, Alpine 3.25, persistent `/dev/sda1` ext4 root, PHP 8.4.28, Composer 2.11.4 PHAR, Git 2.56, Bash 5.3, **MariaDB 11.8.10**, Apache 2.4.72 + mod_php, Node 26, Chromium 158, 30 skills; no MySQL 8.4 | App runs, migrations/tests pass, browser checks exist; reboot rehearsal/off-host backups outstanding; **not MySQL 8.4 or production parity** |
 | Developer workstation | Build/debug | Windows + XAMPP (report assumption) or Linux VM | Not provisioned |
 | Staging | Migrations, browser/a11y/security tests | PHP 8.4 + MySQL 8.4 + Apache | Not provisioned |
 | Production/pilot | Real payroll | PHP 8.4 + MySQL 8.4 + Apache + TLS | Not provisioned |
 
-The Alpine VM is **not** production parity: its `mysql` package is MariaDB 11.8, not MySQL 8.4. The owner directed use of this VM, so MariaDB 11.8 is the local runtime (ADR-011); it must always be labelled “MariaDB, not MySQL 8.4”. The VM boots from the Alpine ISO; the root is tmpfs (RAM) and `/dev/sda` is blank, so the environment is not durable until the persistence plan is approved and executed. Alpine's `composer` package depends on PHP 8.5, so use the Composer PHAR under PHP 8.4. Provisioning commands and caveats: `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`.
+The Alpine VM is **not** production parity: its `mysql` package is MariaDB 11.8, not MySQL 8.4. The owner directed use of this VM, so MariaDB 11.8 is the local runtime (ADR-011); it must always be labelled “MariaDB, not MySQL 8.4”. Root is now the persistent `/dev/sda1`, but a full reboot rehearsal and off-host backups remain outstanding, so the environment is not yet production-durable. Alpine's `composer` package depends on PHP 8.5, so use the Composer PHAR under PHP 8.4. Provisioning commands and caveats: `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`.
 
 ## 6. Frontend assets and build policy
 

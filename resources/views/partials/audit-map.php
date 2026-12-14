@@ -10,6 +10,11 @@ return [
     'actions' => [
         'auth.login' => 'ورود به حساب',
         'auth.logout' => 'خروج از حساب',
+        'auth.password_reset_requested' => 'درخواست بازیابی رمز عبور',
+        'auth.password_reset' => 'بازیابی رمز عبور',
+        'user.created' => 'ایجاد کاربر',
+        'user.deactivated' => 'غیرفعال‌سازی کاربر',
+        'user.activated' => 'فعال‌سازی کاربر',
         'branch.created' => 'ایجاد شعبه',
         'branch.updated' => 'ویرایش شعبه',
         'department.created' => 'ایجاد واحد سازمانی',
@@ -44,6 +49,8 @@ return [
 
     'fields' => [
         'name' => 'نام',
+        'email' => 'ایمیل',
+        'role' => 'نقش',
         'code' => 'کد',
         'title' => 'عنوان',
         'address' => 'نشانی',

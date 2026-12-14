@@ -1,8 +1,8 @@
 # Current State
 
 **Last updated:** 2026-12-14  
-**Session type:** Non-production Phase 2 prototype — F03 contracts, allowance types/values, and effective-dated salary changes (N4c); layout pass browser-verified  
-**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract slice (F01/F02/F03/F16 partial), a documented Persian design/typography system, and a browser-verified layout contract; MySQL 8.4/Apache/PHP-FPM/TLS parity and the fresh-machine rehearsal are **not** done; all gates open; **no payroll logic**
+**Session type:** Non-production Phase 2 prototype — P2-02b identity hardening (password reset, owner user administration, read-only accountant audit, dedicated national-ID hash key) after F03 contracts/allowances/salary changes
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract slice (F01/F02/F03/F16 partial), identity hardening, a documented Persian design/typography system, and a browser-verified layout contract; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done** (P2-02b's MySQL 8.4 acceptance run remains blocked); all gates open; **no payroll logic**
 
 ---
 
@@ -39,7 +39,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 
 - Modular monolith: `Shared`, `Identity`, `Organization`, `People`, `Time`, `Payroll`, `Rules`, `Statutory`, `Reporting`, `Notifications`, `Integrations`, `Operations`.
 - Target: PHP 8.4.x, Laravel 13.x, MySQL 8.4 LTS, Apache 2.4, Blade + Bootstrap RTL 5.3.9, Vazirmatn 33.003, Alpine 3.17.6, Chart.js 4.6.3, Verta 9.3, PhpSpreadsheet 5.12.0, spatie/laravel-permission 8.6.1, database queue, browser print CSS, PHPUnit 12.5.x, Pint.
-- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4; **MariaDB 11.8.10 runs locally** on `127.0.0.1:3306` (owner-directed; tests use in-memory SQLite); Apache 2.4.72 + mod_php on `127.0.0.1:8080`. **MySQL 8.4, PHP-FPM, TLS, and persistent storage remain unprovisioned.** Node/Vite are **not** used.
+- Local Phase 0 reality: PHP 8.4.28, Laravel 13.46.0, Composer 2.11.4; **MariaDB 11.8.10 runs locally** on `127.0.0.1:3306` (owner-directed; tests default to in-memory SQLite and additionally passed on a separate MariaDB `kabin_payroll_test` database, non-parity); Apache 2.4.72 + mod_php on `127.0.0.1:8080`. **MySQL 8.4, PHP-FPM, and TLS remain unprovisioned.** Node/Vite are **not** used.
 - Installed for the prototype slice: `spatie/laravel-permission` 8.6.1 and `hekmatinasser/verta` 9.3 (report-specified packages). No other domain dependency was added.
 - No React/Vue, no microservices, no Redis, no Docker in MVP.
 - See [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../TECH_STACK.md`](../TECH_STACK.md), ADR-001/002/005/010/011.
@@ -53,17 +53,19 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Company, branches, departments, positions | F01 | **Partial** (prototype) | Migrations, tenant-scoped models, org screen, create/update, tests |
 | Employee file | F02 | **Partial** (prototype) | Encrypted national ID + hash + last4, duplicate/format checks, create/edit/show, audit; bank details, dependents and documents **not implemented** |
 | Contracts, allowances, salary changes | F03 | **Partial** (prototype, 2026-12-14) | Contracts create/edit/show; overlap blocked per employee; allowance types/values with effective date + required source; owner-approved effective-dated salary changes; effective resolution; policies/audit. Payslips do not exist yet, so payslip immutability is not end-to-end testable; backdated corrections deferred. See ADR-015 |
-| Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests; added `contracts.*` and `allowances.*` permissions |
-| Authentication | supporting | **Done for prototype** | Session login/logout, inactive-user block, throttling, `last_login_at`, audit |
+| Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests; `owner` alone has `users.view`/`users.manage`; `accountant` has read-only `audit.view`; added `contracts.*` and `allowances.*`; no time-boxed support access or user edit/delete |
+| Authentication | supporting | **Done for prototype** | Session login/logout, inactive-user/suspended-session block, email normalization, throttling, `last_login_at`, audit; password reset with generic response, expiring single-use broker token, Persian notification, session revocation, audit |
+| User administration | supporting (F16) | **Done for prototype** | Owner-only list/create/deactivate/activate within the same company; role allowlist, Persian validation, self/last-active-owner protection, immediate session close, credential-free audit (`user.created`/`deactivated`/`activated`); no edit/delete/role-change/admin reset |
+| National-ID hash key | supporting (F16/F02) | **Done for prototype** | Dedicated `NATIONAL_ID_HASH_KEY` required outside `local`/`testing`; fails closed on blank; `APP_KEY` fallback only in local/testing; deterministic test keys in `phpunit.xml` |
 | Dashboard | supporting | **Prototype** | Company counts and explicit “no payroll period” notice; no financial figures |
 | F04–F15, F17–F18 | — | Not started | — |
 | F19–F24 | — | Deferred (V2) | — |
-| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, contracts, allowance types/values, salary changes, users scope, audit logs, spatie RBAC; rest design-only |
+| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, contracts, allowance types/values, salary changes, users scope, audit logs, spatie RBAC; P2-02b added no migration (uses framework `sessions` and `password_reset_tokens`); rest design-only |
 | API | — | No public API (ADR-009) | — |
-| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login, dashboard, employees, organization, contracts, allowance types, audit, company settings, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
+| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, dashboard, employees, organization, contracts, allowance types, audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
 | Layout system | supporting | **Implemented, browser-verified 2026-12-14** | One shell contract (aligned topbar/footer/main), drawer semantics, full-width `:target` row editors, add panels, named spacing modifiers, 9-step breakpoint contract; see [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) and ADR-014 |
 | Typography | supporting | **Implemented, loads over HTTP (Chromium pass 2026-12-14)** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
-| Tests | — | 50 feature tests / 209 assertions | In-memory SQLite only; not MySQL 8.4 evidence. F03 adds 19 tests in `ContractTest.php` |
+| Tests | — | **76 feature tests / 390 assertions** | Default in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (non-parity); **not MySQL 8.4 evidence**. F03 added 19 tests; P2-02b added 26 |
 
 ### Prototype artifacts added 2026-12-13
 
@@ -103,6 +105,21 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `database/seeders/{RolesAndPermissionsSeeder,DemoDataSeeder}.php` | New permissions/roles; six synthetic contracts, two synthetic allowance types (`SYN-HOUSING`, `SYN-HARDSHIP`), allowance values, one salary change; idempotent |
 | `docs/decisions/ADR-015-contracts-and-effective-dated-pay.md` | F03 decisions, alternatives, prototype defaults, trade-offs |
 
+### Prototype artifacts added 2026-12-14 (P2-02b identity hardening)
+
+| Path | What it is |
+|---|---|
+| `app/Support/NationalIdHashKey.php`, `config/privacy.php` | Dedicated HMAC key resolver; fails closed outside `local`/`testing`; export/blank handling tested |
+| `app/Http/Controllers/Auth/ForgotPasswordController.php`, `ResetPasswordController.php`, `app/Notifications/ResetPasswordNotification.php` | Generic throttled reset request, single-use broker reset with session revocation and audit, Persian notification |
+| `app/Http/Requests/Auth/{ForgotPasswordRequest,ResetPasswordRequest}.php` | Email/token/password validation with Persian messages |
+| `app/Policies/UserPolicy.php`, `app/Http/Controllers/Settings/UserController.php` | Owner-only user list/create/deactivate/activate; same-company, non-self, active-state and last-owner safeguards |
+| `resources/views/auth/{forgot-password,reset-password}.blade.php`, `resources/views/settings/users/{index,create}.blade.php` | Persian RTL auth and user-administration screens using the existing design system |
+| `app/Http/Requests/Auth/LoginRequest.php`, `app/Models/User.php`, `resources/views/layouts/app.blade.php`, `resources/views/partials/audit-map.php` | Lowercase/trimmed login email, `ROLE_LABELS`/`roleLabel()`, password-reset notification hook, users nav for owners, Persian audit labels/fields |
+| `database/seeders/RolesAndPermissionsSeeder.php` | `users.view`/`users.manage` for `owner`; `audit.view` for `accountant` |
+| `tests/Feature/{UserManagementTest,PasswordResetTest,ReadOnlyAccessTest,NationalIdHashKeyTest}.php`, updated `AuthenticationTest.php`/`DashboardAndAuditTest.php` | P2-02b coverage: 26 new tests across admin, reset, read-only audit, key resolution, login normalization/suspension |
+| `phpunit.xml`, `.env.example` | Deterministic test `APP_KEY`/`NATIONAL_ID_HASH_KEY`; documented production key requirement |
+| `docs/decisions/ADR-016-identity-and-organization-hardening.md`, `docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md` | Decisions/trade-offs and honest MySQL 8.4 blocked / MariaDB non-parity evidence |
+
 ### Phase 0 artifacts (unchanged)
 
 | Path | What it is |
@@ -141,8 +158,8 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/testing/LAYOUT_VERIFICATION.md` | Layout evidence: static checks plus the 2026-12-14 browser pass (overflow, drawer, `:target`, print, zoom) |
 | `docs/plans/ROADMAP.md` | Phases and gate dependencies |
 | `docs/plans/IMPLEMENTATION_PLAN.md` | Concrete Phase 0/1/2 tasks |
-| `docs/validation/` | G1–G6 assets and owner decision |
-| `docs/decisions/ADR-001…015` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice, typography, layout, contracts/allowances |
+| `docs/validation/` | G1–G6 assets, owner decision, and P2-02b database evidence (MySQL 8.4 blocked) |
+| `docs/decisions/ADR-001…016` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice, typography, layout, contracts/allowances, identity hardening |
 | `docs/handoff/PHASE0_COMPLETION.md` | Phase 0 evidence and gaps |
 | `docs/SKILLS_REPORT.md` | Skill discovery/installation report |
 | `docs/skills/SKILLS_MANIFEST.tsv` | 30-skill integrity manifest |
@@ -158,8 +175,8 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 |---|---|
 | Agent OS | Alpine Linux 3.25.0 (musl), kernel 7.3.7-1-virt, x86_64 |
 | Host type | **VMware VM** (DMI: `VMware Virtual Platform`), BIOS; not Docker/LXC |
-| Boot mode | **Alpine live ISO in RAM**: `/dev/sr0` = `alpine-virt 3.25.0`; `/` is tmpfs |
-| Boot disk | `/dev/sda` = 7.0 GiB virtual disk, **blank and unused** |
+| Boot mode | Root is mounted from `/dev/sda1` (ext4); the Alpine ISO is still attached as `/dev/sr0`. A full reboot rehearsal is outstanding |
+| Boot disk | `/dev/sda` = 7.0 GiB virtual disk; `/dev/sda1` 6.8 GiB ext4 mounted at `/` |
 | OpenCode | 2.5.1 |
 | PHP | **8.4.28** (CLI; required extensions present, Zend OPcache loaded) |
 | Composer | **2.11.4** (PHAR under PHP 8.4; not Alpine's php85 package) |
@@ -170,8 +187,8 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ✅ **3.14.11 / jq 1.8.1** (available for skill helpers) |
 | Chromium / Playwright | ✅ **Chromium 158.0.8127.107**; `playwright-core` 1.57.0 only in the temporary `/tmp/opencode/browser` harness (not a project dependency) |
-| Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, 3.8 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
-| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`; layout pass, typography/UI system, F03 implementation and docs are **uncommitted** pending owner review |
+| Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, ~3.0 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
+| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
@@ -181,11 +198,14 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 
 | Check | Result |
 |---|---|
-| `php artisan test` | **Passed: 50 tests, 209 assertions** (2026-12-14, includes 19 F03 contract/allowance/salary tests) |
-| `vendor/bin/pint` | Passed after fixes |
-| `sh scripts/verify` | **Passed: all local checks** (tests, Pint, audit, assets) |
+| `php artisan test` | **Passed: 76 tests, 390 assertions** (2026-12-14; includes 19 F03 tests and 26 P2-02b tests; default in-memory SQLite) |
+| `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | **Passed: 76 tests, 390 assertions** on separate MariaDB 11.8.10 database (24 tables); **non-parity, not MySQL 8.4** — see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) |
+| `vendor/bin/pint` | Passed |
+| `sh scripts/verify` | **Passed: all local checks** (76 tests, Pint, dependency audit, assets, typography, G1 templates, dev-service syntax) |
 | F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
+| P2-02b roles seeding | `RolesAndPermissionsSeeder` re-run on MariaDB 11.8.10 after adding `users.view`/`users.manage` and accountant `audit.view`; owner/accountant access verified in browser |
 | F03 browser pass (Chromium 158) | **Passed 2026-12-14** — owner/HR/accountant role visibility on contract screens; inline add/edit panels focus and `Escape`; 0 horizontal overflow on five F03 pages at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
+| P2-02b browser pass (Chromium 158) | **Passed 2026-12-14** — forgot/reset pages, owner user list/create, accountant audit; labels, role options, password hint, deactivate confirm dialog (dismissed, HR stayed active), read-only audit with no write forms/admin links; 0 horizontal overflow at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
 | `composer audit` | No security vulnerability advisories found |
 | Font asset integrity | Official `v33.003` SHA-256 match; `wOF2`; 111,152 bytes; `wght` 100–900 / 9 instances; 1,333 glyphs |
 | Typography delivery over HTTP | WOFF2 `200 font/woff2`; `OFL.txt` `200 text/plain`; one `@font-face`; no remote font URL |
@@ -201,8 +221,9 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | HTTP login smoke (Apache + mod_php) | `POST /login` 302 → `/dashboard`; session cookie issued |
 | HTTP pages after login | `/dashboard`, `/employees`, `/organization`, `/audit-logs`, `/settings/company`, `/employees/create`, `/employees/1` all **HTTP 200** |
 | Guest protection | `/dashboard` → 302 `/login` |
-| MySQL 8.4 migrations | **Not run** (not provisioned) |
-| Browser keyboard/screen-reader/contrast pass | **Not run** (layout/F03 browser smoke only; tab-order, screen-reader text, measured contrast remain open) |
+| MySQL 8.4 migrations/tests | **Not run — blocked** (not provisioned; MariaDB 11.8.10 is non-parity). P2-02b acceptance item remains open |
+| Real email delivery of reset link | **Not run** (no mail transport configured locally; notification content/link tested with array mailer) |
+| Browser keyboard/screen-reader/contrast pass | **Not run** (layout/F03/auth-user-admin browser smoke only; tab-order, screen-reader text, measured contrast remain open) |
 | 320px / 200% zoom check | **Partial** — 200 % zoom checked 2026-12-14; 320 px width not specifically measured (390 px minimum passed) |
 | Queue worker / scheduler / backup-restore | **Not run** |
 
@@ -227,15 +248,17 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 | ADR-013 | Vazirmatn typography foundation: one local variable font, tokenised scale, Bootstrap alignment, numeric rules |
 | ADR-014 | Layout pass: shell alignment contract, drawer semantics, full-width `:target` editors, add panels, named spacing modifiers, breakpoint contract |
 | ADR-015 | Contracts, allowance types/values and effective-dated salary changes (F03): overlap/approval defaults, immutability, audit, synthetic demo data |
+| ADR-016 | Identity and organization hardening (P2-02b): owner user administration, password reset, read-only accountant audit, fail-closed dedicated national-ID key; MySQL 8.4 run blocked |
 
 ## 10. Known gaps and risks (summary)
 
-- **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity.
-- The VM boots from the Alpine ISO with a **tmpfs root**; database data and configuration are lost on a VM reboot. `/dev/sda` (7 GiB) is blank, so no on-disk copy exists and no off-host backup exists yet.
-- Tests run on in-memory SQLite only; they are not MySQL 8.4 evidence.
-- **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no password reset, user administration, or session listing; no rate limiting beyond login.
+- **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity, and **P2-02b's MySQL 8.4 acceptance item remains blocked/not met**.
+- Root is now the persistent `/dev/sda1` (6.8 GiB ext4, ~3.0 GiB free after packages/data); a **full reboot rehearsal and off-host backup** remain outstanding.
+- Tests run on in-memory SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database; neither is MySQL 8.4 evidence.
+- **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no session listing; auth routes (login/forgot/reset) are throttled but other routes are not.
+- **Identity hardening gaps (P2-02b):** no user edit, role change, delete, or admin-initiated password reset; real email delivery of reset links is unverified (array mailer in tests only); no time-boxed support access. Local/testing may still fall back to `APP_KEY` for the national-ID hash key; production/staging fail closed without `NATIONAL_ID_HASH_KEY`. See ADR-016.
 - **F03 prototype gaps:** overlap checking is service-level (transaction locks the employee and contract rows; no database exclusion constraint, and no MySQL 8.4 concurrency test); backdated salary corrections are rejected pending a dedicated correction workflow; allowance `formula` types are rejected; no payslips/payroll runs exist, so “historical payslips do not change” is not yet end-to-end testable; approval is owner-only (segregation of duties L14 unresolved); no legal allowance type/amount is seeded. See ADR-015.
-- **Authorization gap:** audit visibility is restricted to `owner`; there is no read-only accountant/auditor role yet, and no time-boxed support access.
+- **Authorization gap:** accountant now has read-only audit access; time-boxed support access is still absent, and segregation of duties (L14) is unresolved.
 - Browser layout pass is done (2026-12-14), but a formal keyboard tab-order audit, screen-reader announcement check, and measured contrast pass are still not run.
 - Fresh-machine rehearsal (N4a) has not been performed.
 - License choice is unresolved; `composer.json` has no `license` field (Composer warns).
@@ -255,14 +278,15 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **MySQL 8.4** provisioning and verification; PHP-FPM; TLS. MariaDB 11.8, Apache mod_php, and local migrations are done.
 - MySQL 8.4 charset/timezone/mode verification (MariaDB values recorded, not equivalent).
 - Browser/a11y/print verification (Chromium/Playwright and manual pass).
-- Queue worker, scheduler, backup/restore smoke test; off-host backup for the tmpfs host.
+- Queue worker, scheduler, backup/restore smoke test; off-host backup.
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
 - Phase 1 consent fields, protocol lock, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
-- Phase 2 prototype continuation: attendance/leave (F04–F05), rule-pack imports (F06–F07), then preflight/calculation only after an approved rules package; P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run).
+- Phase 2 prototype continuation: attendance/leave (F04–F05), rule-pack imports (F06–F07), then preflight/calculation only after an approved rules package.
+- P2-02b acceptance: **MySQL 8.4 test run only** (application scope, tests, browser checks, and ADR-016 are done). Explicit owner decision needed to continue prototype work while this acceptance item is blocked.
 - Payroll features F04–F15 and F17–F18; domain tables beyond the current twelve; no payroll calculation exists.
-- User administration (creating users, password reset), accountant read-only audit role, time-boxed support access.
-- Browser/a11y verification beyond layout/F03 smoke, and a MySQL 8.4 migration run.
+- User edit/role-change/delete/admin password reset, real email delivery verification, and time-boxed support access.
+- Browser/a11y verification beyond layout/F03/auth-user-admin smoke (keyboard tab order, screen-reader text, measured contrast).
 
 ## 12. Session handoff record (2026-12-13, owner-directed local runtime)
 
@@ -315,21 +339,31 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Allowances:** company-defined `allowance_types` versioned by `(company_id, code, effective_from)`; `fixed`/`percent` only (`formula` rejected); `taxable`/`insurable` are explicit company flags with no legal default; code/calc mode/validity immutable after create. `contract_allowances` requires exactly one value mode, `effective_from`, and a non-empty `source`; same-type windows may not overlap and must sit inside the contract and type windows; open-ended values only when both are open-ended; an existing value's type cannot be changed.
 - **Salary changes:** only `contracts.approve` (`owner`) can record; reason, approver, and `approved_at` required; effective date inside the contract and after the latest recorded change; old/new base snapshots and unique effective date per contract; no update/delete routes; `Contract::baseSalaryOn()` resolves by date.
 - **Authorization and audit:** new `contracts.view/manage/approve` and `allowances.view/manage`; owner=all, hr=view/manage, accountant=view; record-level company equality in policies. Seven allowlisted audit actions; no employee PII in payloads.
-- **Evidence:** 50 tests / 209 assertions; Pint; `sh scripts/verify`; MariaDB migrations + idempotent seed re-runs; browser pass at 390/768/1024/1440 px with 0 overflow and 0 console errors; role visibility checks. Details and trade-offs: ADR-015.
+- **Evidence at F03 completion:** 50 tests / 209 assertions (now 76 / 390 after P2-02b); Pint; `sh scripts/verify`; MariaDB migrations + idempotent seed re-runs; browser pass at 390/768/1024/1440 px with 0 overflow and 0 console errors; role visibility checks. Details and trade-offs: ADR-015.
 - **Prototype defaults awaiting owner confirmation:** per-employee overlap (not only active), `owner`-only salary approval, no legal allowance catalogue, forward-only salary changes.
-- **Not done:** payroll runs/payslips (payslip immutability not yet testable end-to-end), backdated correction workflow, database-level overlap constraint, legal allowance values, P2-02b user/admin hardening.
+- **Not done:** payroll runs/payslips (payslip immutability not yet testable end-to-end), backdated correction workflow, database-level overlap constraint, legal allowance values; P2-02b hardening was added separately afterwards (see §12.5).
 - **Status:** F03 implemented as a prototype; **awaiting owner review**. All gates remain open.
+
+### 12.5 Session record — identity and organization hardening (P2-02b, 2026-12-14)
+
+- **Scope:** non-production prototype. Password reset, owner user administration, read-only accountant audit access, dedicated national-ID hash key, login email normalization, suspended-session blocking. **No new migration** (uses existing `users`, `sessions`, `password_reset_tokens`, RBAC tables); no payroll/legal value added.
+- **User administration:** `users.view`/`users.manage` granted only to `owner`; `/settings/users` list/create/deactivate/activate. `UserPolicy` enforces same company, non-self, and active-state transitions; controller refuses deactivating the last active owner. Creation normalizes the email to lowercase/trimmed before uniqueness validation, validates Persian messages, role allowlist, 12+ character password (letters/numbers/symbols, confirmed), and records `user.created`. Deactivation clears `remember_token`, deletes `sessions` rows, writes `user.deactivated`; activation writes `user.activated`. Audit payloads exclude credentials.
+- **Password reset:** `GET/POST /forgot-password` and `GET/POST /reset-password` with `throttle:5,1`; generic response prevents account enumeration; Laravel broker single-use/expiring token; custom Persian notification; successful reset hashes the new password, rotates `remember_token`, deletes all sessions, writes `auth.password_reset`; invalid/expired/reused tokens give a Persian error; weak/mismatched passwords do not consume the token. No real mail transport configured locally.
+- **Read-only accountant audit:** `accountant` has `audit.view` plus existing view-only permissions; no write permissions, no user-admin access; tests verify own-company audit read and denial of write screens/endpoints; HR still denied audit.
+- **National-ID hash key:** `config/privacy.php` fails closed outside `local`/`testing` when `NATIONAL_ID_HASH_KEY` is blank; configured key wins; local/testing may fall back to `APP_KEY`; `.env.example` documents generation/stability; `phpunit.xml` has deterministic test-only keys.
+- **Evidence:** 76 tests / 390 assertions (SQLite default; same suite passed on a separate MariaDB 11.8.10 test database, non-parity); Pint; `sh scripts/verify`; browser pass (Chromium 158) for forgot/reset, owner user list/create, accountant read-only audit at 390/768/1024/1440 px with 0 overflow and 0 console errors; screenshots inspected. ADR-016 and [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
+- **Not done / blocked:** **MySQL 8.4 test run** (no MySQL 8.4 host/package/Docker; MariaDB is not parity), real reset-email delivery, user edit/role-change/delete/admin password reset, time-boxed support access. **P2-02b acceptance is therefore not fully closed.**
+- **Status:** application hardening implemented and browser-verified; **awaiting owner review of ADR-016**; all gates remain open.
 
 ## 13. Next action
 
-1. **Owner review of the layout pass and F03** ([`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md), ADR-014, ADR-015, `DESIGN.md` §3/§5). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes). Decide whether to commit the uncommitted layout/UI/F03 work.
-2. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items.
-3. Continue the prototype with the next slice: attendance/leave (F04–F05) or P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run); do not start payroll calculation before an approved rules package.
-4. Keep the persistence decision open: snapshot, off-VM copies, then `setup-disk -m sys /dev/sda` (or an alternative) before data durability matters.
-5. Provide a MySQL 8.4 host or persistent VM when parity is required; otherwise continue on MariaDB with the deviation labelled.
-6. Perform the fresh-machine rehearsal (N4a) and fill the remaining `PHASE0_COMPLETION.md` fields.
-7. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
-8. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
+1. **Owner review of P2-02b / ADR-016 and the layout/F03 decisions** (ADR-014, ADR-015, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes).
+2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
+3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset and user-administration screens.
+4. Once the MySQL 8.4 decision is recorded, continue the prototype with attendance/leave (F04–F05); do not start payroll calculation before an approved rules package.
+5. Verify a full reboot on persistent `/dev/sda1`, set up off-host backups, and complete the fresh-machine rehearsal (N4a) and remaining `PHASE0_COMPLETION.md` fields.
+6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
+7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 

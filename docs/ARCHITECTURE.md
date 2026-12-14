@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** Proposed  
+**Status:** Proposed; a non-production prototype subset (auth, tenancy, organization, employees, contracts/allowances, audit, user administration) is implemented as of 2026-12-14 — see [`handoff/CURRENT_STATE.md`](handoff/CURRENT_STATE.md)
 **Style:** Modular monolith (Laravel 13)  
 **Related ADRs:** [`decisions/ADR-001-modular-monolith.md`](decisions/ADR-001-modular-monolith.md), [`decisions/ADR-004-rules-engine.md`](decisions/ADR-004-rules-engine.md)
 

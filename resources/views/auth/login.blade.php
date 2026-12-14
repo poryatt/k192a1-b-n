@@ -15,6 +15,16 @@
 
     @include('partials.errors', ['linkFields' => true])
 
+    @if (session('status'))
+        <div class="alert alert--success" role="status">
+            <span class="alert__icon"><x-icon name="check" :size="18" /></span>
+            <span class="alert__content">
+                <span class="alert__title">انجام شد</span>
+                <span class="alert__body">{{ session('status') }}</span>
+            </span>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login.store') }}" class="auth-form" novalidate x-data="{ show: false }">
         @csrf
 
@@ -121,6 +131,6 @@
     @endif
 
     <p class="field__hint">
-        بازیابی رمز عبور در این نمونه فعال نیست. حساب‌ها را مدیر سامانه می‌سازد.
+        <a class="text-link" href="{{ route('password.request') }}">رمز عبور را فراموش کرده‌اید؟ بازیابی رمز عبور</a>
     </p>
 @endsection

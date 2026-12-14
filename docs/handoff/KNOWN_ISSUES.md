@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-14  
 **Rule:** An issue is not closed because it is documented; it is closed with evidence.
 
-> **Current VM note (2026-12-14):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, **MariaDB 11.8.10**, Node 26.15.0, Chromium 158, Python 3.14, and jq are present; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, and TLS remain absent. The owner directed use of this VM; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. The VM boots from the **Alpine live ISO** and `/` is tmpfs, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` is blank. See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), `CURRENT_STATE.md` §7, `PHASE0_COMPLETION.md`, and ADR-011.
+> **Current VM note (2026-12-14):** PHP 8.4.28, Composer 2.11.4, Apache 2.4.72 + mod_php, Laravel 13.46.0, **MariaDB 11.8.10**, Node 26.15.0, Chromium 158, Python 3.14, and jq are present; 30 skills are manifest-verified 30/30. **MySQL 8.4**, PHP-FPM, and TLS remain absent. The owner directed use of this VM; MariaDB is a documented substitution, **not** MySQL 8.4 evidence. `/` is now the persistent `/dev/sda1` (6.8 GiB ext4); a full reboot rehearsal and off-host backups remain outstanding. **P2-02b's MySQL 8.4 acceptance run is blocked** — see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). See [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md), `CURRENT_STATE.md` §7, `PHASE0_COMPLETION.md`, ADR-011, and ADR-016.
 
 ---
 
@@ -30,11 +30,13 @@
 | P2 | Bank details/Sheba, dependents, documents (F02 remainder) | Incomplete employee file | Add with encryption and private storage |
 | P3 | National-ID checksum not validated (10-digit format only) | Some structurally invalid IDs accepted | Obtain authoritative algorithm/test vectors (L8) |
 | P4 | Forms accept Gregorian dates; only display is Jalali | Persian UX gap | Add Jalali date picker/conversion with tests |
-| P5 | No password reset/user administration | Demo users are seeded only | Build admin user management with audit |
-| P6 | No read-only accountant/auditor role or time-boxed support access | Audit visibility limited to owner | Add least-privilege roles |
-| P7 | Blind-index key falls back to `APP_KEY` locally | Not acceptable for real data | Set dedicated `NATIONAL_ID_HASH_KEY` before any real PII |
-| P8 | No keyboard/contrast/zoom pass | Keyboard tab-order sequence and contrast measurements unverified; overflow/zoom/print are now checked | Run a focused a11y pass before pilots |
-| P9 | Tests use SQLite; runtime MariaDB | Not MySQL 8.4 evidence | Run suite on MySQL 8.4 when available |
+| P5 | ~~No password reset/user administration~~ | **Resolved for the prototype 2026-12-14** — Persian forgot/reset with generic responses, throttle, expiring single-use token, session revocation, notification, audit; owner user list/create/deactivate/activate with self/last-owner safeguards and credential-free audit (ADR-016) | Remaining gaps: no user edit/role change/delete/admin reset; no real email transport verified |
+| P5a | No user edit, role change, delete, or admin-initiated password reset | Owner can only create/deactivate/activate; typos or role changes need a future slice; reset relies on self-service email | Design audited user-edit/role-change flow before pilots |
+| P5b | Password-reset email delivery unverified locally | Reset notification content/link is tested with the array mailer; SMTP delivery, host/scheme, and inbox rendering are untested | Configure a real transport and run an end-to-end reset test before any pilot |
+| P6 | Time-boxed support access not implemented | Accountant can now read audit read-only, but support has no consented/time-boxed path | Design consented, time-limited, audited support access; do not reuse tenant roles |
+| P7 | ~~Blind-index key falls back to `APP_KEY` locally~~ | **Resolved for code 2026-12-14** — `NATIONAL_ID_HASH_KEY` is mandatory outside `local`/`testing` and fails closed; configured key always wins; local/testing fallback is intentional dev convenience | Provision and back up a stable dedicated key before any real PII; never rotate casually |
+| P8 | No keyboard/contrast/zoom pass | Auth/reset/user-admin screens got browser overflow/console checks only; keyboard tab-order sequence, screen-reader text, and contrast measurements remain unverified | Run a focused a11y pass before pilots |
+| P9 | Tests default to SQLite; runtime MariaDB | Full suite also passed on a separate MariaDB 11.8.10 test database (non-parity); still **not MySQL 8.4 evidence** — P2-02b MySQL 8.4 acceptance is blocked | Run suite on MySQL 8.4 when available; see P2-02B evidence file |
 | P10 | Seed data and demo password are known | Must never run with real data | Guard seeding by environment before pilot |
 
 ## 2. Validation and legal gaps
@@ -72,19 +74,19 @@
 | E5 | `playwright-core` 1.57.0 is installed only in the temporary `/tmp/opencode/browser` harness, not as a project dependency | No committed E2E suite; temp harness is lost on wipe | Add a `devDependencies` Playwright setup only when app E2E tests are scheduled; use `executablePath: '/usr/bin/chromium'` |
 | E6 | PHP 8.4 active support ends 2026-12-31 | Security-only runtime soon | Review PHP 8.5/XAMPP before production |
 | E7 | No CI provider chosen | Verification inconsistent | Choose CI with MySQL 8.4 or local script |
-| E8 | 2.3 GB RAM / ~129 MB free on a 1.2 GB tmpfs after MariaDB | Limits heavy builds and further packages; Chromium adds ~1 GB; tmpfs consumes ~1.1 GB of RAM | Move the root to disk (frees the tmpfs), avoid large installs, add swap |
+| E8 | 2.9 GB RAM (~1.5 GB available); `/dev/sda1` has ~3.0 GB free | Still limits heavy builds/packages; Chromium adds ~1 GB | Avoid large installs; consider adding swap and monitoring disk |
 | E9 | Alpine `composer` package depends on PHP 8.5 | Wrong runtime for PHP 8.4 checks | Install Composer PHAR under PHP 8.4 |
 | E10 | No verified target-OS runbook | The Debian/Ubuntu and Fedora procedures are reference-only; a fresh model must choose and verify | Execute on a durable VPS; record exact distro/commands |
-| E11 | Phase 0 completion record incomplete | MySQL 8.4/PHP-FPM/TLS/browser/N4a fields are not done | Finish on a parity host; owner acceptance of gaps if deferred |
+| E11 | Phase 0 completion record incomplete | MySQL 8.4/PHP-FPM/TLS, reboot/backup, and N4a fields are not done; the browser-dependent layout fields are now recorded | Finish on a parity host; owner acceptance of gaps if deferred |
 | E12 | No fresh-machine handoff rehearsal | Docs may still require prior chat/machine knowledge | Run N4a on a clean VM/container; fix gaps |
-| E13 | Tests use in-memory SQLite; runtime uses MariaDB | MySQL 8.4 charset/timezone/strict-mode issues are unknown | Run migrations and tests on MySQL 8.4; do not cite SQLite/MariaDB as parity |
+| E13 | Tests default to in-memory SQLite; full suite also passed on MariaDB 11.8.10 `kabin_payroll_test` | MySQL 8.4 charset/timezone/strict-mode issues are unknown; P2-02b acceptance blocked | Run migrations and tests on MySQL 8.4; do not cite SQLite/MariaDB as parity |
 | E14 | Application license unspecified | Composer warns; distribution terms unclear | Owner decides; add `license` to `composer.json` |
 | E15 | ~~No browser/keyboard/contrast/zoom pass~~ | **Resolved for layout 2026-12-14** — see `docs/testing/LAYOUT_VERIFICATION.md` §6. Keyboard-sequence, screen-reader text and contrast measurement remain open (P8) | Continue with the P8 a11y pass |
 | E16 | Apache uses mod_php, not PHP-FPM; no TLS | PHP-FPM/TLS behaviour is unverified | Add PHP-FPM + TLS and record it |
-| E17 | Root filesystem is tmpfs; `/dev/sda` (7 GiB) is blank | A VM reboot returns to the live ISO and loses packages, database data, and `.env` | Install Alpine to `/dev/sda` (`setup-disk -m sys`) or attach a persistent disk; back up off-host |
+| E17 | Root is now on persistent `/dev/sda1` (6.8 GiB ext4), but no full reboot rehearsal or off-host backup exists | A reboot could still reveal unverified boot/service issues; disk loss would lose packages, DB, and `.env` | Verify a reboot, take off-host backups, and record the rehearsal |
 | E18 | OS root password was shared in chat; SSH allows root password login | Credential exposure; remote access risk | Rotate it; prefer key-based auth; keep the VM on NAT; never store it in Git or docs |
-| E19 | VM boots the `alpine-virt 3.25.0` ISO in live/RAM mode | Nothing is written to disk; the virtual disk is unused | Install to `/dev/sda` and disconnect the ISO; see the infrastructure assessment |
-| E20 | No swap; ~78 MB RAM available; tmpfs root uses ~1.1 GB | OOM risk under builds/browser work | Move root to disk, then add a 1 GB swap file if needed |
+| E19 | Root is on `/dev/sda1`; the Alpine ISO device is still attached (`sr0`) | Boot order/ISO detachment and service autostart were not re-verified after a reboot | Run a reboot rehearsal and disconnect the ISO if it is no longer needed; see the infrastructure assessment |
+| E20 | No swap (`Swap: 0`); 2.9 GB RAM total | OOM risk under heavy builds/browser work | Add a 1 GB swap file if needed |
 | E21 | No VMware Tools / open-vm-tools in the guest | No graceful host shutdown, shared folders, or time sync integration | Install `open-vm-tools` after disk persistence if needed |
 | E22 | Windows access relies on the VMware NAT/bridged network | `192.168.184.131` may be unreachable without port-forwarding | Check the adapter mode; add a VMnet8 NAT port-forward if required |
 
@@ -121,7 +123,7 @@
 |---|---|---|---|
 | D1 | Docs now include a local scaffold, not only plans | Readers may overestimate readiness | `PHASE0_COMPLETION.md` marks parity gaps; payroll remains absent |
 | D2 | Persian UI copy not yet reviewed by native speakers/accountants | UX/legal wording risk | Review in Phase 1/2 |
-| D3 | No DESIGN.md yet | Visual consistency risk | Create with `web-design-system` when UI starts |
+| D3 | ~~No DESIGN.md yet~~ | **Resolved** — `DESIGN.md` and `PRODUCT.md` define the «دقتِ آرام» direction and tokens | Keep updated as screens are added |
 | D4 | No formal changelog process before now | History gap | Maintain `CHANGELOG.md` |
 | D5 | Skills may change upstream | Instruction drift | Pin/review before updates |
 | D6 | `laravel-expert` mentions Laravel 10/11+ | Outdated guidance risk | Verify against Laravel 13 docs |

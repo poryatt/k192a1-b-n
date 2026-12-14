@@ -141,6 +141,24 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Not done in F03:** payroll runs/payslips (payslip immutability not end-to-end testable), backdated correction workflow, database-level overlap exclusion, legal allowance catalogue, P2-02b hardening (user admin/password reset, read-only auditor, dedicated hash key, MySQL 8.4 run). No gate moved.
 
+## 2026-12-14 — Identity and organization hardening (P2-02b, prototype application scope)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 81 | Added enumeration-resistant password reset | Forgot/reset routes with `throttle:5,1`; generic response for sent/unknown and broker-throttled requests, uniform `429` from route throttling; Laravel broker single-use/expiring token; Persian notification; weak/mismatched passwords do not consume token; invalid/expired token Persian error | Done |
+| 82 | Revoked sessions and audited credential events | Successful reset rotates `remember_token`, deletes `sessions` rows, writes `auth.password_reset`; request writes `auth.password_reset_requested`; audit payloads contain no credentials | Done |
+| 83 | Added owner-only user administration | `/settings/users` list/create/deactivate/activate; `users.view`/`users.manage` only for owner; role allowlist; Persian validation; email normalized before uniqueness check; 12+ character password with letters/numbers/symbols; `user.created` audit | Done |
+| 84 | Enforced organization/self/last-owner safeguards | `UserPolicy` same-company/non-self checks; controller refuses deactivating last active owner; deactivation suspends, clears remember token, deletes sessions; activation restores access; both audited | Done |
+| 85 | Hardened login/session behavior | Email normalized to lowercase/trim for login, password-reset requests, and user creation (before uniqueness); suspended user with an existing session logged out on next request; created user can log in with assigned password | Done |
+| 86 | Added read-only accountant audit access | `accountant` gets `audit.view`; no write permissions/users access; own-company audit read tested; sensitive-screen write denial tested; HR still denied audit | Done |
+| 87 | Added dedicated national-ID hash key | `NationalIdHashKey` + `config/privacy.php`; configured key wins; local/testing APP_KEY fallback only; staging/production/blank keys fail closed; tests cover stability, precedence, fallback, fail-closed | Done |
+| 88 | Made test config self-contained | `phpunit.xml` deterministic non-secret `APP_KEY` and `NATIONAL_ID_HASH_KEY`; `.env.example` documents generation/stability/fail-closed rule | Done |
+| 89 | Ran tests, style, verification, MariaDB non-parity run, and browser checks | 76 tests / 390 assertions on SQLite; same suite 76/390 on separate MariaDB 11.8.10 `kabin_payroll_test` (24 tables, non-parity); Pint; `sh scripts/verify`; browser pass for forgot/reset, users list/create, accountant audit at 390/768/1024/1440 px with 0 overflow/console errors | Done |
+| 90 | Recorded decisions and the MySQL 8.4 gap | ADR-016; [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md); plan/security/schema/requirements/README/handoff updated | Done |
+| 91 | Attempted MySQL 8.4 verification | **Blocked** — host has MariaDB 11.8.10 only; `apk search mysql-server/mysqld` returned no package, no Docker/Podman, no MySQL 8.4 binary. No MySQL 8.4 result is claimed; P2-02b acceptance remains open | Blocked |
+
+**Not done in P2-02b:** MySQL 8.4 test/migration run, real reset-email delivery, user edit/role-change/delete/admin-initiated password reset, and time-boxed support access. The accountant role remains read-only by design. No gate moved.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
@@ -151,6 +169,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - 2026-12-13 Phase 1 prep check: 51 Markdown files (excluding `vendor/`) had no broken relative links and balanced code fences; `G1_TRACKER.tsv` and `G1_CODING_SHEET.csv` have 17 fields per row. This checks formatting only, not content accuracy or legal validity.
 - 2026-12-13 owner-directed runtime check: MariaDB `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`; `php artisan migrate:status` shows 3 migrations / 9 tables; `curl /` → 200; `sessions` row written; `storage/logs/laravel.log` 0 bytes; root@localhost uses `unix_socket`; TCP root login denied; `scripts/dev-services status` → both up.
 - 2026-12-14 F03 check: `php artisan test` 50/50 (209 assertions), `./vendor/bin/pint` passed, `sh scripts/verify` all checks passed; four F03 migrations applied on MariaDB 11.8.10; `DemoDataSeeder` run twice with no duplicate rows; browser pass (Chromium 158) 0 overflow and 0 console errors on five pages at four widths. No legal value was added.
+- 2026-12-14 P2-02b check: `php artisan test` 76/76 (390 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 76/76 (390 assertions) on MariaDB 11.8.10 (non-parity), Pint passed, `sh scripts/verify` passed; `RolesAndPermissionsSeeder` re-run; Chromium 158 browser pass verified forgot/reset, owner user list/create, and accountant read-only audit at 390/768/1024/1440 px with 0 overflow/console errors. **MySQL 8.4 was not run**; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

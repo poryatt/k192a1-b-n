@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\AllowanceTypeController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Organization\ContractController;
 use App\Http\Controllers\Organization\EmployeeController;
 use App\Http\Controllers\Organization\OrganizationController;
 use App\Http\Controllers\Organization\SalaryChangeController;
+use App\Http\Controllers\Settings\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -18,6 +21,16 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [LoginController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('login.store');
+
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('password.store');
 });
 
 Route::middleware(['auth', 'active'])->group(function (): void {
@@ -55,6 +68,12 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::get('/settings/company', [CompanySettingsController::class, 'edit'])->name('settings.company.edit');
     Route::put('/settings/company', [CompanySettingsController::class, 'update'])->name('settings.company.update');
+
+    Route::get('/settings/users', [UserController::class, 'index'])->name('settings.users.index');
+    Route::get('/settings/users/create', [UserController::class, 'create'])->name('settings.users.create');
+    Route::post('/settings/users', [UserController::class, 'store'])->name('settings.users.store');
+    Route::post('/settings/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('settings.users.deactivate');
+    Route::post('/settings/users/{user}/activate', [UserController::class, 'activate'])->name('settings.users.activate');
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
 });

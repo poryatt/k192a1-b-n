@@ -117,6 +117,10 @@
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5M12 8h.01" />
             @break
+        @case('mail')
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3 7 9 6 9-6" />
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
     @endswitch

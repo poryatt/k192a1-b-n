@@ -1,8 +1,10 @@
 # Security and Privacy
 
-**Status:** Proposed baseline  
+**Status:** Proposed baseline; controls marked “implemented (prototype)” below are verified only for the non-production prototype
 **Scope:** Application, data, deployment, and operations  
 **Rule:** A control is not “implemented” until it exists in code and has been verified.
+
+> **Prototype implementation note (2026-12-14):** P2-02b added owner user administration, password reset, read-only accountant audit access, and a fail-closed dedicated national-ID hash key. Evidence and trade-offs are in ADR-016 and `docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`. MySQL 8.4 parity, email delivery, time-boxed support access, and the full pre-pilot security suite remain open.
 
 ---
 
@@ -48,6 +50,8 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - Password reset tokens single-use, expiring, throttled.
 - 2FA is **V2** for owner/manager; MVP relies on strong password + throttle + login notification.
 
+**Implemented for the prototype (2026-12-14):** login and password-reset requests normalize email to lowercase/trimmed; suspended users are logged out on the next request; `auth.login`/`auth.logout` are audited. Password reset uses the Laravel broker (`password_reset_tokens`), a single-use expiring token, route-level `throttle:5,1` plus broker throttling, a generic response for sent/unknown and broker-throttled requests, a uniform `429` from route throttling, a Persian notification, a password policy of at least 12 characters with letters/numbers/symbols, session revocation on success, and `auth.password_reset_requested`/`auth.password_reset` audit entries. Weak or mismatched reset passwords do not consume the token (tested). **Not verified:** real email delivery (local mail transport is not configured; tests use the array mailer), 2FA, login notification, idle timeout for privileged roles, and password-history/breach checks.
+
 ## 4. Authorization and tenancy
 
 - spatie/laravel-permission for roles/permissions; Laravel policies for record-level checks.
@@ -58,6 +62,8 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - Exports/downloads re-check authorization and tenant scope at generation and download time.
 - Cross-tenant IDs return 404/403 without leaking existence or data.
 - Support access: consented, time-limited, audited; not a normal tenant role.
+
+**Implemented for the prototype (2026-12-14):** `owner` alone receives `users.view`/`users.manage` and can list, create, deactivate, and activate users in the same company. `UserPolicy` enforces company equality, forbids acting on one's own account, and the controller refuses deactivation of the last active owner. Deactivation suspends the account, clears `remember_token`, deletes its `sessions` rows, and is audited (`user.created`, `user.deactivated`, `user.activated`) with no credentials in payloads. There is no update, delete, role-change, or admin password-reset route. `accountant` receives `audit.view` and only read permissions across current screens; HR remains denied audit. **Not done:** time-boxed support access, user edit/role change/delete, and admin-initiated password reset.
 
 ## 5. Input and output
 
@@ -78,6 +84,8 @@ A breach can cause financial loss, identity theft, employee disputes, and legal 
 - Encryption keys in environment/secret storage, not the repository; rotation procedure documented.
 - Key loss is data loss: back up keys securely and separately from the database.
 - Do not log decrypted values, even at debug level; audit entries store redacted before/after.
+
+**Implemented for the prototype (2026-12-14):** `NATIONAL_ID_HASH_KEY` is required outside `local`/`testing`; `config/privacy.php` fails closed with a `RuntimeException` when it is blank, explaining how to generate it. A configured key always wins. The `APP_KEY` fallback remains only for `local`/`testing` convenience. `.env.example` documents the rule and `phpunit.xml` provides deterministic test-only values. Key rotation/migration remains an operational procedure (not automated).
 
 ## 7. Audit trail
 
@@ -157,6 +165,8 @@ Minimum test coverage before pilot:
 - rate limiting and session fixation;
 - audit immutability (no update/delete path);
 - backup restore.
+
+**Prototype evidence (2026-12-14):** `php artisan test` — 76 tests / 390 assertions on in-memory SQLite; the same suite passed on a separate MariaDB 11.8.10 test database (non-parity, **not** MySQL 8.4). Coverage includes owner user management, self/last-owner/tenant boundaries, password reset enumeration resistance, throttling, single-use/expired/weak-password behavior, session revocation, Persian notification, accountant read-only audit and write denial, HR audit denial, dedicated-key precedence and fail-closed behavior, and credential-free audit payloads. Browser checks covered the forgot/reset and user-admin screens at 390/768/1024/1440 px. **Not run:** MySQL 8.4, real email delivery, full RBAC matrix beyond current screens, independent penetration test, backup restore.
 
 An independent penetration test is required before commercial release. A scanner or checklist is not proof of security.
 

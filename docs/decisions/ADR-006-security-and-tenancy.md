@@ -64,3 +64,4 @@ Adopt this baseline:
 
 - Report security/privacy requirements.
 - `docs/SECURITY.md`; `docs/database/DATABASE_SCHEMA.md` §7.
+- ADR-016 implements the prototype identity hardening (owner user administration, password reset, read-only accountant audit, fail-closed dedicated national-ID key).

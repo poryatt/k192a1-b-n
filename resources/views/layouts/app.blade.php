@@ -33,12 +33,7 @@
     @php
         $shellUser = auth()->user();
         $shellCompany = $shellUser?->company;
-        $roleLabels = [
-            'owner' => 'مالک کسب‌وکار',
-            'hr' => 'منابع انسانی',
-            'accountant' => 'حسابدار',
-        ];
-        $shellRole = $roleLabels[$shellUser?->getRoleNames()->first()] ?? 'کاربر';
+        $shellRole = \App\Models\User::ROLE_LABELS[$shellUser?->getRoleNames()->first()] ?? 'کاربر';
         $initial = $shellUser ? mb_substr($shellUser->name, 0, 1) : 'ک';
     @endphp
 
@@ -102,7 +97,7 @@
                     </div>
                 @endif
 
-                @if ($shellUser?->can('audit.view') || $shellUser?->can('company.manage'))
+                @if ($shellUser?->can('audit.view') || $shellUser?->can('company.manage') || $shellUser?->can('users.view'))
                     <div class="nav-group">
                         <span class="nav-group__label">کنترل و شفافیت</span>
                         @if ($shellUser?->can('audit.view'))
@@ -111,8 +106,14 @@
                                 <span>گزارش رویدادها</span>
                             </a>
                         @endif
+                        @if ($shellUser?->can('users.view'))
+                            <a class="nav-link" href="{{ route('settings.users.index') }}" @if (request()->routeIs('settings.users.*')) aria-current="page" @endif>
+                                <x-icon name="users" />
+                                <span>کاربران</span>
+                            </a>
+                        @endif
                         @if ($shellUser?->can('company.manage'))
-                            <a class="nav-link" href="{{ route('settings.company.edit') }}" @if (request()->routeIs('settings.*')) aria-current="page" @endif>
+                            <a class="nav-link" href="{{ route('settings.company.edit') }}" @if (request()->routeIs('settings.company.*')) aria-current="page" @endif>
                                 <x-icon name="settings" />
                                 <span>تنظیمات شرکت</span>
                             </a>

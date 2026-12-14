@@ -16,6 +16,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:2fXMrdr2XTdDbDBbnIziXw98I2eOsLT7W27hQPAPstg="/>
+        <env name="NATIONAL_ID_HASH_KEY" value="base64:VCtxw5cdF99WlwvFyG1syc7NfRDaAaslMIVU165+UNY="/>
         <env name="APP_DEBUG" value="false"/>
         <env name="APP_LOCALE" value="fa"/>
         <env name="APP_FALLBACK_LOCALE" value="fa"/>

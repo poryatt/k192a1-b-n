@@ -1,6 +1,6 @@
 # Test Strategy
 
-**Status:** Proposed; no tests exist  
+**Status:** Living document; prototype evidence is tracked in §9 and handoff docs. Many planned suites below do not exist yet.
 **Principles:** A test not run is not passing. A green unit test does not prove payroll correctness. Never weaken a test to get a green result.
 
 ---
@@ -61,6 +61,7 @@ Each fixture must include: scenario description, input data, rule pack version/c
 ### 3.2 Feature/integration
 
 - Employee uniqueness (national ID hash), contract overlap, effective-dated salary changes.
+- Identity: login/logout/suspension, email normalization, password reset enumeration resistance/throttling/token expiry/session revocation, owner user administration with tenant/self/last-owner safeguards, accountant read-only audit/write denial, HR audit denial, dedicated hash-key precedence and fail-closed behavior.
 - Attendance import: valid file, duplicate hash, orphan rows, formula injection, 250 rows.
 - Basic leave entry: type/date/approval flows into payroll; full workflow/balances remain V2.
 - Payroll lifecycle: draft → calculated → approved → locked; edit rejection; corrective run; adjustment.
@@ -183,16 +184,17 @@ No merge with failing tests. No weakening tests without explanation and approval
 - No gate or legal rule claimed passed without evidence.
 - `verification-before-completion` applied to the final claim.
 
-## 9. Current test status
+## 9. Current test status (prototype, 2026-12-14)
 
 | Suite | Status |
 |---|---|
-| Unit | None |
-| Feature | None |
-| E2E | None; Playwright/Chromium were smoke-tested in the prior session but are absent in the current container, and no application E2E suite exists |
-| Accessibility | None |
-| Security | None |
+| Unit | None dedicated; some pure behavior (national-ID hash-key resolution) is covered in feature tests |
+| Feature | **76 tests / 390 assertions passed** on in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (non-parity, **not** MySQL 8.4). Covers auth, RBAC/tenancy, organization/employees, F03 contracts/allowances/salary changes, audit, P2-02b identity hardening |
+| E2E | No committed Playwright suite; temporary Chromium 158 harness ran browser checks for layout/F03/auth-user-admin screens (0 overflow/console errors) |
+| Accessibility | No formal keyboard/screen-reader/contrast suite; overflow, zoom, print, and browser smoke checks recorded in handoff/`LAYOUT_VERIFICATION.md` |
+| Security | Partial feature coverage (tenant isolation, role denial, audit immutability, credential-free audit, reset/token/session behavior, key fail-closed); no independent penetration test |
 | Performance | None |
 | Backup/restore | None |
+| MySQL 8.4 | **Not run — blocked** (MariaDB substitution only; P2-02b acceptance open) |
 
-This is expected at initialization and must not be described as “passing”.
+Green feature tests do not prove payroll correctness, accessibility, or production security, and must not be described as MySQL 8.4 evidence.

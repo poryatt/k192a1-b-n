@@ -1,8 +1,10 @@
 # Infrastructure Assessment and Persistence Plan — 2026-12-13
 
-**Status:** Read-only assessment completed. **No persistence change has been executed.**
+**Status:** Historical read-only assessment (2026-12-13). **Update 2026-12-14: the root has since been migrated to the persistent `/dev/sda1` ext4 filesystem.** The tmpfs/blank-disk findings below describe the pre-migration state and are retained as history. A full reboot rehearsal and off-host backups remain outstanding. See [`handoff/CURRENT_STATE.md`](handoff/CURRENT_STATE.md).
 **Scope:** Answers the owner's questions about the runtime type, physical storage, ephemerality, VMware persistence, and Windows access.
 **Constraint:** MariaDB is kept; MySQL is not installed or substituted. Phase 1 interviews and Phase 2 implementation are paused.
+
+> **Read this as history, not current state.** The persistence plan was executed later; the durable-host and backup requirements still apply.
 
 ---
 

@@ -35,12 +35,13 @@ class DashboardAndAuditTest extends TestCase
             ->assertDontSee('محاسبه شد');
     }
 
-    public function test_audit_log_is_visible_to_owner_only_and_scoped_to_the_company(): void
+    public function test_audit_log_is_visible_to_owner_and_read_only_accountant_and_scoped_to_the_company(): void
     {
         $companyA = $this->makeCompany();
         $companyB = $this->makeCompany();
         $ownerA = $this->makeUser($companyA, 'owner');
         $accountant = $this->makeUser($companyA, 'accountant');
+        $hr = $this->makeUser($companyA, 'hr');
 
         AuditLog::record('branch.created', Branch::class, 1, $companyA->id, after: ['name' => 'شعبهٔ من']);
         AuditLog::record('branch.created', Branch::class, 2, $companyB->id, after: ['name' => 'شعبهٔ دیگر']);
@@ -51,7 +52,14 @@ class DashboardAndAuditTest extends TestCase
             ->assertSee('branch.created')
             ->assertDontSee('شعبهٔ دیگر');
 
-        $this->actingAs($accountant)->get('/audit-logs')->assertForbidden();
+        $this->actingAs($accountant)
+            ->get('/audit-logs')
+            ->assertOk()
+            ->assertSee('فقط خواندنی')
+            ->assertSee('branch.created')
+            ->assertDontSee('شعبهٔ دیگر');
+
+        $this->actingAs($hr)->get('/audit-logs')->assertForbidden();
     }
 
     public function test_owner_can_update_company_identity_and_it_is_audited(): void

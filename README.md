@@ -6,7 +6,7 @@ A Persian-first, RTL payroll and insurance control cabin for Iranian SMEs (initi
 
 > **Current status: non-production prototype — organization, employee and contract foundation. No payroll feature exists.**
 >
-> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login, RBAC, tenant-scoped organization and employee records, encrypted national IDs, contracts, allowance types/values, effective-dated salary changes, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 50 feature tests pass. On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and durable storage have not been provisioned**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011, ADR-012 and ADR-015.
+> The repository contains Laravel 13.46.0 with a Persian RTL shell plus a working-but-explicitly-non-production slice: session login and password reset, RBAC, owner user administration, read-only accountant audit, tenant-scoped organization and employee records, encrypted national IDs with a fail-closed dedicated hash key, contracts, allowance types/values, effective-dated salary changes, append-only audit, and synthetic demo data. Frontend assets are vendored locally; 76 feature tests pass on in-memory SQLite and the same suite passed on a separate MariaDB 11.8.10 test database (non-parity). On 2026-12-13 the owner directed use of this Alpine VM; Apache 2.4.72 + PHP 8.4.28 + **MariaDB 11.8.10** run locally. It is **not** a payroll product, and **MySQL 8.4/PHP-FPM/TLS parity and the P2-02b MySQL 8.4 acceptance run have not been completed**. No validation gate has been passed. See [`docs/handoff/CURRENT_STATE.md`](docs/handoff/CURRENT_STATE.md), ADR-011, ADR-012, ADR-015 and ADR-016.
 
 ---
 
@@ -115,7 +115,7 @@ See [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/decisions/`](docs/deci
 
 The OpenCode agent currently runs on **Alpine Linux 3.25** with PHP 8.4.28, Composer 2.11.4 (PHAR under PHP 8.4), Git 2.56.1, Bash 5.3.9, Apache 2.4.72 + mod_php, **MariaDB 11.8.10**, and **30 installed skills** (restored from pinned commits and manifest-verified 30/30 on 2026-12-13). Laravel 13.46.0 is scaffolded; migrations and DB-backed sessions work.
 
-**Not installed here:** MySQL 8.4, PHP-FPM, TLS, Chromium/Playwright, Node/npm, Python, and jq. Tests use in-memory SQLite. MariaDB is a **documented substitution**, not **MySQL 8.4** parity. Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4; its `composer` package depends on PHP 8.5. The VM boots from the Alpine ISO and its root is **tmpfs (RAM)**, so a **VM reboot** loses packages, database data, and `.env`; `/dev/sda` (7 GiB) is blank.
+**Not installed here:** MySQL 8.4, PHP-FPM, and TLS. Tests default to in-memory SQLite; the full suite also passed on a separate MariaDB 11.8.10 test database (non-parity). MariaDB is a **documented substitution**, not **MySQL 8.4** parity; Alpine's `mysql` package is MariaDB 11.8, not Oracle MySQL 8.4. Chromium 158 and Node 26 exist only in the temporary `/tmp/opencode/browser` harness (not project dependencies). Root is on the persistent `/dev/sda1`; a full reboot rehearsal and off-host backups remain outstanding. See [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
 
 Start/stop the local services with:
 
@@ -124,7 +124,7 @@ sh scripts/dev-services start
 sh scripts/dev-services status
 ```
 
-The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). The container is ephemeral: installed skills/tools may disappear between sessions; the manifest and this document are how the next session proves what it has.
+The agent environment is **not** the production environment. See [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md), [`AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`](AI_HANDOFF_AND_ENVIRONMENT_SETUP.md), [`docs/decisions/ADR-007-environment-and-tooling.md`](docs/decisions/ADR-007-environment-and-tooling.md), and [`docs/handoff/KNOWN_ISSUES.md`](docs/handoff/KNOWN_ISSUES.md). Root is now on the persistent `/dev/sda1`, but a reboot rehearsal and off-host backups have not been completed; do not assume production durability.
 
 Do not treat a passing local shell test as evidence of payroll correctness, MySQL behaviour, or browser accessibility.
 
@@ -134,9 +134,9 @@ After `php artisan migrate:fresh --seed`, open `/login` and use one of these **s
 
 | Email | Role | Can do |
 |---|---|---|
-| `owner@kabin.test` | owner | organization, employees, company settings, audit |
-| `hr@kabin.test` | hr | view organization, manage employees |
-| `accountant@kabin.test` | accountant | read organization and employees |
+| `owner@kabin.test` | owner | organization, employees, contracts, allowances, company settings, users, audit |
+| `hr@kabin.test` | hr | view organization; manage employees, contracts, and allowances; no audit or users |
+| `accountant@kabin.test` | accountant | read-only view of organization, employees, contracts, allowances, and audit |
 
 Never use demo credentials or seeded data outside this prototype. The login page shows the same credentials.
 
@@ -155,16 +155,16 @@ Never use demo credentials or seeded data outside this prototype. The login page
 
 ## 8. Next action
 
-**Decision requested:** provide a **MySQL 8.4** host or persistent VM when parity is required, and provide durable storage/backups for the current tmpfs host; confirm the application license.
+**Decision requested:** provide a **MySQL 8.4** host to close P2-02b's acceptance item and verify parity (or explicitly accept continuing with that item blocked); verify a full reboot and set up off-host backups; confirm the application license.
 
-On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine VM**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; framework migrations and DB-backed sessions are verified. The VM still boots from the Alpine live ISO, so see [`docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](docs/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md) for the persistence plan. The local scaffold is committed at `6e9980a`.
+On 2026-12-13 the owner approved preparing validation assets first, authorized the Phase 2 prototype only after Phase 0, authorized Phase 0 start (§3.1 of the owner decision), and then directed that the product run **on this Alpine VM**. Apache 2.4.72 + PHP 8.4.28 + MariaDB 11.8.10 now run locally; migrations, seeders, DB-backed sessions, and the 76-test suite are verified on the non-parity runtime. Root is now the persistent `/dev/sda1`; a reboot rehearsal and off-host backups are still outstanding.
 
 The next executable steps are:
 
 1. Keep the local runtime healthy with `sh scripts/dev-services start`; run `sh scripts/verify`.
-2. Add MySQL 8.4/PHP-FPM/TLS and durable storage on a parity host when available, then record the evidence in [`docs/handoff/PHASE0_COMPLETION.md`](docs/handoff/PHASE0_COMPLETION.md) (N3).
-3. Run the browser/keyboard/print pass once Chromium or a staging URL is available.
-4. Perform the N4a fresh-machine rehearsal and finish the remaining Phase 0 fields.
+2. Provide a MySQL 8.4 host and run `php artisan migrate:fresh --seed --force` plus the full suite there to close P2-02b's MySQL 8.4 acceptance item; record exact results per [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) (and PHP-FPM/TLS parity when exposed).
+3. Run the focused keyboard/screen-reader/contrast pass on the existing screens; overflow, zoom, print, and browser smoke checks are already recorded.
+4. Verify a full reboot, set up off-host backups, perform the N4a fresh-machine rehearsal, and finish the remaining Phase 0 fields.
 5. Complete the Phase 1 consent fields and protocol lock, then begin the 15 interviews.
 
 Full production implementation remains blocked by G1, G2 and G4. See [`docs/handoff/NEXT_STEPS.md`](docs/handoff/NEXT_STEPS.md) and [`docs/validation/OWNER_DECISION_2026-12-13.md`](docs/validation/OWNER_DECISION_2026-12-13.md).

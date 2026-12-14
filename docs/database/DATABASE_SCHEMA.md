@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, and `salary_changes`. All other tables remain design-only.  
-**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite. Neither is MySQL 8.4 evidence.  
+**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, and `salary_changes`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
+**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database. Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
 ---
@@ -33,7 +33,7 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 | `branches` | Company locations | `company_id`, `name`, `code`, `insurance_no?`, `address`; `UNIQUE(company_id, code)` |
 | `departments` | Org units | `company_id`, `branch_id?`, `name`, `parent_id?`; `UNIQUE(company_id, name, parent_id)` |
 | `positions` | Job titles | `company_id`, `title`, `code`; `UNIQUE(company_id, code)` |
-| `users` | Login accounts | `company_id`, `employee_id?`, `name`, `email`, `password`, `status`; `UNIQUE(email)`; `last_login_at` |
+| `users` | Login accounts | `company_id`, `employee_id?`, `name`, `email` (normalized lowercase), `password`, `status` (`active`/`suspended`), `last_login_at`; `UNIQUE(email)`; no delete route; owner user administration is create/list/deactivate/activate only and audits `user.created`/`user.deactivated`/`user.activated` |
 | `roles` | RBAC roles | spatie table; `company_id?` if per-tenant roles are enabled |
 | `permissions` | RBAC permissions | spatie table |
 | `model_has_roles` | User-role pivot | spatie standard |
@@ -159,7 +159,7 @@ Enforce invariants in services/value objects too; DB constraints are the last li
 
 | Data | Storage |
 |---|---|
-| National ID | `national_id_encrypted` (AES-256 via Laravel), `national_id_hash` (HMAC-SHA-256, separate key), `national_id_last4` |
+| National ID | `national_id_encrypted` (AES-256 via Laravel), `national_id_hash` (HMAC-SHA-256, separate `NATIONAL_ID_HASH_KEY`), `national_id_last4`. A dedicated key is mandatory outside `local`/`testing`; `APP_KEY` fallback is local/testing-only and the app fails closed otherwise (ADR-016). |
 | Bank account/Sheba | encrypted + last 4 for display; optional hash if exact lookup needed |
 | Dependents' national ID | encrypted + hash |
 | Passwords | Argon2id hash (Laravel) |
@@ -211,3 +211,5 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `salary_changes` | `2026_12_14_000400_create_salary_changes_table.php` | Append-only; old/new base snapshots; unique effective date per contract; approver FK |
 
 The prototype adds no payroll, attendance, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.
+
+P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`. The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

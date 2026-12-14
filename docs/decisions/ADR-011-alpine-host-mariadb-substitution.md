@@ -1,10 +1,12 @@
 # ADR-011: Owner-Directed Alpine Host and MariaDB 11.8 Substitution
 
-- **Status:** Accepted (2026-12-13) — owner-directed environment; MySQL 8.4 parity remains open
+- **Status:** Accepted (2026-12-13) — owner-directed environment; **storage clause updated 2026-12-14** (root migrated to `/dev/sda1`); MariaDB substitution and MySQL 8.4 parity gap remain
 - **Date:** 2026-12-13
 - **Deciders:** Owner (explicit instruction), Engineering
 - **Supplements:** ADR-010 (partially superseded: SQLite-only runtime and “no MariaDB” clauses)
 - **Related:** ADR-002, ADR-007, `docs/handoff/PHASE0_COMPLETION.md`, `docs/handoff/CURRENT_STATE.md`
+
+> **Update 2026-12-14:** the root filesystem is now the persistent `/dev/sda1` ext4 partition (6.8 GiB), so decision item 8's “tmpfs root” premise no longer applies. A full reboot rehearsal and off-host backups are still missing. MariaDB 11.8.10 remains the local database and is **not** MySQL 8.4 parity.
 
 ## Context
 

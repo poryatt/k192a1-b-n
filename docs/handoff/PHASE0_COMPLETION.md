@@ -1,10 +1,10 @@
 # Phase 0 Completion Record
 
 **Status:** **Partially complete — local scaffold verified; target-host parity NOT complete**
-**Date:** 2026-12-13
+**Date:** 2026-12-13 (runtime/persistence updated 2026-12-14)
 **Related:** `docs/plans/IMPLEMENTATION_PLAN.md` §2, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md` §6/§9, `docs/handoff/NEXT_STEPS.md` N2–N4a
 
-> This record replaces the template for the fields that are actually evidenced. **On 2026-12-13 the owner directed that the product be built and run on this Alpine VM, not on a separate VM/VPS.** Apache and MariaDB now run here, inside the VM's live-ISO/RAM session. MySQL 8.4 parity, PHP-FPM, TLS, persistent disk, and the fresh-machine rehearsal remain **NOT DONE**. Do not read this document as final Phase 0 acceptance.
+> This record replaces the template for the fields that are actually evidenced. **On 2026-12-13 the owner directed that the product be built and run on this Alpine VM, not on a separate VM/VPS.** Apache and MariaDB run here. **Update 2026-12-14:** the root filesystem was migrated from tmpfs to the persistent `/dev/sda1`, and a browser plus P2-02b application hardening were added; a full reboot rehearsal and off-host backups remain **NOT DONE**. MySQL 8.4 parity, PHP-FPM, and TLS remain **NOT DONE**, and P2-02b's MySQL 8.4 acceptance run is blocked. Do not read this document as final Phase 0 acceptance. Current detail: [`CURRENT_STATE.md`](CURRENT_STATE.md).
 
 ---
 
@@ -49,7 +49,7 @@
 | MySQL | `mariadb --version` | **MySQL 8.4 NOT INSTALLED.** Alpine packages **MariaDB 11.8.10**, now installed and used as the local runtime database (owner-directed). It is **not** Oracle MySQL 8.4 |
 | MySQL connection | `mariadb -h127.0.0.1 -e "SELECT VERSION(), @@character_set_server, @@collation_server, @@time_zone;"` | `11.8.10-MariaDB`, `utf8mb4`, `utf8mb4_unicode_ci`, `+00:00`. **MySQL 8.4 connection NOT RUN.** |
 | Apache | `httpd -v` | `Server version: Apache/2.4.72 (Unix)` — local host; `php84-apache2` mod_php, not PHP-FPM/TLS parity |
-| Node / npm (if used) | `node --version` / `npm --version` | NOT INSTALLED; not used (no Vite/npm runtime) |
+| Node / npm (if used) | `node --version` / `npm --version` | Installed later (Node 26.15.0 / npm 12.2.3, 2026-12-14); not used by the app (no Vite/npm runtime) |
 | Git | `git --version` | `git version 2.56.1` |
 | Bash (needed by installer script) | `bash --version` | `GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)` |
 | OpenCode | `opencode --version` | `opencode v2.5.1` |
@@ -203,7 +203,7 @@ verified=30 mismatched=0 missing=0
 - [x] Pint passes.
 - [x] `composer audit` recorded (no advisories).
 - [x] Local assets load without CDN requests.
-- [ ] RTL shell renders; keyboard focus visible. **Rendered and CSS present; no browser/keyboard pass run.**
+- [ ] RTL shell renders; keyboard focus visible. **Browser-rendered 2026-12-14 with overflow/console/print/zoom checks; formal keyboard, screen-reader, and measured-contrast checks remain open.**
 - [ ] Queue worker and scheduler commands documented. **Documented, not exercised.**
 - [ ] Backup/restore smoke test recorded. **NOT DONE — database exists, but no backup/restore has been exercised.**
 - [x] No real employee/payroll data exists.
@@ -224,7 +224,7 @@ verified=30 mismatched=0 missing=0
 
 ## 10. Owner-directed local running environment (not MySQL 8.4 parity)
 
-On 2026-12-13 the owner directed that the product run **on this Alpine VM**, not on another VM/VPS, and supplied root credentials. This section records what actually runs. The earlier temporary Apache/MariaDB smoke is retained as history; the current state is the running local environment, which is **a live-ISO session with a tmpfs root backed by RAM**.
+On 2026-12-13 the owner directed that the product run **on this Alpine VM**, not on another VM/VPS, and supplied root credentials. This section records what actually runs. The earlier temporary Apache/MariaDB smoke and the tmpfs-root state are retained as history; **as of 2026-12-14 the root is the persistent `/dev/sda1` ext4 filesystem**, and a full reboot rehearsal remains outstanding.
 
 ### Apache 2.4.72 + mod_php
 
@@ -245,13 +245,13 @@ On 2026-12-13 the owner directed that the product run **on this Alpine VM**, not
 - HTTP request through Apache wrote a row to `sessions` via MariaDB; this proves the Apache → PHP → MariaDB path works locally.
 - Start/stop/status: `sh scripts/dev-services {start|stop|restart|status}`.
 - **This is MariaDB, not MySQL 8.4.** MySQL 8.4 defaults (`utf8mb4_0900_ai_ci`, its own `sql_mode`), replication, and MySQL-specific behaviour remain unverified.
-- **Ephemeral storage:** `/` and `/home/project` are on a 1.2 GB **tmpfs (RAM)**. The VM boots from the `alpine-virt 3.25.0` ISO; `/dev/sda` (7 GiB) is **blank**. A **VM reboot** loses packages, database data, and `.env`. This cannot be the production host without a disk installation and backups. Plan: [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md).
-- Disk after install: about **143 MB free**; avoid adding large packages.
+- **Persistent storage (updated 2026-12-14):** `/` and `/home/project` are on **`/dev/sda1` (6.8 GiB ext4)**; MariaDB data and `.env` now survive a normal reboot in principle. **Not yet proven:** a full reboot rehearsal, boot-order/service autostart, and off-host database/project/key backups. The Alpine ISO is still attached as `/dev/sr0`. Do not treat persistence as production durability until the rehearsal and backups exist. Original plan/history: [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md).
+- Disk after packages/data: about **3.0 GiB free**; avoid adding large packages.
 
 ## 11. Known gaps and next steps
 
-- Gaps: **MySQL 8.4** not installed; the runtime uses MariaDB 11.8.10 by owner direction. PHP-FPM and TLS not configured. No persistent disk (tmpfs), no off-host backup. No browser, keyboard, screen-reader, contrast, or zoom pass; no queue/scheduler/backup exercise; no fresh-machine rehearsal; license not chosen; 1405 values unverified; no 1406 values.
-- Deferred items (with reason): domain schema and payroll features (blocked by gates and Phase 2 approval); auth/RBAC (not needed for the shell); MySQL 8.4 validation (unavailable on Alpine).
+- Gaps: **MySQL 8.4** not installed; the runtime uses MariaDB 11.8.10 by owner direction. PHP-FPM and TLS not configured. Root is persistent but a full reboot rehearsal and off-host backup are missing. Browser overflow/console/print/zoom checks now exist; formal keyboard, screen-reader, and measured-contrast checks do not. No queue/scheduler/backup exercise; no fresh-machine rehearsal; license not chosen; 1405 values unverified; no 1406 values. P2-02b's MySQL 8.4 acceptance run is blocked.
+- Deferred items (with reason): payroll features (blocked by gates); MySQL 8.4 validation (unavailable on Alpine); user edit/role-change/delete and admin-initiated password reset (not in the P2-02b scope). Auth/RBAC and P2-02b application scope were implemented later as a non-production prototype, not as Phase 0 scope.
 - Exact next step for the next session: run `sh scripts/dev-services start`; verify `sh scripts/verify` and HTTP; then continue Phase 1. To close MySQL 8.4 parity, a host with MySQL 8.4 or an approved persistent VM is still required.
 - Next session should read: `AGENTS.md`, `AI_HANDOFF_AND_ENVIRONMENT_SETUP.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, ADR-011.
 - **Owner action:** rotate the root password shared in chat; it is not stored in this repository.
@@ -261,6 +261,6 @@ On 2026-12-13 the owner directed that the product run **on this Alpine VM**, not
 - Completed by: OpenCode agent (Phase 0 local scaffold).
 - Date: 2026-12-13.
 - Reviewed by: **Owner review pending.**
-- Notes: This record is honest about the split between the local running environment and target parity. Phase 0 is **not** fully accepted until the MySQL 8.4/browser items and §9 are complete, or the owner records a documented, time-boxed exception. On 2026-12-13 the owner directed this container as the host; ADR-011 records the MariaDB substitution and the ephemeral-storage risk.
+- Notes: This record is honest about the split between the local running environment and target parity. Phase 0 is **not** fully accepted until the MySQL 8.4/PHP-FPM/TLS items, reboot/backup rehearsal, and §9 are complete, or the owner records a documented, time-boxed exception. On 2026-12-13 the owner directed this VM as the host; ADR-011 records the MariaDB substitution. The 2026-12-14 root migration moves storage to `/dev/sda1`, but persistence is not yet rehearsed.
 
 **Rule:** If any required field is blank, Phase 0 is not complete. Do not replace missing evidence with a narrative claim.

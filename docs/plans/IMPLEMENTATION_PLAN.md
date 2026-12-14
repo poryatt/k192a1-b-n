@@ -117,7 +117,7 @@
 
 ## 4. Phase 2 — Non-production prototype (approval required)
 
-**Execution status (2026-12-14):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done.** **P2-02 is partially done:** auth, tenancy, organization, employee foundation, RBAC, audit, demo data; contracts/allowances/salary changes are now implemented as a prototype (F03, N4c) with 50 feature tests, but **P2-02b (password reset, user administration, read-only auditor, dedicated hash key, MySQL 8.4 run) is still not started** and was intentionally not allowed to block F03. The UI/typography and layout passes are implemented and browser-verified (owner review pending). P2-03 through P2-06 are not started.
+**Execution status (2026-12-14):** Owner authorized the non-production prototype with synthetic data. **P2-01 is done.** **P2-02 is partially done:** auth, tenancy, organization, employee foundation, RBAC, audit, demo data; contracts/allowances/salary changes are implemented as a prototype (F03, N4c); P2-02b password reset, owner user administration, read-only accountant audit, and dedicated national-ID hash key are implemented and tested (**76 feature tests / 390 assertions**). **P2-02b's MySQL 8.4 run is still blocked** (host has MariaDB 11.8.10 only), so its acceptance item is not fully closed. The UI/typography and layout passes are implemented and browser-verified (owner review pending). P2-03 through P2-06 are not started.
 
 ### P2-01 Scope and labelling
 
@@ -128,7 +128,7 @@
 
 - Company/branch/employee/contract migrations + minimal screens; tenant scope; audit base.
 - **Acceptance:** create/edit synthetic employee; cross-tenant access denied; audit entry written.
-- **Execution (2026-12-14):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, contracts/allowance types/allowance values/effective-dated salary changes (F03), append-only audit, synthetic seeder, 50 feature tests (209 assertions), MariaDB migrations/seeding (idempotent seed re-run) and browser checks for the F03 screens. **Not done:** bank/dependents/documents, user administration, formal a11y pass, MySQL 8.4 run.
+- **Execution (2026-12-14):** **Partial — done:** company/branch/department/position/employee migrations, tenant global scope, login/RBAC, employee screens, organization screens, contracts/allowance types/allowance values/effective-dated salary changes (F03), password reset, owner user administration, read-only accountant audit, dedicated national-ID hash key (P2-02b application scope), append-only audit, synthetic seeder, **76 feature tests (390 assertions)**, MariaDB migrations/seeding (idempotent seed re-run), and browser checks for the F03/auth/user-admin/audit screens. **Not done:** bank/dependents/documents, formal a11y pass, MySQL 8.4 run.
 
 ### P2-02a UI system and typography (owner-directed, before feature work)
 
@@ -146,14 +146,14 @@
 
 - Add password reset and administrative user management; add a read-only accountant/auditor role; add a dedicated `NATIONAL_ID_HASH_KEY`; run the suite on MySQL 8.4.
 - **Acceptance:** owner can create/deactivate users; accountant can read audit without write access; MySQL 8.4 run recorded.
-- **Execution:** **not started.** Note: F03 (P2-02c) was implemented before this task; see ADR-015.
+- **Execution (2026-12-14):** **Application scope done; MySQL 8.4 acceptance blocked.** Delivered: Persian forgot/reset password flow with generic (enumeration-resistant) responses, `throttle:5,1`, single-use expiring broker token, Persian notification, session revocation, and audit; owner-only user list/create/deactivate/activate with role allowlist, Persian validation, same-company/self/last-active-owner protection, session revocation, and credential-free audit; `accountant` read-only `audit.view` (no write permissions); dedicated `NATIONAL_ID_HASH_KEY` required outside `local`/`testing` with fail-closed behavior; deterministic test keys in `phpunit.xml`; login email normalization and immediate blocking of suspended users. **Evidence:** 76 tests / 390 assertions on SQLite and the same suite on a separate MariaDB 11.8.10 test database (non-parity); Pint; `sh scripts/verify`; browser checks at 390/768/1024/1440 px with 0 overflow/console errors; ADR-016; [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). **Not done:** MySQL 8.4 run (blocked; no MySQL 8.4 host/package/Docker), real email delivery, user edit/role-change/delete/admin password reset, time-boxed support access. P2-02b cannot be marked complete until the MySQL 8.4 run is recorded. F03 (P2-02c) was implemented before this task; see ADR-015.
 
 ### P2-02c Contracts, allowance values and effective-dated salary changes (F03)
 
 - **Status:** **Done as a non-production prototype (2026-12-14); owner review pending.** Four new tables; contract overlap blocking per employee; allowance types/values effective-dated with required source; owner-approved salary changes with reason and append-only history; Persian RTL screens; synthetic demo data.
 - **Acceptance:** overlap in the same company is blocked; allowance values require effective date and source; salary changes require approver and reason; cross-tenant access denied; Persian validation messages; tests, Pint, `verify`, and browser checks pass; no payroll calculation added. Historical-payslip immutability awaits F11+ payroll runs.
-- **Evidence:** 50 tests / 209 assertions; ADR-015; browser pass.
-- **Scope note:** P2-02b remains open; F03 defaults (overlap scope, owner-only approval, no legal allowance seed) are recorded in ADR-015 for owner confirmation.
+- **Evidence:** 50 tests / 209 assertions at completion (now 76 / 390 after P2-02b); ADR-015; browser pass.
+- **Scope note:** P2-02b remains open only for the MySQL 8.4 run; F03 defaults (overlap scope, owner-only approval, no legal allowance seed) are recorded in ADR-015 for owner confirmation.
 
 ### P2-03 Draft rule pack + basis screen
 

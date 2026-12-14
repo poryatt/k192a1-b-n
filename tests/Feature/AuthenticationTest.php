@@ -79,6 +79,35 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_email_is_normalized_to_lowercase(): void
+    {
+        $company = $this->makeCompany();
+        $user = $this->makeUser($company, 'owner', ['email' => 'owner@example.test']);
+
+        $this->post('/login', [
+            'email' => 'OWNER@EXAMPLE.TEST',
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_suspended_user_with_an_existing_session_is_logged_out_on_the_next_request(): void
+    {
+        $company = $this->makeCompany();
+        $user = $this->makeUser($company, 'owner');
+
+        $this->actingAs($user);
+
+        $user->forceFill(['status' => 'suspended'])->save();
+
+        $this->get('/dashboard')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_a_user_can_log_out_and_the_event_is_audited(): void
     {
         $company = $this->makeCompany();

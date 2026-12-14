@@ -122,11 +122,7 @@ Rules applied:
 | Local checks | `php artisan test --compact` 31/31, 116 assertions; Pint; `sh scripts/verify` (now includes a typography section) |
 | Automated regression | `tests/Feature/RtlShellTest.php` asserts the local preload path is present |
 
-**Not verified:** an actual browser session (Chrome/Firefox/WebKit) on desktop and mobile widths.
-This VM has no browser engine and ~75 MB free on a tmpfs root; `apk add firefox-esr` needs
-~717 MiB. Font rendering was verified by rasterising text with the same font binary through
-Fontconfig/Pango, not through the application's DOM. Screenshot, console-error and
-layout-clipping checks therefore remain **unverified** until a browser is available.
+**Browser verification update (2026-12-14):** Chromium 158 rendered the application over HTTP at 390/768/1024/1440 px and 200 % zoom; the local Vazirmatn font loaded, console errors were zero, and the layout/F03/auth/user-admin pages showed no horizontal overflow. Earlier, before a browser was available, font rendering was verified by rasterising text with the same font binary through Fontconfig/Pango rather than through the application's DOM. Screenshot, console-error, and layout-clipping checks are now done for the listed pages; a formal keyboard, screen-reader, and measured-contrast pass remains open.
 
 ## 6. Updating the font
 

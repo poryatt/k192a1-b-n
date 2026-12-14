@@ -198,7 +198,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - audit entries include actor, action, entity, before/after (redacted), reason, request ID, timestamp;
   - application code has no update/delete path for audit rows.
 - **Primary tables:** `users`, `roles`, `permissions`, `model_has_roles`, `role_has_permissions`, `audit_logs`.
-- **Prototype status (2026-12-13):** **Partial.** Existing routes use server-side permission/policy checks; cross-tenant and role-denial paths are tested; `audit_logs` is append-only with no update/delete route. A read-only accountant/auditor role, time-boxed support access, and redaction review for every future entity are **not** done.
+- **Prototype status (2026-12-14):** **Partial.** Existing routes use server-side permission/policy checks; cross-tenant and role-denial paths are tested; `audit_logs` is append-only with no update/delete route. P2-02b added owner-only user administration (`users.view`/`users.manage`), a read-only `accountant` audit role (`audit.view`, no write permissions), self/last-active-owner protection, immediate session revocation on suspension/password reset, and credential-free audit entries. Time-boxed support access, user edit/role-change/delete, admin-initiated password reset, and redaction review for every future entity are **not** done. See ADR-016.
 
 ### F17 — Backup and restore
 
@@ -275,6 +275,8 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
 | Backup/restore | approve | — | — | — | operations only |
 
 Hiding a menu is not authorization. Every capability is enforced by policy/ability on the server.
+
+> **Prototype divergence (2026-12-14):** the implemented `accountant` role is strictly read-only across current screens (`organization.view`, `employees.view`, `contracts.view`, `allowances.view`, `audit.view`); it has no write or approval capability. `owner` alone has `users.view`/`users.manage` and `contracts.approve`. The wider capability matrix above describes the intended product and remains subject to the unresolved segregation-of-duties decision (L14).
 
 ## 6. Open requirement questions
 

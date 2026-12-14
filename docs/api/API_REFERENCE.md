@@ -11,6 +11,7 @@
 - No `/api` routes for external consumers.
 - Internal boundaries are application services, DTOs, and domain events.
 - Controllers are thin adapters; they do not contain payroll logic.
+- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, audit, owner user administration). No JSON API or public contract exists yet; auth and user-admin behavior is recorded in ADR-016.
 
 ## 2. Internal service contracts (proposed)
 
