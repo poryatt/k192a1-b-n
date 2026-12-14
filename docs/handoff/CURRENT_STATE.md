@@ -228,7 +228,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Python / jq | ✅ **3.14.11 / jq 1.8.1** (available for skill helpers) |
 | Chromium / Playwright | ✅ **Chromium 158.0.8127.107**; `playwright-core` 1.57.0 only in the temporary `/tmp/opencode/browser` harness (not a project dependency) |
 | Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, ~3.0 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
-| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`, P2-04 `5d01f27`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
+| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`, P2-04 `5d01f27`, P2-04 docs `e8f9d1e`, P2-04a `c0230ef`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
@@ -430,6 +430,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Evidence:** **106 tests / 674 assertions** on SQLite; same suite on a separate MariaDB 11.8.10 `kabin_payroll_test` database (29 tables; **non-parity, not MySQL 8.4**); `vendor/bin/pint --test`; `sh scripts/verify`; local `kabin_payroll` migrated; Chromium 158 browser pass on open/closed/reopened HR states and accountant read-only at 390/768/1024/1440 px with 0 overflow and 0 console errors. ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 - **Not done / open:** MySQL 8.4 parity; batch restore/supersede; correction reversal; individual/bulk punch correction; leave; holidays/workweek/working days; Excel/column mapping/preview; payroll lock; throttling monitoring. The demo period was closed and reopened during browser verification (audited) and left open; no attendance values were voided or corrected in the local demo database.
 - **Status:** P2-04a application slice implemented and browser-verified; **awaiting owner review of ADR-018**; all gates remain open.
+- **Commit:** `c0230ef` (`feat: add attendance administration hardening`), with this documentation note in a follow-up commit.
 
 ## 13. Next action
 

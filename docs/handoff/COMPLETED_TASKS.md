@@ -198,7 +198,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Not done in P2-04a:** MySQL 8.4 parity; batch restore/supersede (identical voided bytes/punches remain reserved); correction reversal; individual/bulk punch correction; leave; holidays/workweek; Excel preview; payroll lock; throttling monitoring; maximum shift/break/overtime/night-pay rules. No payroll calculation, legal value or gate was added.
 
-**Commit:** recorded in `CURRENT_STATE.md` after the commit; pre-existing untracked `.opencode/` and `install-*.sh` files were excluded.
+**Commit:** `c0230ef` (`feat: add attendance administration hardening`) plus this follow-up documentation note. Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
 
 ## Verification notes
 
