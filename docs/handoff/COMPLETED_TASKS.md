@@ -159,6 +159,8 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Not done in P2-02b:** MySQL 8.4 test/migration run, real reset-email delivery, user edit/role-change/delete/admin-initiated password reset, and time-boxed support access. The accountant role remains read-only by design. No gate moved.
 
+**Commit:** `86ccdfe` (`feat: add identity hardening and read-only audit access`). Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
