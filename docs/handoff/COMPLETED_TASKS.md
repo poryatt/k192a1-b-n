@@ -181,6 +181,25 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Commit:** `5d01f27` (`feat: add attendance import, Jalali periods and preflight`) plus this follow-up documentation note. Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
 
+## 2026-12-14 — Attendance administration hardening (P2-04a; F04/F05/F06/F07 partial)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 103 | Added administration migration | `2026_12_14_000600_create_attendance_administration_tables.php`: batch `voided_at`/`voided_by`/`void_reason` + index, append-only `attendance_day_corrections`, `attendance_days.attendance_day_correction_id`; applied on MariaDB 11.8.10 | Done |
+| 104 | Added audited period close/reopen | Close requires `attendance.manage`, same company and a ready preflight, re-checked under a row lock; reopen requires a 5–200 character reason; audit `attendance.period_closed`/`period_reopened`; closed periods refuse import/resolve/void/correct | Done |
+| 105 | Added batch void without deletion | Reason required; one-time only; refused after close; sets void metadata; excludes batch from preflight/pending/aggregation; rebuilds affected days inside the transaction; pending punches remain historical but cannot be resolved; audit `attendance.batch_voided` | Done |
+| 106 | Added append-only accepted-day correction | `POST /attendance/periods/{period}/days/{day}/correct`; 24-hour first-in/last-out + reason; new `attendance_day_corrections` row; day points at latest correction; corrected times survive later imports and batch void; audit `attendance.day_corrected` | Done |
+| 107 | Added overnight-shift semantics | `check_out < check_in` stores the out punch on the next local day with the shift's `work_date`; equal times rejected; completeness compares UTC instants; no shift/overtime/night-pay rule inferred | Done |
+| 108 | Added day pagination and write throttling | Days paginate at 50 with stable totals; named per-user limiters import 10/min, resolve 30/min, admin 20/min; Persian 429 page | Done |
+| 109 | Extended UI and authorization | Management card, close/reopen forms, void/correction disclosures, corrected badges, pagination and overnight marker; `AttendanceDayPolicy`, policy `close`/`reopen`/`void`; owner/HR manage, accountant read-only; cross-company 404 | Done |
+| 110 | Added automated coverage | `AttendanceAdministrationTest.php` 17 tests / 176 assertions; existing `AttendanceTest.php` (13/108) green; full suite 106 tests / 674 assertions on SQLite and on separate MariaDB 11.8.10 `kabin_payroll_test` (29 tables, non-parity) | Done |
+| 111 | Ran style, verification and browser checks | Pint; `sh scripts/verify`; local migration; Chromium 158 open/closed/reopened HR states and accountant read-only at 390/768/1024/1440 px with 0 overflow/console errors | Done |
+| 112 | Recorded decisions and evidence | ADR-018; [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md); requirements, schema, API, security, test strategy, implementation plan, roadmap, README, changelog and handoff updated | Done |
+
+**Not done in P2-04a:** MySQL 8.4 parity; batch restore/supersede (identical voided bytes/punches remain reserved); correction reversal; individual/bulk punch correction; leave; holidays/workweek; Excel preview; payroll lock; throttling monitoring; maximum shift/break/overtime/night-pay rules. No payroll calculation, legal value or gate was added.
+
+**Commit:** recorded in `CURRENT_STATE.md` after the commit; pre-existing untracked `.opencode/` and `install-*.sh` files were excluded.
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
@@ -193,6 +212,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - 2026-12-14 F03 check: `php artisan test` 50/50 (209 assertions), `./vendor/bin/pint` passed, `sh scripts/verify` all checks passed; four F03 migrations applied on MariaDB 11.8.10; `DemoDataSeeder` run twice with no duplicate rows; browser pass (Chromium 158) 0 overflow and 0 console errors on five pages at four widths. No legal value was added.
 - 2026-12-14 P2-02b check: `php artisan test` 76/76 (390 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 76/76 (390 assertions) on MariaDB 11.8.10 (non-parity), Pint passed, `sh scripts/verify` passed; `RolesAndPermissionsSeeder` re-run; Chromium 158 browser pass verified forgot/reset, owner user list/create, and accountant read-only audit at 390/768/1024/1440 px with 0 overflow/console errors. **MySQL 8.4 was not run**; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md).
 - 2026-12-14 P2-04 check: `php artisan test` 89/89 (498 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 89/89 (498 assertions) on MariaDB 11.8.10 (28 tables, non-parity), Pint passed, `sh scripts/verify` passed; local `kabin_payroll` migrated/seeded with 1 period, 40 days, 80 punches, 1 batch; Chromium 158 attendance browser pass at 390/768/1024/1440 px with 0 overflow/console errors. **MySQL 8.4 was not run**; see [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
+- 2026-12-14 P2-04a check: `php artisan test` 106/106 (674 assertions), `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` 106/106 (674 assertions) on MariaDB 11.8.10 (29 tables, non-parity), Pint passed, `sh scripts/verify` passed; local `kabin_payroll` migrated with `2026_12_14_000600`; Chromium 158 open/closed/reopened HR states and accountant read-only pass at 390/768/1024/1440 px with 0 overflow/console errors; close/reopen were exercised through the rendered forms and left audited, period open. **MySQL 8.4 was not run**; see [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

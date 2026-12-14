@@ -32,8 +32,12 @@ return [
         'allowance_type.created' => 'ایجاد نوع مزایا',
         'allowance_type.updated' => 'ویرایش نوع مزایا',
         'attendance.period_created' => 'ایجاد دورهٔ کارکرد',
+        'attendance.period_closed' => 'بستن دورهٔ کارکرد',
+        'attendance.period_reopened' => 'بازگشایی دورهٔ کارکرد',
         'attendance.imported' => 'ورود فایل کارکرد',
+        'attendance.batch_voided' => 'ابطال فایل کارکرد',
         'attendance.punch_resolved' => 'اصلاح تردد در صف اصلاح',
+        'attendance.day_corrected' => 'اصلاح روز کارکرد',
         'system.seeded' => 'بارگذاری دادهٔ نمونه',
     ],
 

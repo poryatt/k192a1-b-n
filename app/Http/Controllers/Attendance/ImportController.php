@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImportAttendanceRequest;
+use App\Http\Requests\VoidAttendanceBatchRequest;
 use App\Models\AttendanceImportBatch;
 use App\Models\PayPeriod;
 use App\Services\Time\AttendanceImportService;
@@ -34,5 +35,27 @@ class ImportController extends Controller
         }
 
         return $redirect->with('status', $summary);
+    }
+
+    public function void(
+        VoidAttendanceBatchRequest $request,
+        AttendanceImportBatch $batch,
+        AttendanceImportService $service,
+    ): RedirectResponse {
+        $this->authorize('void', $batch);
+
+        $period = $batch->period;
+
+        abort_if($period === null, 404);
+
+        $voided = $service->voidBatch(
+            $batch,
+            (string) $request->validated('reason'),
+            $request->user(),
+        );
+
+        return redirect()
+            ->route('attendance.periods.show', $period)
+            ->with('warning', 'فایل «'.$voided->original_name.'» باطل شد و ترددهای آن از کارکرد و پیش‌بررسی کنار گذاشته شد. سابقهٔ فایل و دلیل ابطال حفظ شده است.');
     }
 }

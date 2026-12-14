@@ -23,6 +23,9 @@ class AttendanceImportBatch extends Model
         'rejected_rows',
         'pending_rows',
         'errors_json',
+        'voided_at',
+        'voided_by',
+        'void_reason',
     ];
 
     protected function casts(): array
@@ -33,6 +36,7 @@ class AttendanceImportBatch extends Model
             'rejected_rows' => 'integer',
             'pending_rows' => 'integer',
             'errors_json' => 'array',
+            'voided_at' => 'datetime',
         ];
     }
 
@@ -44,6 +48,16 @@ class AttendanceImportBatch extends Model
     public function importer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'imported_by');
+    }
+
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
     }
 
     public function punches(): HasMany

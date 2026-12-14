@@ -22,6 +22,11 @@ class AttendanceImportBatchPolicy
         return $user->can('attendance.manage');
     }
 
+    public function void(User $user, AttendanceImportBatch $batch): bool
+    {
+        return $user->can('attendance.manage') && $user->company_id === $batch->company_id;
+    }
+
     public function delete(User $user, AttendanceImportBatch $batch): bool
     {
         // Import batches are part of the attendance audit trail.

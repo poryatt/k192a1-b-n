@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`, `pay_periods`, `attendance_import_batches`, `attendance_punches`, and `attendance_days`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
-**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database (28 tables after the attendance slice). Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) and [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
+**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`, `pay_periods`, `attendance_import_batches`, `attendance_punches`, `attendance_days`, and `attendance_day_corrections`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
+**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database (29 tables after P2-04a). Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md), [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md), and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
 ---
@@ -23,7 +23,7 @@
 
 ## 2. Table catalog (35 report-aligned tables + refinements)
 
-The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissions`/`user_roles` → spatie pivots). `holidays` and `rule_sources` are additive refinements; framework tables are excluded from the count. The catalog below contains 37 domain tables: 35 report-aligned + 2 additive refinements.
+The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissions`/`user_roles` → spatie pivots). `holidays` and `rule_sources` are additive refinements; framework tables are excluded from the count. The catalog below contains 37 domain design tables: 35 report-aligned + 2 additive refinements. The prototype additionally implements `attendance_day_corrections` (append-only evidence for human day corrections), so the current schema has 38 domain tables; it is not part of the report's original design list.
 
 ### 2.1 Organization and identity
 
@@ -56,9 +56,10 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `attendance_import_batches` | Import audit | **Implemented prototype:** `company_id`, `pay_period_id`, `imported_by?`, `original_name`, `file_hash` (SHA-256 of exact bytes), `total_rows`, `accepted_rows`, `rejected_rows`, `pending_rows`, `errors_json`, timestamps; `UNIQUE(company_id, file_hash)`; index `attendance_batches_period_created_index (company_id, pay_period_id, created_at)`; no delete path |
-| `attendance_punches` | Raw punches | **Implemented prototype:** `company_id`, `attendance_import_batch_id`, `employee_id?` (null for pending/excluded), `employee_no_raw`, `work_date` (company-local Gregorian), `punch_at` (canonical UTC), `direction` (`in`/`out`), `source_hash`, `status` (`accepted`/`pending`/`excluded`), `row_number`, `resolved_by?`, `resolved_at?`, `resolution_reason?`; `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)`, indexes `(company_id, work_date, employee_id)`, `(company_id, status)`; no delete path |
-| `attendance_days` | Derived daily aggregate | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at?`, `last_out_at?`, `punch_count`, `status` (`complete`/`incomplete`); `UNIQUE(employee_id, work_date)`, index `(company_id, work_date, status)`; rebuilt from accepted punches; worked/overtime/night/leave minutes are not implemented |
+| `attendance_import_batches` | Import audit | **Implemented prototype:** `company_id`, `pay_period_id`, `imported_by?`, `original_name`, `file_hash` (SHA-256 of exact bytes), `total_rows`, `accepted_rows`, `rejected_rows`, `pending_rows`, `errors_json`, `voided_at?`, `voided_by?`, `void_reason?`, timestamps; `UNIQUE(company_id, file_hash)`; index `attendance_batches_period_created_index (company_id, pay_period_id, created_at)` and `attendance_batches_period_voided_index (company_id, pay_period_id, voided_at)`; no delete path; void keeps the batch and its punches as historical evidence |
+| `attendance_punches` | Raw punches | **Implemented prototype:** `company_id`, `attendance_import_batch_id`, `employee_id?` (null for pending/excluded), `employee_no_raw`, `work_date` (company-local Gregorian), `punch_at` (canonical UTC), `direction` (`in`/`out`), `source_hash`, `status` (`accepted`/`pending`/`excluded`), `row_number`, `resolved_by?`, `resolved_at?`, `resolution_reason?`; `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)`, indexes `(company_id, work_date, employee_id)`, `(company_id, status)`; no delete path; punches in a voided batch remain stored but cannot be resolved |
+| `attendance_days` | Derived daily aggregate | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at?`, `last_out_at?`, `punch_count`, `status` (`complete`/`incomplete`), `attendance_day_correction_id?` (latest correction, `RESTRICT` FK); `UNIQUE(employee_id, work_date)`, index `(company_id, work_date, status)`; rebuilt from active accepted punches; corrected first-in/last-out are preserved through rebuilds; worked/overtime/night/leave minutes are not implemented |
+| `attendance_day_corrections` | Append-only human corrections | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at`, `last_out_at` (UTC instants), `reason` (5–200 chars), `corrected_by?`, timestamps; index `(company_id, employee_id, work_date, created_at)`; no update/delete path |
 | `leave_types` | Leave definitions (MVP) | `company_id`, `code`, `name`, `paid`, `affects_payroll`, `affects_insurance`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
 | `leave_entries` | Basic leave records (MVP) | `company_id`, `employee_id`, `leave_type_id`, `start_date`, `end_date`, `days`, `hours?`, `reason`, `approved_by?`, `approved_at?`, `status`; index `(employee_id, start_date)`; full workflow/balances are V2 (`leave_requests`, `leave_balances`) |
 | `holidays` | Official/company holidays (refinement) | `company_id?` (null = national), `date`, `name`, `type`; `UNIQUE(company_id, date)` |
@@ -67,7 +68,7 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `pay_periods` | Jalali month | **Implemented prototype:** `company_id`, `year_jalali`, `month_jalali`, `start_date`, `end_date` (Gregorian bounds from Verta), `status` (`open`/`closed`; no close UI yet); `UNIQUE(company_id, year_jalali, month_jalali)`, index `(company_id, start_date, end_date)`; planned `working_days` is not implemented |
+| `pay_periods` | Jalali month | **Implemented prototype:** `company_id`, `year_jalali`, `month_jalali`, `start_date`, `end_date` (Gregorian bounds from Verta), `status` (`open`/`closed`; audited close/reopen); `UNIQUE(company_id, year_jalali, month_jalali)`, index `(company_id, start_date, end_date)`; planned `working_days` is not implemented |
 | `payroll_runs` | Calculation version | `company_id`, `pay_period_id`, `run_no`, `status`, `version`, `rule_pack_id`, `rule_pack_checksum`, `input_snapshot` (JSON), `calculation_hash`, `totals_json`, `calculated_by`, `approved_by?`, `approved_at?`, `locked_at?`, `supersedes_run_id?`, `rejection_reason?`; `UNIQUE(pay_period_id, run_no)`; index `(company_id, status)` |
 | `payroll_items` | One per employee/run | `company_id`, `payroll_run_id`, `employee_id`, `employee_snapshot` (JSON: name, national ID hash, insurance no, position, branch), `gross_rial`, `deductions_rial`, `net_rial`, `employer_cost_rial`, `rounding_remainder_rial`, `status`; `UNIQUE(payroll_run_id, employee_id)` |
 | `payroll_item_lines` | Itemized earning/deduction | `company_id`, `payroll_item_id`, `rule_value_id?`, `kind` (`earning`/`deduction`/`employer`/`tax`/`insurance`), `rule_key`, `description`, `quantity`, `unit`, `rate`, `amount_rial`, `rounding_remainder`, `sort_order`; index `(payroll_item_id, kind)` |
@@ -118,8 +119,10 @@ The report's 35 tables are preserved as a domain model, including `leave_types` 
 ```
 companies 1─* branches / departments / positions / users / employees
 employees 1─* contracts 1─* contract_allowances
-employees 1─* attendance_punches / attendance_days / dependents / documents
+employees 1─* attendance_punches / attendance_days / attendance_day_corrections / dependents / documents
 companies 1─* pay_periods 1─* attendance_import_batches 1─* attendance_punches
+employees 1─* attendance_day_corrections
+attendance_days *─0..1 attendance_day_corrections (latest pointer, RESTRICT)
 employees 1─* leave_entries *─1 leave_types
 companies 1─* pay_periods 1─* payroll_runs 1─* payroll_items 1─* payroll_item_lines
 rule_packs 1─* rule_values / tax_brackets / insurance_rates
@@ -133,9 +136,10 @@ users 1─* audit_logs
 
 - `employees`: `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, employee_no)`.
 - `contracts`: index `(company_id, employee_id, start_date, end_date)`.
-- `attendance_days`: `UNIQUE(employee_id, work_date)`.
+- `attendance_days`: `UNIQUE(employee_id, work_date)`; `attendance_day_correction_id` FK `RESTRICT` to the latest correction.
+- `attendance_day_corrections`: index `(company_id, employee_id, work_date, created_at)`; append-only, no update/delete path.
 - `attendance_punches`: `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)` (pending/excluded rows keep `employee_id` null); index `(company_id, work_date, employee_id)`.
-- `attendance_import_batches`: `UNIQUE(company_id, file_hash)`.
+- `attendance_import_batches`: `UNIQUE(company_id, file_hash)`; index `(company_id, pay_period_id, voided_at)`. Void fields are nullable; a voided batch remains stored.
 - `leave_entries`: index `(employee_id, start_date)`; overlap/approval invariants in the service.
 - `pay_periods`: `UNIQUE(company_id, year_jalali, month_jalali)`.
 - `payroll_runs`: `UNIQUE(pay_period_id, run_no)`, index `(company_id, status)`.
@@ -214,8 +218,11 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `pay_periods` | `2026_12_14_000500_create_time_tables.php` | Jalali year/month unique per company; Gregorian bounds; `open`/`closed` status; FKs restrict; no delete path |
 | `attendance_import_batches` | same | Exact-file SHA-256 unique per company; row counters + `errors_json`; `pay_period_id`/importer FKs; explicit index name for 64-char limit |
 | `attendance_punches` | same | Local `work_date`, UTC `punch_at`, raw employee no, pending/accepted/excluded status, resolution fields; source-hash and employee-time-direction uniqueness; FKs restrict |
-| `attendance_days` | same | Derived aggregate, `complete`/`incomplete`, unique employee/workday, first-in/last-out UTC timestamps |
+| `attendance_days` | same | Derived aggregate, `complete`/`incomplete`, unique employee/workday, first-in/last-out UTC timestamps; latest-correction pointer added later |
+| `attendance_import_batches` void fields/index | `2026_12_14_000600_create_attendance_administration_tables.php` | Adds nullable `voided_at`, `voided_by` FK and `void_reason` (200); index `(company_id, pay_period_id, voided_at)`; no delete path |
+| `attendance_day_corrections` | same | Append-only company/employee/work-date corrections with UTC first-in/last-out, 5–200 character reason, corrector; index `(company_id, employee_id, work_date, created_at)` |
+| `attendance_days.attendance_day_correction_id` | same | Nullable `RESTRICT` FK pointing at the latest human correction; preserves corrected times through rebuilds |
 
 The prototype still has no payroll, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.
 
-P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.
+P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. P2-04a added `2026_12_14_000600_create_attendance_administration_tables.php` (batch void fields, `attendance_day_corrections`, latest-correction pointer). The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

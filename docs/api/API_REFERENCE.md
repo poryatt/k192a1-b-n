@@ -11,7 +11,7 @@
 - No `/api` routes for external consumers.
 - Internal boundaries are application services, DTOs, and domain events.
 - Controllers are thin adapters; they do not contain payroll logic.
-- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, attendance, audit, owner user administration). No JSON API or public contract exists yet; auth/user-admin behavior is recorded in ADR-016 and attendance behavior in ADR-017.
+- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, attendance, audit, owner user administration). No JSON API or public contract exists yet; auth/user-admin behavior is recorded in ADR-016, attendance import/preflight in ADR-017, and attendance administration in ADR-018.
 
 ### 1.1 Prototype attendance routes (web, not public API)
 
@@ -20,11 +20,15 @@
 | GET | `/attendance` | `attendance.view` | Period list (paginated) |
 | POST | `/attendance/periods` | `attendance.manage` | Create a Jalali period from year/month |
 | GET | `/attendance/template` | `attendance.view` | Static CSV template download |
-| GET | `/attendance/periods/{period}` | `attendance.view` | Preflight, batches, pending queue, daily table |
-| POST | `/attendance/periods/{period}/import` | `attendance.manage` | Import the strict attendance CSV |
-| POST | `/attendance/punches/{punch}/resolve` | `attendance.manage` | Assign or exclude a pending punch with a reason |
+| GET | `/attendance/periods/{period}` | `attendance.view` | Preflight, batches, pending queue, correction forms, paginated day table |
+| POST | `/attendance/periods/{period}/import` | `attendance.manage` | Import the strict attendance CSV (10/min per user) |
+| POST | `/attendance/periods/{period}/close` | `attendance.manage` | Close the period after a ready attendance preflight |
+| POST | `/attendance/periods/{period}/reopen` | `attendance.manage` | Reopen a closed period with a 5–200 character reason |
+| POST | `/attendance/periods/{period}/days/{day}/correct` | `attendance.manage` | Append an accepted-day first-in/last-out correction with a reason |
+| POST | `/attendance/batches/{batch}/void` | `attendance.manage` | Void an import batch without deleting it, with a reason |
+| POST | `/attendance/punches/{punch}/resolve` | `attendance.manage` | Assign or exclude a pending punch with a reason (30/min per user) |
 
-All routes are session-authenticated, CSRF-protected, and company-scoped by policy. They are not an external API and have no versioning promise.
+All routes are session-authenticated, CSRF-protected, and company-scoped by policy. Period create/close/reopen, batch void and day correction share the `attendance-admin` limiter (20/min per user). Exceeding a limiter returns a Persian 429 page. They are not an external API and have no versioning promise.
 
 ## 2. Internal service contracts (proposed)
 
@@ -70,6 +74,8 @@ final class AttendanceImportService
     public function importUploadedFile(PayPeriod $period, UploadedFile $file, User $actor): AttendanceImportBatch;
     public function importContents(PayPeriod $period, string $contents, string $originalName, ?User $actor): AttendanceImportBatch;
     public function resolve(AttendancePunch $punch, string $action, ?int $employeeId, string $reason, User $actor): AttendancePunch;
+    public function voidBatch(AttendanceImportBatch $batch, string $reason, User $actor): AttendanceImportBatch;
+    public function correctDay(PayPeriod $period, AttendanceDay $day, string $firstIn, string $lastOut, string $reason, User $actor): AttendanceDayCorrection;
     public function rebuildDay(int $companyId, int $employeeId, string $workDate): void;
 }
 
@@ -80,7 +86,7 @@ final class AttendancePreflight
 }
 ```
 
-`importContents` is the testable core; `importUploadedFile` reads the uploaded bytes and delegates. Validation failures throw `ValidationException` with Persian messages. Import/resolve run inside database transactions and write append-only audit entries. `AttendancePreflight` is read-only and validates attendance completeness only, not payroll or legal correctness.
+`importContents` is the testable core; `importUploadedFile` reads the uploaded bytes and delegates. Validation failures throw `ValidationException` with Persian messages. Import/resolve/void/correction run inside database transactions and write append-only audit entries. `AttendancePreflight` ignores voided batches and pending punches inside them, is read-only, and validates attendance completeness only, not payroll or legal correctness. A corrected day keeps its corrected first-in/last-out while `rebuildDay` updates only `punch_count`; overnight out-times are interpreted on the next local day. Closing an attendance period is not a payroll lock.
 
 ### Domain events (examples)
 

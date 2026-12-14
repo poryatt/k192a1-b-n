@@ -123,6 +123,89 @@
             </div>
         </section>
 
+        @error('period')
+            <div class="alert alert--danger" role="alert">
+                <span class="alert__icon"><x-icon name="alert" :size="18" /></span>
+                <span class="alert__content">
+                    <span class="alert__title">عملیات دوره انجام نشد</span>
+                    <span class="alert__body">{{ $message }}</span>
+                </span>
+            </div>
+        @enderror
+
+        {{-- Period administration --}}
+        @if ($canManage)
+            <section class="card" aria-labelledby="period-admin-title">
+                <div class="card__header">
+                    <h2 class="card__title" id="period-admin-title">
+                        <x-icon name="lock" :size="18" />
+                        مدیریت دوره
+                    </h2>
+                </div>
+                <div class="card__body">
+                    @if ($period->isOpen())
+                        <p class="card__meta">
+                            بستن دوره، ورود فایل تازه، ابطال فایل و اصلاح روزهای کارکرد را متوقف می‌کند.
+                            بستن فقط وقتی ممکن است که پیش‌بررسی هیچ مورد بازدارنده‌ای نداشته باشد.
+                        </p>
+                        <form
+                            method="POST"
+                            action="{{ route('attendance.periods.close', $period) }}"
+                            x-data
+                            @submit="if (!window.confirm(@js('دورهٔ '.$period->label().' بسته شود؟ پس از بستن، ورود فایل و اصلاح کارکرد تا بازگشایی مجاز نیست.'))) $event.preventDefault()"
+                        >
+                            @csrf
+                            <button
+                                type="submit"
+                                class="btn btn--primary"
+                                @disabled(! $preflight['can_proceed'])
+                                @if (! $preflight['can_proceed']) aria-describedby="close-blocked-hint" @endif
+                            >
+                                <x-icon name="lock" :size="18" />
+                                بستن دوره
+                            </button>
+                            @if (! $preflight['can_proceed'])
+                                <p class="field__hint" id="close-blocked-hint">
+                                    برای بستن دوره ابتدا موارد بازدارندهٔ پیش‌بررسی را برطرف کنید.
+                                </p>
+                            @endif
+                        </form>
+                    @else
+                        <p class="card__meta">
+                            این دوره بسته است و داده‌های آن در برابر تغییر محافظت می‌شود.
+                            اگر اصلاح کارکرد لازم است، دوره را با دلیل ثبت‌شده بازگشایی کنید.
+                        </p>
+                        <details class="json-disclosure" @if (old('_form') === 'period.reopen') open @endif>
+                            <summary>بازگشایی دوره</summary>
+                            <form method="POST" action="{{ route('attendance.periods.reopen', $period) }}" class="stack--sm">
+                                @csrf
+                                <input type="hidden" name="_form" value="period.reopen">
+                                <div class="field">
+                                    <label class="field__label" for="reopen-reason">دلیل بازگشایی</label>
+                                    <textarea
+                                        id="reopen-reason"
+                                        name="reason"
+                                        class="input"
+                                        rows="2"
+                                        minlength="5"
+                                        maxlength="200"
+                                        required
+                                        @if (old('_form') === 'period.reopen') aria-describedby="reopen-reason-error" @endif
+                                    >{{ old('_form') === 'period.reopen' ? old('reason') : '' }}</textarea>
+                                    @if (old('_form') === 'period.reopen')
+                                        @error('reason')
+                                            <p class="field__error" id="reopen-reason-error">{{ $message }}</p>
+                                        @enderror
+                                    @endif
+                                </div>
+                                <button type="submit" class="btn btn--primary">بازگشایی با ثبت دلیل</button>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         {{-- Import --}}
         @if ($canManage && $period->isOpen())
             <section class="card" aria-labelledby="import-title">
@@ -151,6 +234,7 @@
                             <p class="field__hint">
                                 ستون‌های موردنیاز: employee_no، work_date، check_in، check_out.
                                 تاریخ شمسی مانند ۱۴۰۵/۰۹/۰۱ و ساعت ۲۴ساعته مانند 08:00 و 17:00.
+                                اگر ساعت خروج کمتر از ساعت ورود باشد، خروج در روز بعد ثبت می‌شود.
                                 حداکثر حجم ۲ مگابایت. ورود دوبارهٔ عین همان فایل مسدود می‌شود.
                             </p>
                             @error('file')
@@ -321,7 +405,9 @@
                                 <th scope="col" role="columnheader">پذیرفته</th>
                                 <th scope="col" role="columnheader">در صف اصلاح</th>
                                 <th scope="col" role="columnheader">رد شده</th>
+                                <th scope="col" role="columnheader">وضعیت</th>
                                 <th scope="col" role="columnheader">خطاهای ردیف</th>
+                                <th scope="col" role="columnheader">اقدام</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -355,6 +441,29 @@
                                         <span class="num"><x-fa-num :value="$batch->rejected_rows" /></span>
                                     </td>
                                     <td role="cell">
+                                        <span class="cell-label">وضعیت</span>
+                                        @if ($batch->isVoided())
+                                            <span class="status status--danger">
+                                                <span class="status__dot" aria-hidden="true"></span>
+                                                باطل‌شده
+                                            </span>
+                                            <span class="card__meta">
+                                                دلیل: {{ $batch->void_reason }}
+                                                @if ($batch->voider)
+                                                    — {{ $batch->voider->name }}
+                                                @endif
+                                                @if ($batch->voided_at)
+                                                    — <x-fa-num :value="\App\Support\Jalali::dateTime($batch->voided_at, $companyTimezone)" />
+                                                @endif
+                                            </span>
+                                        @else
+                                            <span class="status status--success">
+                                                <span class="status__dot" aria-hidden="true"></span>
+                                                فعال
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td role="cell">
                                         <span class="cell-label">خطاهای ردیف</span>
                                         @if (empty($batch->errors_json))
                                             <span class="card__meta">خطایی ثبت نشده</span>
@@ -378,6 +487,45 @@
                                             </details>
                                         @endif
                                     </td>
+                                    <td role="cell" class="table-actions-cell">
+                                        <span class="cell-label">اقدام</span>
+                                        @if ($canManage && $period->isOpen() && ! $batch->isVoided())
+                                            <details class="json-disclosure" @if (old('_form') === 'batch.void.'.$batch->id) open @endif>
+                                                <summary>ابطال فایل</summary>
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('attendance.batches.void', $batch) }}"
+                                                    class="stack--sm"
+                                                    x-data
+                                                    @submit="if (!window.confirm(@js('فایل «'.$batch->original_name.'» باطل شود؟ ترددهای آن از کارکرد کنار گذاشته می‌شود اما سابقه و دلیل حفظ می‌ماند.'))) $event.preventDefault()"
+                                                >
+                                                    @csrf
+                                                    <input type="hidden" name="_form" value="batch.void.{{ $batch->id }}">
+                                                    <div class="field">
+                                                        <label class="field__label" for="void-reason-{{ $batch->id }}">دلیل ابطال</label>
+                                                        <textarea
+                                                            id="void-reason-{{ $batch->id }}"
+                                                            name="reason"
+                                                            class="input"
+                                                            rows="2"
+                                                            minlength="5"
+                                                            maxlength="200"
+                                                            required
+                                                            @if (old('_form') === 'batch.void.'.$batch->id) aria-describedby="void-reason-{{ $batch->id }}-error" @endif
+                                                        >{{ old('_form') === 'batch.void.'.$batch->id ? old('reason') : '' }}</textarea>
+                                                        @if (old('_form') === 'batch.void.'.$batch->id)
+                                                            @error('reason')
+                                                                <p class="field__error" id="void-reason-{{ $batch->id }}-error">{{ $message }}</p>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                    <button type="submit" class="btn btn--danger btn--sm">ابطال با ثبت دلیل</button>
+                                                </form>
+                                            </details>
+                                        @else
+                                            <span class="card__meta">فقط مشاهده</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -394,11 +542,6 @@
                     روزهای کارکرد ثبت‌شده
                     <span class="count-pill"><x-fa-num :value="$dayTotal" /></span>
                 </h2>
-                @if ($dayTotal > $attendanceDays->count())
-                    <span class="card__meta">
-                        نمایش <x-fa-num :value="$attendanceDays->count()" /> روز نخست از <x-fa-num :value="$dayTotal" /> روز
-                    </span>
-                @endif
             </div>
 
             @if ($attendanceDays->isEmpty())
@@ -418,6 +561,7 @@
                                 <th scope="col" role="columnheader">خروج</th>
                                 <th scope="col" role="columnheader">تعداد تردد</th>
                                 <th scope="col" role="columnheader">وضعیت</th>
+                                <th scope="col" role="columnheader">اصلاح</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -446,6 +590,9 @@
                                     <td role="cell">
                                         <span class="cell-label">خروج</span>
                                         <span class="ltr"><x-fa-num :value="\App\Support\Jalali::time($day->last_out_at, $companyTimezone) ?? '—'" /></span>
+                                        @if ($day->last_out_at && $day->last_out_at->setTimezone($companyTimezone)->toDateString() !== $day->work_date->toDateString())
+                                            <span class="card__meta">روز بعد</span>
+                                        @endif
                                     </td>
                                     <td role="cell">
                                         <span class="cell-label">تعداد تردد</span>
@@ -457,6 +604,95 @@
                                             <span class="status__dot" aria-hidden="true"></span>
                                             {{ $day->status === 'complete' ? 'کامل' : 'ناقص' }}
                                         </span>
+                                        @if ($day->isCorrected() && $day->correction)
+                                            <span class="status status--info">
+                                                <span class="status__dot" aria-hidden="true"></span>
+                                                اصلاح‌شده
+                                            </span>
+                                            <span class="card__meta">
+                                                {{ $day->correction->reason }}
+                                                @if ($day->correction->corrector)
+                                                    — {{ $day->correction->corrector->name }}
+                                                @endif
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td role="cell" class="table-actions-cell">
+                                        <span class="cell-label">اصلاح</span>
+                                        @if ($canManage && $period->isOpen())
+                                            <details class="json-disclosure" @if (old('_form') === 'day.correct.'.$day->id) open @endif>
+                                                <summary>اصلاح ساعت‌های روز</summary>
+                                                <form method="POST" action="{{ route('attendance.days.correct', [$period, $day]) }}" class="stack--sm">
+                                                    @csrf
+                                                    <input type="hidden" name="_form" value="day.correct.{{ $day->id }}">
+                                                    @php
+                                                        $formActive = old('_form') === 'day.correct.'.$day->id;
+                                                        $firstInValue = $formActive
+                                                            ? old('first_in')
+                                                            : $day->first_in_at?->setTimezone($companyTimezone)->format('H:i');
+                                                        $lastOutValue = $formActive
+                                                            ? old('last_out')
+                                                            : $day->last_out_at?->setTimezone($companyTimezone)->format('H:i');
+                                                    @endphp
+                                                    <div class="field">
+                                                        <label class="field__label" for="first-in-{{ $day->id }}">ساعت ورود</label>
+                                                        <input
+                                                            id="first-in-{{ $day->id }}"
+                                                            name="first_in"
+                                                            type="time"
+                                                            class="input ltr"
+                                                            value="{{ $firstInValue }}"
+                                                            required
+                                                            @if ($formActive) aria-describedby="first-in-{{ $day->id }}-error" @endif
+                                                        >
+                                                        @if ($formActive)
+                                                            @error('first_in')
+                                                                <p class="field__error" id="first-in-{{ $day->id }}-error">{{ $message }}</p>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                    <div class="field">
+                                                        <label class="field__label" for="last-out-{{ $day->id }}">ساعت خروج</label>
+                                                        <input
+                                                            id="last-out-{{ $day->id }}"
+                                                            name="last_out"
+                                                            type="time"
+                                                            class="input ltr"
+                                                            value="{{ $lastOutValue }}"
+                                                            required
+                                                            @if ($formActive) aria-describedby="last-out-{{ $day->id }}-error" @endif
+                                                        >
+                                                        <p class="field__hint">اگر خروج بعد از نیمه‌شب باشد، ساعتی کمتر از ورود وارد کنید.</p>
+                                                        @if ($formActive)
+                                                            @error('last_out')
+                                                                <p class="field__error" id="last-out-{{ $day->id }}-error">{{ $message }}</p>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                    <div class="field">
+                                                        <label class="field__label" for="day-reason-{{ $day->id }}">دلیل اصلاح</label>
+                                                        <textarea
+                                                            id="day-reason-{{ $day->id }}"
+                                                            name="reason"
+                                                            class="input"
+                                                            rows="2"
+                                                            minlength="5"
+                                                            maxlength="200"
+                                                            required
+                                                            @if ($formActive) aria-describedby="day-reason-{{ $day->id }}-error" @endif
+                                                        >{{ $formActive ? old('reason') : '' }}</textarea>
+                                                        @if ($formActive)
+                                                            @error('reason')
+                                                                <p class="field__error" id="day-reason-{{ $day->id }}-error">{{ $message }}</p>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                    <button type="submit" class="btn btn--primary btn--sm">ثبت اصلاح روز</button>
+                                                </form>
+                                            </details>
+                                        @else
+                                            <span class="card__meta">فقط مشاهده</span>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -465,5 +701,7 @@
                 </div>
             @endif
         </section>
+
+        @include('partials.pagination', ['paginator' => $attendanceDays])
     </div>
 @endsection

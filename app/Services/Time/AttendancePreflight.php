@@ -3,6 +3,7 @@
 namespace App\Services\Time;
 
 use App\Models\AttendanceDay;
+use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;
 use App\Models\Employee;
 use App\Models\PayPeriod;
@@ -28,16 +29,27 @@ class AttendancePreflight
     public function evaluate(PayPeriod $period): array
     {
         $start = $period->start_date->toDateString();
-        $end = $period->end_date->toDateString();
+        $end = $period->end_date->endOfDay()->toDateTimeString();
 
-        $latestBatch = $period->batches()->orderByDesc('id')->first();
+        $activeBatches = AttendanceImportBatch::withoutGlobalScopes()
+            ->where('company_id', $period->company_id)
+            ->where('pay_period_id', $period->id)
+            ->whereNull('voided_at');
+
+        $latestBatch = (clone $activeBatches)->orderByDesc('id')->first();
         $latestRejected = (int) ($latestBatch?->rejected_rows ?? 0);
-        $batchCount = $period->batches()->count();
+        $batchCount = (clone $activeBatches)->count();
+        $voidedBatchCount = AttendanceImportBatch::withoutGlobalScopes()
+            ->where('company_id', $period->company_id)
+            ->where('pay_period_id', $period->id)
+            ->whereNotNull('voided_at')
+            ->count();
 
         $pendingPunches = AttendancePunch::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
             ->whereBetween('work_date', [$start, $end])
             ->where('status', 'pending')
+            ->whereIn('attendance_import_batch_id', (clone $activeBatches)->select('id'))
             ->count();
 
         $dayCount = AttendanceDay::withoutGlobalScopes()
@@ -125,6 +137,7 @@ class AttendancePreflight
             'issues' => $issues,
             'counts' => [
                 'batches' => $batchCount,
+                'voided_batches' => $voidedBatchCount,
                 'latest_rejected_rows' => $latestRejected,
                 'pending_punches' => $pendingPunches,
                 'attendance_days' => $dayCount,

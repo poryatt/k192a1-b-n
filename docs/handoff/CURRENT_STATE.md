@@ -1,7 +1,7 @@
 # Current State
 
 **Last updated:** 2026-12-14  
-**Session type:** Non-production Phase 2 prototype — P2-04 attendance slice (Jalali periods, strict CSV import, pending-punch correction queue, derived attendance days, attendance-completeness preflight) after P2-02b identity hardening, F03 contracts/allowances/salary changes, UI/layout/typography
+**Session type:** Non-production Phase 2 prototype — P2-04a attendance administration hardening (period close/reopen, batch void, accepted-day correction, overnight shifts, day pagination, write throttling) after P2-04 attendance import, P2-02b identity hardening, F03 contracts/allowances/salary changes, UI/layout/typography
 **Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F16 partial), identity hardening, a documented Persian design/typography system, and a browser-verified layout contract; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done** (P2-02b's MySQL 8.4 acceptance run remains blocked); all gates open; **no payroll logic**
 
 ---
@@ -53,10 +53,10 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Company, branches, departments, positions | F01 | **Partial** (prototype) | Migrations, tenant-scoped models, org screen, create/update, tests |
 | Employee file | F02 | **Partial** (prototype) | Encrypted national ID + hash + last4, duplicate/format checks, create/edit/show, audit; bank details, dependents and documents **not implemented** |
 | Contracts, allowances, salary changes | F03 | **Partial** (prototype, 2026-12-14) | Contracts create/edit/show; overlap blocked per employee; allowance types/values with effective date + required source; owner-approved effective-dated salary changes; effective resolution; policies/audit. Payslips do not exist yet, so payslip immutability is not end-to-end testable; backdated corrections deferred. See ADR-015 |
-| Attendance CSV import | F04 | **Partial** (prototype, 2026-12-14) | Strict CSV (`employee_no,work_date,check_in,check_out`), UTF-8/BOM, 2 MB/5,000 rows, Jalali dates + Persian/Latin digits, row-level Persian errors, all-or-nothing rows, exact-file and punch semantic dedupe, 250-row test, unknown employees pending; Excel/mapping/preview and formula-injection preview/export cases not done. See ADR-017 |
-| Attendance records and exceptions | F05 | **Partial** (prototype, 2026-12-14) | Derived `attendance_days` with complete/incomplete, first-in/last-out, rebuild after import/resolve; pending queue visible; leave entries and imported-vs-manual distinction not done |
-| Attendance correction | F06 | **Partial** (prototype, 2026-12-14) | Pending punch assign/exclude with mandatory reason, duplicate check, day rebuild, append-only audit; accepted-day correction, bulk resolution, batch void and payroll-lock enforcement not done |
-| Jalali pay period | F07 | **Partial** (prototype, 2026-12-14) | Company-scoped Jalali year/month, Gregorian bounds from Verta, correct Esfand/leap length, unique period, `open`/`closed` check; holidays/working days/close UI not done |
+| Attendance CSV import | F04 | **Partial** (prototype, 2026-12-14) | Strict CSV (`employee_no,work_date,check_in,check_out`), UTF-8/BOM, 2 MB/5,000 rows, Jalali dates + Persian/Latin digits, row-level Persian errors, all-or-nothing rows, exact-file and punch semantic dedupe, 250-row test, unknown employees pending, overnight shifts (`check_out < check_in` → next local day), per-user import throttle; Excel/mapping/preview and formula-injection preview/export cases not done. See ADR-017/018 |
+| Attendance records and exceptions | F05 | **Partial** (prototype, 2026-12-14) | Derived `attendance_days` with complete/incomplete, first-in/last-out, rebuild after import/resolve/void; pending queue visible; human day corrections preserve corrected times through later imports; leave entries and imported-vs-manual distinction not done. See ADR-018 |
+| Attendance correction | F06 | **Partial** (prototype, 2026-12-14) | Pending punch assign/exclude with mandatory reason, duplicate check, day rebuild, append-only audit; append-only accepted-day correction with reason, before/after audit, closed-period refusal; audited batch void (no delete) rebuilds affected days; bulk resolution, correction reversal, batch restore/supersede and payroll-lock enforcement not done. See ADR-018 |
+| Jalali pay period | F07 | **Partial** (prototype, 2026-12-14) | Company-scoped Jalali year/month, Gregorian bounds from Verta, correct Esfand/leap length, unique period, audited close (preflight-guarded) and reasoned reopen; holidays/working days not done. See ADR-018 |
 | Roles, permissions, audit | F16 | **Partial** (prototype) | Server-side RBAC via spatie, policies, append-only `audit_logs`, no update/delete route, tests; `owner` alone has `users.view`/`users.manage`; `accountant` has read-only `audit.view` and `attendance.view`; added `contracts.*`, `allowances.*`, `attendance.*`; no time-boxed support access or user edit/delete |
 | Authentication | supporting | **Done for prototype** | Session login/logout, inactive-user/suspended-session block, email normalization, throttling, `last_login_at`, audit; password reset with generic response, expiring single-use broker token, Persian notification, session revocation, audit |
 | User administration | supporting (F16) | **Done for prototype** | Owner-only list/create/deactivate/activate within the same company; role allowlist, Persian validation, self/last-active-owner protection, immediate session close, credential-free audit (`user.created`/`deactivated`/`activated`); no edit/delete/role-change/admin reset |
@@ -64,12 +64,12 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Dashboard | supporting | **Prototype** | Company counts and explicit “no payroll period” notice; no financial figures |
 | F08–F15, F17–F18 | — | Not started | — |
 | F19–F24 | — | Deferred (V2) | — |
-| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, contracts, allowance types/values, salary changes, pay periods, attendance batches/punches/days, users scope, audit logs, spatie RBAC; P2-02b added no migration (uses framework `sessions` and `password_reset_tokens`); rest design-only |
+| Database | — | Partial | Domain migrations for companies, branches, departments, positions, employees, contracts, allowance types/values, salary changes, pay periods, attendance batches/punches/days, attendance day corrections, users scope, audit logs, spatie RBAC; P2-02b added no migration (uses framework `sessions` and `password_reset_tokens`); rest design-only |
 | API | — | No public API (ADR-009) | — |
-| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, dashboard, employees, organization, contracts, allowance types, attendance periods/import/correction/preflight, audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
+| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, dashboard, employees, organization, contracts, allowance types, attendance periods/import/correction/preflight, period administration (close/reopen), batch void, day correction, paginated day table, 429 page, audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
 | Layout system | supporting | **Implemented, browser-verified 2026-12-14** | One shell contract (aligned topbar/footer/main), drawer semantics, full-width `:target` row editors, add panels, named spacing modifiers, 9-step breakpoint contract; see [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) and ADR-014 |
 | Typography | supporting | **Implemented, loads over HTTP (Chromium pass 2026-12-14)** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
-| Tests | — | **89 feature tests / 498 assertions** | Default in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (28 tables, non-parity); **not MySQL 8.4 evidence**. F03 added 19 tests; P2-02b added 26; attendance added 13 (108 assertions) |
+| Tests | — | **106 feature tests / 674 assertions** | Default in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (29 tables, non-parity); **not MySQL 8.4 evidence**. F03 added 19 tests; P2-02b added 26; P2-04 added 13; P2-04a added 17 (176 assertions) |
 
 ### Prototype artifacts added 2026-12-13
 
@@ -143,6 +143,23 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/decisions/ADR-017-attendance-import-periods-and-preflight.md` | Attendance decisions, alternatives, limitations, evidence |
 | `docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md` | Test/MariaDB non-parity/browser evidence and explicit non-claims |
 
+### Prototype artifacts added 2026-12-14 (attendance administration, P2-04a)
+
+| Path | What it is |
+|---|---|
+| `database/migrations/2026_12_14_000600_create_attendance_administration_tables.php` | Batch `voided_at`/`voided_by`/`void_reason` + period/voided index; append-only `attendance_day_corrections`; `attendance_days.attendance_day_correction_id` |
+| `app/Models/AttendanceDayCorrection.php` | Append-only correction model with company scope, employee/work-date/UTC instants, reason and corrector |
+| `app/Policies/AttendanceDayPolicy.php` | `correct` ability: `attendance.manage` + same company |
+| `app/Http/Requests/{ReopenPayPeriodRequest,VoidAttendanceBatchRequest,CorrectAttendanceDayRequest}.php` | Persian validation: 5–200 character reasons, 24-hour times, inequality of in/out |
+| `app/Http/Controllers/Attendance/{PeriodController,ImportController,DayController}.php` | Close/reopen actions, batch void action, day correction action, 50-row day pagination |
+| `app/Services/Time/AttendanceImportService.php` | Overnight out-date conversion, void-aware rebuild, `voidBatch()`, `correctDay()`, correction-preserving `rebuildDay()`, refusal to resolve punches in voided batches |
+| `app/Services/Time/AttendancePreflight.php` | Ignores voided batches/punches; exposes `voided_batches` count |
+| `resources/views/attendance/show.blade.php` | Management card, close/reopen forms, batch void disclosures/reasons, correction forms/badges, pagination and overnight marker |
+| `resources/views/errors/429.blade.php` | Persian RTL rate-limit page |
+| `app/Providers/AppServiceProvider.php` | `AttendanceDayPolicy` registration; named per-user limiters `attendance-import` (10/min), `attendance-resolve` (30/min), `attendance-admin` (20/min) |
+| `tests/Feature/AttendanceAdministrationTest.php` | 17 feature tests / 176 assertions for close/reopen, void, correction, overnight, pagination, throttling and tenancy |
+| `docs/decisions/ADR-018-attendance-administration.md`, `docs/validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md` | Decisions/trade-offs and SQLite/MariaDB non-parity/browser evidence |
+
 ### Phase 0 artifacts (unchanged)
 
 | Path | What it is |
@@ -175,14 +192,14 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/TECH_STACK.md` | Verified versions and environment |
 | `docs/UI_UX_GUIDELINES.md` | RTL, accessibility, print |
 | `docs/SECURITY.md` | Threat model and controls |
-| `docs/database/DATABASE_SCHEMA.md` | 37-table design model + implemented prototype status (contracts, time/attendance) |
+| `docs/database/DATABASE_SCHEMA.md` | 37-table design model + implemented prototype status (contracts, time/attendance administration) |
 | `docs/api/API_REFERENCE.md` | Internal contracts including prototype attendance services; no public API |
 | `docs/testing/TEST_STRATEGY.md` | Pyramid, golden cases, evidence |
 | `docs/testing/LAYOUT_VERIFICATION.md` | Layout evidence: static checks plus the 2026-12-14 browser pass (overflow, drawer, `:target`, print, zoom) |
 | `docs/plans/ROADMAP.md` | Phases and gate dependencies |
 | `docs/plans/IMPLEMENTATION_PLAN.md` | Concrete Phase 0/1/2 tasks |
-| `docs/validation/` | G1–G6 assets, owner decision, P2-02b/P2-04 database evidence (MySQL 8.4 blocked) |
-| `docs/decisions/ADR-001…017` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice, typography, layout, contracts/allowances, identity hardening, attendance |
+| `docs/validation/` | G1–G6 assets, owner decision, P2-02b/P2-04/P2-04a database and browser evidence (MySQL 8.4 blocked) |
+| `docs/decisions/ADR-001…018` | Architecture, stack, security, environment, scope, no-API, Phase 0 local scaffold, prototype slice, typography, layout, contracts/allowances, identity hardening, attendance, attendance administration |
 | `docs/handoff/PHASE0_COMPLETION.md` | Phase 0 evidence and gaps |
 | `docs/SKILLS_REPORT.md` | Skill discovery/installation report |
 | `docs/skills/SKILLS_MANIFEST.tsv` | 30-skill integrity manifest |
@@ -221,16 +238,19 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 
 | Check | Result |
 |---|---|
-| `php artisan test` | **Passed: 89 tests, 498 assertions** (2026-12-14; 19 F03 + 26 P2-02b + 13 attendance; default in-memory SQLite) |
-| `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | **Passed: 89 tests, 498 assertions** on separate MariaDB 11.8.10 database (28 tables); **non-parity, not MySQL 8.4** — see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md) and [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md) |
+| `php artisan test` | **Passed: 106 tests, 674 assertions** (2026-12-14; 19 F03 + 26 P2-02b + 13 P2-04 + 17 P2-04a; default in-memory SQLite) |
+| `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | **Passed: 106 tests, 674 assertions** on separate MariaDB 11.8.10 database (29 tables); **non-parity, not MySQL 8.4** — see [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md) |
 | `vendor/bin/pint` | Passed |
-| `sh scripts/verify` | **Passed: all local checks** (89 tests, Pint, dependency audit, assets, typography, G1 templates, dev-service syntax) |
+| `sh scripts/verify` | **Passed: all local checks** (106 tests, Pint, dependency audit, assets, typography, G1 templates, dev-service syntax) |
 | F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
 | P2-02b roles seeding | `RolesAndPermissionsSeeder` re-run on MariaDB 11.8.10 after adding `users.view`/`users.manage` and accountant `audit.view`; owner/accountant access verified in browser |
 | Attendance MariaDB migration/seeding | Time migration applied on MariaDB 11.8.10; local `kabin_payroll` seeded with 1 synthetic 1405/08 period, 40 days, 80 punches and 1 batch; `work_date` 2026-10-23 / `punch_at` 04:30 UTC / 08:00 Asia/Tehran verified |
+| P2-04a MariaDB migration | `2026_12_14_000600_create_attendance_administration_tables` applied on the local `kabin_payroll` and on the separate `kabin_payroll_test`; MariaDB test DB has **29 base tables**; `voided_at`/`voided_by`/`void_reason`, the period/voided index, `attendance_day_corrections` and its indexes, and `attendance_days.attendance_day_correction_id` FK observed |
+| P2-04a feature tests | **17 tests / 176 assertions** in `tests/Feature/AttendanceAdministrationTest.php`; existing `AttendanceTest.php` (13/108) stayed green |
 | F03 browser pass (Chromium 158) | **Passed 2026-12-14** — owner/HR/accountant role visibility on contract screens; inline add/edit panels focus and `Escape`; 0 horizontal overflow on five F03 pages at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
 | P2-02b browser pass (Chromium 158) | **Passed 2026-12-14** — forgot/reset pages, owner user list/create, accountant audit; labels, role options, password hint, deactivate confirm dialog (dismissed, HR stayed active), read-only audit with no write forms/admin links; 0 horizontal overflow at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
 | Attendance browser pass (Chromium 158) | **Passed 2026-12-14** — HR index/show and accountant read-only show; preflight/import/pending/batches/daily table present for HR; no import/resolve/create form for accountant; 0 horizontal overflow at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
+| P2-04a browser pass (Chromium 158) | **Passed 2026-12-14** — HR open/closed/reopened states and accountant read-only state; close and reopen performed through rendered forms; management card, void disclosure, 40 day-correction disclosures and 40-day table with the day pagination component; close/reopen controls hidden when not allowed; 0 horizontal overflow at 390/768/1024/1440 px; 0 console errors; screenshots inspected |
 | `composer audit` | No security vulnerability advisories found |
 | Font asset integrity | Official `v33.003` SHA-256 match; `wOF2`; 111,152 bytes; `wght` 100–900 / 9 instances; 1,333 glyphs |
 | Typography delivery over HTTP | WOFF2 `200 font/woff2`; `OFL.txt` `200 text/plain`; one `@font-face`; no remote font URL |
@@ -242,7 +262,7 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | Layout in-page anchors | **Passed** — 11 `#fragment` targets on `/organization`, 0 missing |
 | Audit change-detail row | **Passed** — now rendered in a real browser from seeded data (1 editor row, 2 JSON blocks, close link resolves) |
 | Layout browser pass (screenshots, `scrollWidth` gate, drawer, `:target`, print, 200 % zoom) | **Passed 2026-12-14** — 0 overflow at 390/768/1024/1440/720 px; drawer focus/Escape/overlay/`inert` pass; editor rows full-width; print hides chrome. Two CSS specificity defects found and fixed. See [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) §6 |
-| `php artisan migrate:fresh --seed --force` | Passed on **MariaDB 11.8.10**; 14 migrations (3 framework + 11 application) + RBAC tables seeded |
+| `php artisan migrate:fresh --seed --force` | Passed on **MariaDB 11.8.10**; 15 migrations (3 framework + 12 application/package) + RBAC tables seeded |
 | HTTP login smoke (Apache + mod_php) | `POST /login` 302 → `/dashboard`; session cookie issued |
 | HTTP pages after login | `/dashboard`, `/employees`, `/organization`, `/audit-logs`, `/settings/company`, `/employees/create`, `/employees/1` all **HTTP 200** |
 | Guest protection | `/dashboard` → 302 `/login` |
@@ -275,16 +295,17 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 | ADR-015 | Contracts, allowance types/values and effective-dated salary changes (F03): overlap/approval defaults, immutability, audit, synthetic demo data |
 | ADR-016 | Identity and organization hardening (P2-02b): owner user administration, password reset, read-only accountant audit, fail-closed dedicated national-ID key; MySQL 8.4 run blocked |
 | ADR-017 | Attendance CSV import, Jalali periods, pending-punch correction queue, derived days and attendance-completeness preflight (P2-04; F04–F07 partial) |
+| ADR-018 | Attendance administration: audited period close/reopen, no-delete batch void, append-only accepted-day correction, overnight shifts, day pagination and per-user write throttling (P2-04a; F04–F07 partial) |
 
 ## 10. Known gaps and risks (summary)
 
 - **MySQL 8.4 is not installed.** The owner-directed runtime uses MariaDB 11.8.10; PHP-FPM and TLS are not configured. Local Apache/MariaDB runs do not close MySQL parity, and **P2-02b's MySQL 8.4 acceptance item remains blocked/not met**.
 - Root is now the persistent `/dev/sda1` (6.8 GiB ext4, ~3.0 GiB free after packages/data); a **full reboot rehearsal and off-host backup** remain outstanding.
 - Tests run on in-memory SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database; neither is MySQL 8.4 evidence.
-- **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no session listing; auth routes (login/forgot/reset) are throttled but other routes are not.
+- **Prototype gaps:** bank details/Sheba, dependents, and documents (F02 remainder) are not implemented; national-ID checksum validation is not implemented (only 10-digit format + uniqueness); Jalali dates are displayed but forms accept Gregorian ISO dates; no session listing; auth routes and attendance write routes are throttled, but other application write routes are not.
 - **Identity hardening gaps (P2-02b):** no user edit, role change, delete, or admin-initiated password reset; real email delivery of reset links is unverified (array mailer in tests only); no time-boxed support access. Local/testing may still fall back to `APP_KEY` for the national-ID hash key; production/staging fail closed without `NATIONAL_ID_HASH_KEY`. See ADR-016.
 - **F03 prototype gaps:** overlap checking is service-level (transaction locks the employee and contract rows; no database exclusion constraint, and no MySQL 8.4 concurrency test); backdated salary corrections are rejected pending a dedicated correction workflow; allowance `formula` types are rejected; no payslips/payroll runs exist, so “historical payslips do not change” is not yet end-to-end testable; approval is owner-only (segregation of duties L14 unresolved); no legal allowance type/amount is seeded. See ADR-015.
-- **Attendance prototype gaps (P2-04):** no period-close UI; no batch void/supersede; preflight blocks only on the latest batch's rejected rows; no leave entries (F05), holidays/workweek/working days (F07), or accepted-day manual correction; overnight shifts rejected; pending resolution is one-at-a-time; CSV only (no Excel/mapping/preview); no formula-injection preview/export surface yet; preflight is attendance-completeness only and has no payroll run/lock to gate; period show displays at most 120 days; import/resolve routes are not rate-limited. See ADR-017 and [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md).
+- **Attendance prototype gaps (P2-04a):** batch void is not restore/supersede, and re-uploading the exact voided file bytes or an identical punch is still refused; preflight blocks only on the latest active batch's rejected rows (P12); no leave entries (F05), holidays/workweek/working days (F07), bulk resolution, individual-punch correction, correction reversal or export; only first-in/last-out are correctable; a corrected day can remain with `punch_count = 0` after its source batch is voided; no maximum shift length, break, overtime or night-pay rule is inferred; overnight shifts are accepted for any `check_out < check_in`; CSV only (no Excel/mapping/preview); no formula-injection preview/export surface yet; preflight is attendance-completeness only and has no payroll run/lock to gate; throttling is per user with no monitoring/alerting. See ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 - **Authorization gap:** accountant now has read-only audit access; time-boxed support access is still absent, and segregation of duties (L14) is unresolved.
 - Browser layout pass is done (2026-12-14), but a formal keyboard tab-order audit, screen-reader announcement check, and measured contrast pass are still not run.
 - Fresh-machine rehearsal (N4a) has not been performed.
@@ -311,7 +332,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
 - Phase 2 prototype continuation: attendance/leave (F04–F05) is **partially done** (attendance import/correction/preflight; leave remains); rule-pack draft (P2-03) and preflight/calculation (P2-05) remain blocked on authoritative rule sources/accountant review.
 - P2-02b acceptance: **MySQL 8.4 test run only** (application scope, tests, browser checks, and ADR-016 are done). Explicit owner decision needed to continue prototype work while this acceptance item is blocked.
-- P2-04 acceptance: application scope is done as a prototype; **MySQL 8.4 parity, leave entries, holidays/workweek, accepted-day correction, batch void/supersede, Excel preview and payroll-lock integration remain open**.
+- P2-04/P2-04a acceptance: application scope (import, correction queue, administration, close/reopen, void, day correction, overnight, pagination, throttling) is done as a prototype; **MySQL 8.4 parity, leave entries, holidays/workweek, Excel preview, batch restore/supersede, correction reversal and payroll-lock integration remain open**.
 - Payroll features F08–F15 and F17–F18; domain tables beyond the current implemented set; no payroll calculation exists.
 - User edit/role-change/delete/admin password reset, real email delivery verification, and time-boxed support access.
 - Browser/a11y verification beyond layout/F03/auth-user-admin smoke (keyboard tab order, screen-reader text, measured contrast).
@@ -397,12 +418,25 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Not done / open:** MySQL 8.4 parity run; period-close UI; batch void/supersede; historical-batch rejection reconciliation; leave entries; holidays/workweek/working days; accepted-day manual correction; overnight shifts; bulk resolution; Excel/column mapping/preview; formula-injection handling for future previews/exports; payroll-lock/preflight integration; day pagination beyond 120 rows; route throttling.
 - **Status:** P2-04 application slice implemented and browser-verified; **awaiting owner review of ADR-017**; all gates remain open.
 
+### 12.7 Session record — attendance administration hardening (P2-04a, 2026-12-14)
+
+- **Scope:** non-production prototype. One migration adds batch void fields/index, append-only `attendance_day_corrections`, and `attendance_days.attendance_day_correction_id`; new correction model/policy/requests/day controller; extended import service, preflight, period/import controllers, routes, views, audit map and rate limiters; 17 new feature tests. No payroll calculation, legal value, leave entry, holiday/workweek logic, Excel import or payslip was added.
+- **Period lifecycle:** close requires `attendance.manage`, same company, and a ready attendance preflight, re-checked under a row lock inside the transaction; close/reopen audit before/after status; reopen requires a 5–200 character reason. While closed, import/resolve/void/correct are refused; viewing/preflight/audit/pagination remain.
+- **Batch void:** requires a reason, same company, open period, and a non-voided batch; sets `voided_at`/`voided_by`/`void_reason` without deleting rows; excludes the batch from preflight, pending queue and day rebuild; affected days rebuilt inside the transaction; pending punches in a voided batch remain historical but cannot be resolved; repeat void refused.
+- **Day correction:** `POST /attendance/periods/{period}/days/{day}/correct` with 24-hour `first_in`/`last_out` and a reason; inserts an append-only correction row; the day points at the latest correction; later imports/resolutions preserve corrected times and update only punch count; correction survives voiding its source batch and is refused while closed.
+- **Overnight shifts:** `check_out < check_in` stores the out punch on the next local day with the shift's `work_date`; equal times rejected; day completeness compares UTC instants. No shift-length, break, overtime or night-pay rule was added.
+- **Pagination and throttling:** day list paginates at 50 with stable totals; named per-user limiters `attendance-import` 10/min, `attendance-resolve` 30/min, `attendance-admin` 20/min; Persian 429 page.
+- **Authorization:** `AttendanceDayPolicy`, and `close`/`reopen`/`void` abilities added to existing policies; owner/HR manage, accountant read-only; cross-company routes 404.
+- **Evidence:** **106 tests / 674 assertions** on SQLite; same suite on a separate MariaDB 11.8.10 `kabin_payroll_test` database (29 tables; **non-parity, not MySQL 8.4**); `vendor/bin/pint --test`; `sh scripts/verify`; local `kabin_payroll` migrated; Chromium 158 browser pass on open/closed/reopened HR states and accountant read-only at 390/768/1024/1440 px with 0 overflow and 0 console errors. ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
+- **Not done / open:** MySQL 8.4 parity; batch restore/supersede; correction reversal; individual/bulk punch correction; leave; holidays/workweek/working days; Excel/column mapping/preview; payroll lock; throttling monitoring. The demo period was closed and reopened during browser verification (audited) and left open; no attendance values were voided or corrected in the local demo database.
+- **Status:** P2-04a application slice implemented and browser-verified; **awaiting owner review of ADR-018**; all gates remain open.
+
 ## 13. Next action
 
-1. **Owner review of P2-04 / ADR-017, P2-02b / ADR-016, and the layout/F03 decisions** (ADR-014, ADR-015, ADR-017, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes) and attendance trade-offs (latest-batch preflight blocking, CSV-only, no close/void workflow).
-2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). Re-run the attendance suite there too.
-3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset, user-administration and attendance screens.
-4. Continue the prototype only within approved scope: rule-pack draft (P2-03) requires authoritative sources and accountant review — do **not** invent 1405/1406 legal values; remaining time items (leave entries, holidays/workweek, period close, accepted-day correction) may be proposed as a separate approved slice.
+1. **Owner review of P2-04a / ADR-018, P2-04 / ADR-017, P2-02b / ADR-016, and the layout/F03 decisions** (ADR-014, ADR-015, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes) and attendance trade-offs (latest-active-batch preflight blocking, no-delete void without re-upload of identical evidence, first-in/last-out-only correction, overnight rule).
+2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). Re-run the full suite (including P2-04a) there too.
+3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset, user-administration and attendance administration screens.
+4. Continue the prototype only within approved scope: rule-pack draft (P2-03) requires authoritative sources and accountant review — do **not** invent 1405/1406 legal values; remaining time items (leave entries, holidays/workweek, batch supersede/restore, correction reversal, Excel preview) may be proposed as a separate approved slice.
 5. Verify a full reboot on persistent `/dev/sda1`, set up off-host backups, and complete the fresh-machine rehearsal (N4a) and remaining `PHASE0_COMPLETION.md` fields.
 6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.

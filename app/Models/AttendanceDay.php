@@ -21,6 +21,7 @@ class AttendanceDay extends Model
         'last_out_at',
         'punch_count',
         'status',
+        'attendance_day_correction_id',
     ];
 
     protected function casts(): array
@@ -36,5 +37,15 @@ class AttendanceDay extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function correction(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceDayCorrection::class, 'attendance_day_correction_id');
+    }
+
+    public function isCorrected(): bool
+    {
+        return $this->attendance_day_correction_id !== null;
     }
 }

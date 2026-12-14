@@ -3,6 +3,7 @@
 namespace App\Services\Time;
 
 use App\Models\AttendanceDay;
+use App\Models\AttendanceDayCorrection;
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;
 use App\Models\AuditLog;
@@ -85,6 +86,19 @@ class AttendanceImportService
         $timezone = $period->company?->timezone ?? config('app.timezone');
 
         return DB::transaction(function () use ($period, $rows, $originalName, $fileHash, $actor, $timezone): AttendanceImportBatch {
+            // Serialize imports with period close/reopen. Without this row lock a
+            // close could pass preflight and commit while an import is still
+            // inserting punches for the same period.
+            $period = PayPeriod::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($period->id);
+
+            if (! $period->isOpen()) {
+                throw ValidationException::withMessages([
+                    'file' => 'این دوره بسته شده است و ورود کارکرد تازه در آن مجاز نیست.',
+                ]);
+            }
+
             $batch = AttendanceImportBatch::withoutGlobalScopes()->create([
                 'company_id' => $period->company_id,
                 'pay_period_id' => $period->id,
@@ -288,7 +302,15 @@ class AttendanceImportService
                 ->findOrFail($punch->id);
 
             $batch = AttendanceImportBatch::withoutGlobalScopes()->findOrFail($punch->attendance_import_batch_id);
-            $period = PayPeriod::withoutGlobalScopes()->findOrFail($batch->pay_period_id);
+            $period = PayPeriod::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($batch->pay_period_id);
+
+            if ($batch->isVoided()) {
+                throw ValidationException::withMessages([
+                    'reason' => 'فایل این تردد باطل شده است و اصلاح آن مجاز نیست.',
+                ]);
+            }
 
             if (! $period->isOpen()) {
                 throw ValidationException::withMessages([
@@ -377,38 +399,211 @@ class AttendanceImportService
         });
     }
 
+    /**
+     * Void a batch without deleting its history. Its punches stop contributing
+     * to derived days, the pending queue and preflight, and affected days are
+     * rebuilt from the remaining active batches.
+     */
+    public function voidBatch(AttendanceImportBatch $batch, string $reason, User $actor): AttendanceImportBatch
+    {
+        return DB::transaction(function () use ($batch, $reason, $actor): AttendanceImportBatch {
+            $batch = AttendanceImportBatch::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($batch->id);
+
+            $period = PayPeriod::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($batch->pay_period_id);
+
+            if ($batch->isVoided()) {
+                throw ValidationException::withMessages([
+                    'reason' => 'این فایل قبلاً باطل شده است و دوباره قابل ابطال نیست.',
+                ]);
+            }
+
+            if (! $period->isOpen()) {
+                throw ValidationException::withMessages([
+                    'reason' => 'این دوره بسته شده است و ابطال فایل در آن مجاز نیست.',
+                ]);
+            }
+
+            $affected = AttendancePunch::withoutGlobalScopes()
+                ->where('attendance_import_batch_id', $batch->id)
+                ->where('status', 'accepted')
+                ->whereNotNull('employee_id')
+                ->get(['employee_id', 'work_date'])
+                ->map(fn (AttendancePunch $punch): string => $punch->employee_id.'|'.$punch->work_date->toDateString())
+                ->unique()
+                ->values();
+
+            $batch->voided_at = now();
+            $batch->voided_by = $actor->id;
+            $batch->void_reason = $reason;
+            $batch->save();
+
+            foreach ($affected as $key) {
+                [$employeeId, $workDate] = explode('|', (string) $key, 2);
+                $this->rebuildDay($batch->company_id, (int) $employeeId, $workDate);
+            }
+
+            AuditLog::record(
+                action: 'attendance.batch_voided',
+                entityType: AttendanceImportBatch::class,
+                entityId: $batch->id,
+                companyId: $batch->company_id,
+                before: ['voided_at' => null],
+                after: [
+                    'voided_at' => $batch->voided_at->toIso8601String(),
+                    'original_name' => $batch->original_name,
+                ],
+                reason: $reason,
+            );
+
+            return $batch->fresh();
+        });
+    }
+
+    /**
+     * Apply a human correction to an accepted day. The correction row is
+     * append-only; the derived day points at the latest correction and later
+     * imports only update its punch count.
+     */
+    public function correctDay(
+        PayPeriod $period,
+        AttendanceDay $day,
+        string $firstIn,
+        string $lastOut,
+        string $reason,
+        User $actor,
+    ): AttendanceDayCorrection {
+        return DB::transaction(function () use ($period, $day, $firstIn, $lastOut, $reason, $actor): AttendanceDayCorrection {
+            $period = PayPeriod::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($period->id);
+
+            $day = AttendanceDay::withoutGlobalScopes()
+                ->lockForUpdate()
+                ->findOrFail($day->id);
+
+            if ($day->company_id !== $period->company_id
+                || $day->work_date->toDateString() < $period->start_date->toDateString()
+                || $day->work_date->toDateString() > $period->end_date->toDateString()) {
+                throw ValidationException::withMessages([
+                    'period' => 'این روز کارکرد به دورهٔ انتخاب‌شده تعلق ندارد.',
+                ]);
+            }
+
+            if (! $period->isOpen()) {
+                throw ValidationException::withMessages([
+                    'period' => 'این دوره بسته شده است و اصلاح روز کارکرد در آن مجاز نیست.',
+                ]);
+            }
+
+            $first = $this->parseTime($firstIn);
+            $last = $this->parseTime($lastOut);
+
+            if ($first === null) {
+                throw ValidationException::withMessages([
+                    'first_in' => 'ساعت ورود باید به قالب ۲۴ساعته مانند 09:00 باشد.',
+                ]);
+            }
+
+            if ($last === null) {
+                throw ValidationException::withMessages([
+                    'last_out' => 'ساعت خروج باید به قالب ۲۴ساعته مانند 18:00 باشد.',
+                ]);
+            }
+
+            if ($first === $last) {
+                throw ValidationException::withMessages([
+                    'last_out' => 'ساعت خروج باید با ساعت ورود متفاوت باشد.',
+                ]);
+            }
+
+            $workDate = $day->work_date->toDateString();
+            $outDate = $last < $first
+                ? CarbonImmutable::parse($workDate)->addDay()->toDateString()
+                : $workDate;
+            $timezone = $period->company?->timezone ?? config('app.timezone');
+
+            $firstUtc = $this->localToUtc($workDate, $first, $timezone);
+            $lastUtc = $this->localToUtc($outDate, $last, $timezone);
+
+            $before = [
+                'first_in_at' => $day->first_in_at?->toIso8601String(),
+                'last_out_at' => $day->last_out_at?->toIso8601String(),
+                'status' => $day->status,
+            ];
+
+            $correction = AttendanceDayCorrection::withoutGlobalScopes()->create([
+                'company_id' => $day->company_id,
+                'employee_id' => $day->employee_id,
+                'work_date' => $workDate,
+                'first_in_at' => $firstUtc,
+                'last_out_at' => $lastUtc,
+                'reason' => $reason,
+                'corrected_by' => $actor->id,
+            ]);
+
+            $day->fill([
+                'first_in_at' => $firstUtc,
+                'last_out_at' => $lastUtc,
+                'status' => 'complete',
+                'attendance_day_correction_id' => $correction->id,
+            ])->save();
+
+            AuditLog::record(
+                action: 'attendance.day_corrected',
+                entityType: AttendanceDay::class,
+                entityId: $day->id,
+                companyId: $day->company_id,
+                before: $before,
+                after: [
+                    'correction_id' => $correction->id,
+                    'first_in_at' => $firstUtc,
+                    'last_out_at' => $lastUtc,
+                    'status' => 'complete',
+                ],
+                reason: $reason,
+            );
+
+            return $correction->fresh();
+        });
+    }
+
     public function rebuildDay(int $companyId, int $employeeId, string $workDate): void
     {
+        $activeBatches = AttendanceImportBatch::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereNull('voided_at')
+            ->select('id');
+
         $punches = AttendancePunch::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->where('employee_id', $employeeId)
             ->whereDate('work_date', $workDate)
             ->where('status', 'accepted')
+            ->whereIn('attendance_import_batch_id', $activeBatches)
             ->orderBy('punch_at')
             ->orderBy('id')
             ->get();
-
-        if ($punches->isEmpty()) {
-            AttendanceDay::withoutGlobalScopes()
-                ->where('employee_id', $employeeId)
-                ->whereDate('work_date', $workDate)
-                ->delete();
-
-            return;
-        }
-
-        /** @var AttendancePunch|null $firstIn */
-        $firstIn = $punches->firstWhere('direction', 'in');
-        /** @var AttendancePunch|null $lastOut */
-        $lastOut = $punches->where('direction', 'out')->last();
-        $complete = $firstIn !== null
-            && $lastOut !== null
-            && $lastOut->punch_at->greaterThan($firstIn->punch_at);
 
         $day = AttendanceDay::withoutGlobalScopes()
             ->where('employee_id', $employeeId)
             ->whereDate('work_date', $workDate)
             ->first();
+
+        $correction = $day?->attendance_day_correction_id === null
+            ? null
+            : AttendanceDayCorrection::withoutGlobalScopes()->find($day->attendance_day_correction_id);
+
+        if ($punches->isEmpty() && $correction === null) {
+            if ($day !== null) {
+                $day->delete();
+            }
+
+            return;
+        }
 
         if ($day === null) {
             $day = new AttendanceDay([
@@ -417,12 +612,31 @@ class AttendanceImportService
             ]);
         }
 
+        if ($correction !== null) {
+            $firstInAt = $correction->first_in_at;
+            $lastOutAt = $correction->last_out_at;
+            $status = 'complete';
+        } else {
+            /** @var AttendancePunch|null $firstIn */
+            $firstIn = $punches->firstWhere('direction', 'in');
+            /** @var AttendancePunch|null $lastOut */
+            $lastOut = $punches->where('direction', 'out')->last();
+            $firstInAt = $firstIn?->punch_at;
+            $lastOutAt = $lastOut?->punch_at;
+            $status = $firstIn !== null
+                && $lastOut !== null
+                && $lastOut->punch_at->greaterThan($firstIn->punch_at)
+                ? 'complete'
+                : 'incomplete';
+        }
+
         $day->fill([
             'company_id' => $companyId,
-            'first_in_at' => $firstIn?->punch_at,
-            'last_out_at' => $lastOut?->punch_at,
+            'first_in_at' => $firstInAt,
+            'last_out_at' => $lastOutAt,
             'punch_count' => $punches->count(),
-            'status' => $complete ? 'complete' : 'incomplete',
+            'status' => $status,
+            'attendance_day_correction_id' => $correction?->id,
         ])->save();
     }
 
@@ -544,6 +758,7 @@ class AttendanceImportService
         }
 
         $checkOut = null;
+        $outDate = $date;
 
         if ($row['check_out'] !== '') {
             $checkOut = $this->parseTime($row['check_out']);
@@ -552,25 +767,31 @@ class AttendanceImportService
                 return ['error' => 'ساعت خروج معتبر نیست؛ قالب درست: 17:00.'];
             }
 
-            if ($checkOut <= $checkIn) {
-                return ['error' => 'ساعت خروج باید بعد از ساعت ورود باشد.'];
+            if ($checkOut === $checkIn) {
+                return ['error' => 'ساعت خروج باید با ساعت ورود متفاوت باشد.'];
+            }
+
+            // A smaller out time means the shift crossed local midnight. The
+            // punch keeps the shift's work_date but its instant is next day.
+            if ($checkOut < $checkIn) {
+                $outDate = CarbonImmutable::parse($date)->addDay()->toDateString();
             }
         }
 
         $employee = $employees->get(mb_strtolower($row['employee_no']));
         $hashes = [];
         $punches = [];
-        $directions = [['direction' => 'in', 'time' => $checkIn]];
+        $directions = [['direction' => 'in', 'date' => $date, 'time' => $checkIn]];
 
         if ($checkOut !== null) {
-            $directions[] = ['direction' => 'out', 'time' => $checkOut];
+            $directions[] = ['direction' => 'out', 'date' => $outDate, 'time' => $checkOut];
         }
 
         foreach ($directions as $punch) {
             $hash = $this->punchHash(
                 $period->company_id,
                 $row['employee_no'],
-                $date,
+                $punch['date'],
                 $punch['time'],
                 $punch['direction'],
             );
@@ -584,7 +805,7 @@ class AttendanceImportService
             $punches[] = [
                 'direction' => $punch['direction'],
                 'time' => $punch['time'],
-                'at' => $this->localToUtc($date, $punch['time'], $timezone),
+                'at' => $this->localToUtc($punch['date'], $punch['time'], $timezone),
                 'hash' => $hash,
             ];
         }

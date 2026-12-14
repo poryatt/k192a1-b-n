@@ -189,10 +189,10 @@ No merge with failing tests. No weakening tests without explanation and approval
 | Suite | Status |
 |---|---|
 | Unit | None dedicated; some pure behavior (national-ID hash-key resolution, Jalali month bounds/dates) is covered in feature tests |
-| Feature | **89 tests / 498 assertions passed** on in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (28 tables, non-parity, **not** MySQL 8.4). Covers auth, RBAC/tenancy, organization/employees, F03 contracts/allowances/salary changes, attendance/period/preflight (13 tests, 108 assertions), audit, P2-02b identity hardening |
-| E2E | No committed Playwright suite; temporary Chromium 158 harness ran browser checks for layout/F03/auth-user-admin/attendance screens (0 overflow/console errors) |
+| Feature | **106 tests / 674 assertions passed** on in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (29 tables, non-parity, **not** MySQL 8.4). Covers auth, RBAC/tenancy, organization/employees, F03 contracts/allowances/salary changes, attendance import/period/preflight (13 tests, 108 assertions), attendance administration close/reopen/void/correction/overnight/pagination/throttling (17 tests, 176 assertions), audit, P2-02b identity hardening |
+| E2E | No committed Playwright suite; temporary Chromium 158 harness ran browser checks for layout/F03/auth-user-admin/attendance/administration screens (0 overflow/console errors) |
 | Accessibility | No formal keyboard/screen-reader/contrast suite; overflow, zoom, print, and browser smoke checks recorded in handoff/`LAYOUT_VERIFICATION.md` |
-| Security | Partial feature coverage (tenant isolation, role denial, audit immutability, credential-free audit, reset/token/session behavior, key fail-closed, attendance CSV/row limits and tenant checks); no independent penetration test |
+| Security | Partial feature coverage (tenant isolation, role denial, audit immutability, credential-free audit, reset/token/session behavior, key fail-closed, attendance CSV/row limits, tenant checks and write throttling); no independent penetration test |
 | Performance | None (attendance 250-row functional case only) |
 | Backup/restore | None |
 | MySQL 8.4 | **Not run — blocked** (MariaDB substitution only; P2-02b acceptance open) |
