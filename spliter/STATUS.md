@@ -38,7 +38,7 @@ XLSX stays blocked until the owner approves `W1-ENV-01`.
 | W0-A-01 | 250-employee seeder | merged | L3 | `lane/W0-A-01` | `f9c7530` |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
-| W0-E-03 | Performance baseline | ready (next) | — | — | — |
+| W0-E-03 | Performance baseline | wip (lane/W0-E-03) | — | `lane/W0-E-03` | — |
 | W0-E-04 | CDP smoke harness | merged | L4 | `lane/W0-E-04` | `7d0a04e` |
 | W0-D-01 | UI inventory | ready | — | — | — |
 | W0-F-01 | Docs reconciliation | ready | — | — | — |
