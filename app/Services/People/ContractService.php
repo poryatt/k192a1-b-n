@@ -68,6 +68,10 @@ class ContractService
                 $contract->id,
             );
 
+            // Serialize with allowance and salary-change writes, and refresh any
+            // committed changes made after route-model binding.
+            $contract = $this->lockContract($contract);
+
             $this->assertRangeContainsHistory($contract, $data['start_date'], $data['end_date'] ?? null);
 
             // Base salary is only changed through the approved salary-change flow.
@@ -91,7 +95,12 @@ class ContractService
     public function addAllowance(Contract $contract, array $data): ContractAllowance
     {
         return DB::transaction(function () use ($contract, $data): ContractAllowance {
-            $this->lockContract($contract);
+            $contract = $this->lockContract($contract);
+            $this->assertContractNotCancelled(
+                $contract,
+                'effective_from',
+                'برای قرارداد لغوشده نمی‌توان مقدار مزایا افزود.',
+            );
 
             $type = AllowanceType::withoutGlobalScopes()
                 ->where('company_id', $contract->company_id)
@@ -126,7 +135,12 @@ class ContractService
     public function updateAllowance(Contract $contract, ContractAllowance $allowance, array $data): ContractAllowance
     {
         return DB::transaction(function () use ($contract, $allowance, $data): ContractAllowance {
-            $this->lockContract($contract);
+            $contract = $this->lockContract($contract);
+            $this->assertContractNotCancelled(
+                $contract,
+                'effective_from',
+                'برای قرارداد لغوشده نمی‌توان مقدار مزایا را ویرایش کرد.',
+            );
 
             // The type of an existing value is fixed; changing it would silently
             // reinterpret earlier payroll evidence.
@@ -169,7 +183,12 @@ class ContractService
         return DB::transaction(function () use ($contract, $data, $approver): SalaryChange {
             // Serialize salary changes for the same contract; the unique date
             // constraint is the final backstop.
-            $this->lockContract($contract);
+            $contract = $this->lockContract($contract);
+            $this->assertContractNotCancelled(
+                $contract,
+                'effective_date',
+                'برای قرارداد لغوشده نمی‌توان تغییر مزد ثبت کرد.',
+            );
 
             $effective = CarbonImmutable::parse($data['effective_date'])->startOfDay();
 
@@ -418,12 +437,19 @@ class ContractService
         }
     }
 
-    private function lockContract(Contract $contract): void
+    private function lockContract(Contract $contract): Contract
     {
-        Contract::withoutGlobalScopes()
+        return Contract::withoutGlobalScopes()
             ->whereKey($contract->id)
             ->lockForUpdate()
             ->firstOrFail();
+    }
+
+    private function assertContractNotCancelled(Contract $contract, string $field, string $message): void
+    {
+        if ($contract->status === 'cancelled') {
+            throw ValidationException::withMessages([$field => $message]);
+        }
     }
 
     private function assertNoAllowanceOverlap(
