@@ -4,6 +4,13 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 
 ## [Unreleased]
 
+### Added — 2026-12-15 (W0-E-04 repeatable Chromium CDP smoke harness — prototype)
+
+- **Smoke harness.** `scripts/qa/smoke.mjs` drives the installed Chromium over the Chrome DevTools Protocol using Node 26 built-ins only (no npm, no `package.json`, no Playwright). It signs in when `--login`/`--password` are supplied, navigates to `--path`, waits for `Page.loadEventFired`, asserts document-ready, pathname, `h1` and every repeatable `--expect` visible text, writes `storage/qa/<run>/screenshot.png` + `summary.json`, and exits `0` on a clean run or `1` on failed assertions, console errors/asserts, uncaught exceptions or failed document navigations. It takes `storage/framework/locks/browser.lock` atomically (shared across linked worktrees via the common git dir) and releases it in `finally`.
+- **Limitations / deviations:** Chromium 159.0.8154.58 does not deliver JS `console.error()` via `Log.entryAdded`, so the harness also collects `Runtime.consoleAPICalled` error/assert entries. It is a smoke gate, not an E2E or visual-regression suite. Verification runs used the running shared demo on `http://127.0.0.1:8080` with MariaDB 11.8.10 (**not MySQL 8.4**).
+- **Evidence:** `scripts/qa/smoke.mjs`, `scripts/qa/README.md`, `docs/testing/BROWSER_SMOKE.md`; healthy page exit 0, `console.error()` and uncaught exception fixtures exit 1, missing text/404/wrong password/unauthenticated redirect/held lock all exit 1, `--help` exit 0. Merged `b4a0ee0` → `7d0a04e`; `.gitignore` hygiene `a35f1ea` ignores `/storage/qa/` and `/storage/framework/locks/`. On `main`: `sh scripts/verify` passed (136 tests / 773 assertions, Pint, audit clean); post-merge smoke on `/dashboard` exited 0 with 4/4 assertions. No PHPUnit tests were added (command-level harness).
+- **Docs:** task note, status tracker, browser-smoke verification record and handoff docs updated.
+
 ### Added — 2026-12-15 (W0-A-01 synthetic 250-employee performance fixture — prototype)
 
 - **Performance fixture.** `database/seeders/PerformanceSeeder.php` refuses outside `local`/`testing` and idempotently creates the report's upper-ICP dataset: 1 synthetic company (`national_id = 99999999999`), 3 branches, 6 departments, 12 positions, 250 employees (`PERF-0001`…`PERF-0250`), 250 contracts, 250 salary changes, 2 synthetic allowance types, 500 contract allowances, an open 1405/09 period, 2 import batches, 15,000 punches and 7,500 complete attendance days. It prints table counts and elapsed time.

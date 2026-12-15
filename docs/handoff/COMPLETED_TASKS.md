@@ -200,6 +200,19 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 
 **Commit:** `c0230ef` (`feat: add attendance administration hardening`) plus this follow-up documentation note. Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
 
+## 2026-12-15 — Repeatable Chromium CDP smoke harness (W0-E-04)
+
+| # | Task | Evidence | Status |
+|---:|---|---|---|
+| 113 | Added zero-dependency CDP smoke harness | `scripts/qa/smoke.mjs` uses Node 26 built-ins only; launches `/usr/bin/chromium` with `--headless=new --remote-debugging-port=0` + temp profile, reads `DevToolsActivePort`, drives the page via CDP, optionally signs in, waits for `Page.loadEventFired`, asserts `h1`/pathname/document-ready/every `--expect`, writes screenshot + `summary.json`, exits `0`/`1`; no npm/`package.json`/Playwright | Done |
+| 114 | Added atomic shared browser lock and cleanup | `storage/framework/locks/browser.lock` created with `O_EXCL` in the main checkout (resolved via git common dir), shared across worktrees, released in `finally`; pre-existing lock untouched; graceful `Browser.close` then signal fallback; password never written to summary/output | Done |
+| 115 | Documented options, semantics and verification | `scripts/qa/README.md`, `docs/testing/BROWSER_SMOKE.md`; healthy page exit 0, `console.error()`/uncaught exception/missing text/HTTP 404/wrong password/unauthenticated redirect/held lock exit 1, `--help` exit 0; Chromium 159 detection gap closed by also collecting `Runtime.consoleAPICalled` error/assert entries | Done |
+| 116 | Merged and integrated | Task commit `b4a0ee0` (`feat(qa): add Chromium CDP smoke harness [W0-E-04]`), merged `--no-ff` as `7d0a04e`; L0 `.gitignore` hygiene `a35f1ea` ignores `/storage/qa/` and `/storage/framework/locks/`; post-merge smoke on `main` `/dashboard` exit 0 (4/4 assertions, 5.69 s); `sh scripts/verify` passed (136 tests / 773 assertions, Pint, `composer audit` clean); lock released, no live Chromium, worktree removed | Done |
+
+**Not done in W0-E-04:** no PHPUnit tests or new product code (command-level harness); no full E2E or visual-regression suite; no Playwright/npm dependency; no MySQL 8.4 run (smoke ran against the local MariaDB 11.8.10 stack, non-parity). Generated `storage/qa/` output is ignored and not tracked. Pre-existing untracked `.opencode/` and `install-*.sh` files were not committed.
+
+**Commits:** `b4a0ee0` (task), `7d0a04e` (merge), `a35f1ea` (L0 ignore hygiene).
+
 ## Verification notes
 
 - Documentation existence verified via filesystem listing.
@@ -216,6 +229,7 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 - 2026-12-15 W1-RULES-01: effective-dated `rule_packs`/`rule_values`, `RulePackRegistry`, `RulePackResolver`, synthetic-pack production guard and checksum; 12 tests / 27 assertions; full suite 122/723; Pint; `sh scripts/verify`; MariaDB 11.8.10 `kabin_payroll_test` full suite. Merged `abfa8c4`. No legal value or G4 claim.
 - 2026-12-15 W1-HOLIDAY-01: `holidays`/`workweek_days`, `WorkingDayCalculator` (workweek + holiday override, 366-day and reversed-range guards), Jalali holiday input with canonical storage, RTL holiday/workweek screens, `time.view`/`time.manage`, audit `holiday.created`/`holiday.deleted`/`workweek.updated`; 14 tests / 50 assertions; full suite 136/773 on SQLite and MariaDB 11.8.10 `kabin_payroll_test` (non-parity); Pint; `sh scripts/verify`. Merged `16a8bac`. No official calendar or legal value.
 - 2026-12-15 W0-A-01: guarded idempotent `PerformanceSeeder` creating 1 synthetic company (`national_id = 99999999999`), 3 branches, 6 departments, 12 positions, 250 employees, 250 contracts, 250 salary changes, 2 synthetic allowance types, 500 contract allowances, one open 1405/09 period, 2 import batches, 15,000 punches and 7,500 complete days; bulk attendance writes instead of the import service (259–269 s → 10.21 s / 19.04 s on MariaDB 11.8.10 `kabin_payroll`); staging guard refused with exit 1 and zero rows. No tests added; full suite 136/773 and `sh scripts/verify` pass on `main`; merged `f9c7530` (task commit `1d46cd5`). Fixture-only, not a throughput benchmark; `migrate:fresh` not run on `kabin_payroll`; not MySQL 8.4.
+- 2026-12-15 W0-E-04: committed zero-dependency Chromium CDP smoke harness `scripts/qa/smoke.mjs` with atomic shared browser lock, screenshot + JSON summary under ignored `storage/qa/`, exit 0/1 semantics; Chromium 159.0.8154.58 also collects `Runtime.consoleAPICalled` error/assert entries because `console.error()` did not surface via `Log.entryAdded`. Healthy demo `/dashboard` and `/employees` exit 0; console-error/uncaught/missing-text/404/wrong-password/unauthenticated/held-lock cases exit 1; `--help` exit 0. No tests added; `sh scripts/verify` and post-merge `/dashboard` smoke passed on `main`; merged `7d0a04e` (task commit `b4a0ee0`), ignore hygiene `a35f1ea`. Smoke gate only, not full E2E/visual regression; MariaDB 11.8.10 non-parity, not MySQL 8.4.
 - No interview, LOI, accountant form, or gate evidence was produced; those remain **not run**.
 
 ## Next

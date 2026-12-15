@@ -1,7 +1,7 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W0-A-01 merged; unblocks W0-E-03)
-**Baseline commit:** `f9c7530`
+**Updated:** 2026-12-15 (W0-E-04 merged; W0-E-03 next)
+**Baseline commit:** `a35f1ea`
 **Baseline suite:** 136 tests / 773 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
@@ -16,16 +16,17 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W0-E-04 | L4 |
-| Coding 2 | W0-E-03 | L4 |
+| Coding 1 | W0-E-03 | L4 |
+| Coding 2 | W1-LEAVE-01 / W1-IMPORT-01 (in flight) | L1/L2 |
 | Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W0-A-01 is merged (`f9c7530`), so the 250-employee synthetic fixture exists and
-W0-E-03 is ready. W0-E-04 (Chromium CDP smoke harness) is next alongside it.
-W1 P1-A is merged (`abfa8c4`, `16a8bac`); leave entries and the CSV import
-preview continue in parallel. XLSX stays blocked until the owner approves
-`W1-ENV-01`.
+W0-E-04 (Chromium CDP smoke harness) is merged (`7d0a04e`, `.gitignore`
+hygiene `a35f1ea`); `scripts/qa/smoke.mjs` is now the committed browser smoke
+check. W0-A-01 is merged (`f9c7530`), so the 250-employee synthetic fixture
+exists and W0-E-03 is ready and next. W1 P1-A is merged (`abfa8c4`,
+`16a8bac`); leave entries and the CSV import preview continue in parallel.
+XLSX stays blocked until the owner approves `W1-ENV-01`.
 
 ---
 
@@ -37,8 +38,8 @@ preview continue in parallel. XLSX stays blocked until the owner approves
 | W0-A-01 | 250-employee seeder | merged | L3 | `lane/W0-A-01` | `f9c7530` |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
-| W0-E-03 | Performance baseline | ready | — | — | — |
-| W0-E-04 | CDP smoke harness | review | L4 | `lane/W0-E-04` | — |
+| W0-E-03 | Performance baseline | ready (next) | — | — | — |
+| W0-E-04 | CDP smoke harness | merged | L4 | `lane/W0-E-04` | `7d0a04e` |
 | W0-D-01 | UI inventory | ready | — | — | — |
 | W0-F-01 | Docs reconciliation | ready | — | — | — |
 | W0-G-01 | Environment evidence | ready | — | — | — |
@@ -163,6 +164,8 @@ preview continue in parallel. XLSX stays blocked until the owner approves
 
 | Commit | Summary |
 |---|---|
+| `a35f1ea` | chore: ignore smoke output and browser lock storage |
+| `7d0a04e` | merge: W0-E-04 Chromium CDP smoke harness |
 | `f9c7530` | merge: W0-A-01 250-employee synthetic performance seeder |
 | `9234271` | docs: record P2-04a commit and verification status |
 | `c0230ef` | feat: attendance administration hardening |

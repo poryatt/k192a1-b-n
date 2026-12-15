@@ -1,8 +1,9 @@
 # Current State
 
 **Last updated:** 2026-12-15  
-**Session type:** Non-production Phase 2 prototype — W0 evidence and W1 mechanism wave (250-employee fixture, rule packs and company calendar merged; W0 evidence and leave/import next)  
-**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, a company holiday/workweek calendar with a working-day service, and a repeatable 250-employee synthetic performance fixture; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
+**Session type:** Non-production Phase 2 prototype — W0 evidence and W1 mechanism wave (250-employee fixture and Chromium CDP smoke harness merged; performance baseline and leave/import next)
+
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, a company holiday/workweek calendar with a working-day service, a repeatable 250-employee synthetic performance fixture, and a committed zero-dependency Chromium CDP smoke harness; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
 
 ---
 
@@ -215,6 +216,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/api/API_REFERENCE.md` | Internal contracts including prototype attendance services; no public API |
 | `docs/testing/TEST_STRATEGY.md` | Pyramid, golden cases, evidence |
 | `docs/testing/LAYOUT_VERIFICATION.md` | Layout evidence: static checks plus the 2026-12-14 browser pass (overflow, drawer, `:target`, print, zoom) |
+| `docs/testing/BROWSER_SMOKE.md` | Verification record for the committed Chromium CDP smoke harness (`scripts/qa/smoke.mjs`) |
 | `docs/plans/ROADMAP.md` | Phases and gate dependencies |
 | `docs/plans/IMPLEMENTATION_PLAN.md` | Concrete Phase 0/1/2 tasks |
 | `docs/validation/` | G1–G6 assets, owner decision, P2-02b/P2-04/P2-04a database and browser evidence (MySQL 8.4 blocked) |
@@ -245,9 +247,9 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Node / npm | ✅ **26.15.0 / 12.2.3** (installed in the guest; still no Vite/npm runtime in the app itself) |
 | Git | 2.56.1; repository on `main` |
 | Python / jq | ✅ **3.14.11 / jq 1.8.1** (available for skill helpers) |
-| Chromium / Playwright | ✅ **Chromium 158.0.8127.107**; `playwright-core` 1.57.0 only in the temporary `/tmp/opencode/browser` harness (not a project dependency) |
+| Chromium / Playwright | ✅ **Chromium 159.0.8154.58** at `/usr/bin/chromium`; committed smoke harness `scripts/qa/smoke.mjs` uses Node built-ins only (no Playwright/npm dependency); `playwright-core` 1.57.0 remains only in the temporary `/tmp/opencode/browser` harness |
 | Disk / RAM / CPU | **`/dev/sda1` 6.8 GiB ext4, ~3.0 GiB free**; 2.9 GB RAM, no swap / 2 vCPU |
-| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`, P2-04 `5d01f27`, P2-04 docs `e8f9d1e`, P2-04a `c0230ef`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
+| Git repository | **Yes** — baseline `81cc41c`, scaffold `6e9980a`, layout/F03 `324c252`, P2-02b `86ccdfe`, P2-02b docs `b41b070`, P2-04 `5d01f27`, P2-04 docs `e8f9d1e`, P2-04a `c0230ef`, W0-E-04 merge `7d0a04e`, ignore hygiene `a35f1ea`; pre-existing untracked `.opencode/` and `install-*.sh` are not part of the project |
 | MCP servers | None configured; none required |
 | Skills | 30 restored under `/root/.agents/skills`; manifest check recorded |
 
@@ -265,6 +267,7 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | W1-RULES-01 tests | **12 tests / 27 assertions** in `tests/Feature/RulePackTest.php`; resolver company-over-global, overlap/missing/synthetic guards, checksum; full suite 122/723 at merge |
 | W1-HOLIDAY-01 tests | **14 tests / 50 assertions** in `tests/Feature/HolidayTest.php`; working-day count excludes Friday/holiday, non-working holiday no-op, range guards, Jalali input, duplicate block, tenant isolation, 403, Persian weekday message, audit snapshots |
 | W0-A-01 performance fixture | **Passed 2026-12-15** on MariaDB 11.8.10 `kabin_payroll`: `php artisan db:seed --class=PerformanceSeeder --force` twice — 10.21 s and 19.04 s; all 12 table counts identical via `diff`; 30 days/employee, 2 punches/day, 15,000 distinct `source_hash`, 250 distinct national-ID hashes. `APP_ENV=staging` guard exited 1 with zero rows written. `migrate:fresh` was not run (demo data in use). Merged `f9c7530`; **not a throughput benchmark and not MySQL 8.4** |
+| W0-E-04 CDP smoke harness | **Passed 2026-12-15** — `node --check scripts/qa/smoke.mjs`; healthy demo `/dashboard` and `/employees` exit 0 (4/4 assertions, screenshot + `summary.json`); console-error, uncaught-exception, missing-text, HTTP 404, wrong-password, unauthenticated-redirect and held-lock cases exit 1; `--help` exit 0; lock released; no live Chromium after reaping. Post-merge on `main` (`7d0a04e` + `a35f1ea`): `/dashboard` smoke exit 0 (4/4, 5.69 s) and `sh scripts/verify` passed (136 tests / 773 assertions, Pint, audit clean). No PHPUnit tests added (command-level harness). See `docs/testing/BROWSER_SMOKE.md` |
 | F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
 | P2-02b roles seeding | `RolesAndPermissionsSeeder` re-run on MariaDB 11.8.10 after adding `users.view`/`users.manage` and accountant `audit.view`; owner/accountant access verified in browser |
 | Attendance MariaDB migration/seeding | Time migration applied on MariaDB 11.8.10; local `kabin_payroll` seeded with 1 synthetic 1405/08 period, 40 days, 80 punches and 1 batch; `work_date` 2026-10-23 / `punch_at` 04:30 UTC / 08:00 Asia/Tehran verified |
@@ -465,12 +468,21 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Deviation:** bulk attendance writes rather than `AttendanceImportService` (259–269 s via the real service and its 5,000-row file cap); the product import path is unchanged and remains W0-E-03's subject. `migrate:fresh` not run on `kabin_payroll` (demo data in use).
 - **Status:** merged in `f9c7530` (task commit `1d46cd5`); unblocks W0-E-03.
 
+### 12.9 Session record — repeatable Chromium CDP smoke harness (W0-E-04, 2026-12-15)
+
+- **Scope:** quality tooling only. Added `scripts/qa/smoke.mjs` (standalone ES module using Node 26 built-ins, no npm/packages/Playwright), `scripts/qa/README.md`, and `docs/testing/BROWSER_SMOKE.md`. No product PHP, route, migration, view, config or dependency changed.
+- **Behavior:** launches `/usr/bin/chromium` with `--headless=new --remote-debugging-port=0` and a temporary `--user-data-dir`, reads the port from `DevToolsActivePort`, drives the page target over CDP (`Page`/`Runtime`/`Log`/`Network`), optionally signs in via `/login`, navigates to `--path`, waits for `Page.loadEventFired`, asserts document-ready, pathname, `h1` and every repeatable `--expect` text, and writes `storage/qa/<run>/screenshot.png` + `summary.json`. Exits `0` only when assertions pass and no errors are recorded; exits `1` on failed assertions, `console.error()`/failed `console.assert()`, `Log.entryAdded` error, uncaught exception, failed document navigation/HTTP ≥400, login failure or held browser lock.
+- **Lock and output:** atomic `O_EXCL` lock at `storage/framework/locks/browser.lock` in the main checkout (resolved through `git rev-parse --git-common-dir`, shared across worktrees), released in `finally`; pre-existing lock untouched on refusal. Generated `storage/qa/` and lock directory are gitignored by L0 commit `a35f1ea`; summary never includes the password.
+- **Deviation:** Chromium 159.0.8154.58 does not deliver JS `console.error()` via `Log.entryAdded`, so the harness also collects `Runtime.consoleAPICalled` error/assert entries. Graceful shutdown via CDP `Browser.close` then `SIGTERM`/`SIGKILL`; exited helpers may appear briefly as zombies until reaped, with no live Chromium left.
+- **Evidence:** RED/GREEN and failure matrix in [`../testing/BROWSER_SMOKE.md`](../testing/BROWSER_SMOKE.md); merged `b4a0ee0` → `7d0a04e`; post-merge `main` smoke `/dashboard` exit 0 (4/4 assertions, 5.69 s), `sh scripts/verify` passed (136 tests / 773 assertions, Pint, audit clean). Smoke is a smoke gate, not a full E2E or visual-regression suite; MySQL 8.4 was not involved (MariaDB 11.8.10, **not parity**).
+- **Status:** merged and verified; worktree removed; W0-E-03 performance baseline is next.
+
 ## 13. Next action
 
 1. **Owner review of P2-04a / ADR-018, P2-04 / ADR-017, P2-02b / ADR-016, and the layout/F03 decisions** (ADR-014, ADR-015, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes) and attendance trade-offs (latest-active-batch preflight blocking, no-delete void without re-upload of identical evidence, first-in/last-out-only correction, overnight rule).
 2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). Re-run the full suite (including P2-04a) there too.
 3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset, user-administration and attendance administration screens.
-4. Continue the prototype only within approved scope: finish W0 evidence (`W0-E-04` CDP smoke harness, `W0-E-03` performance baseline using the merged `PerformanceSeeder` fixture, read-only audits `W0-E-01`/`W0-E-02`/`W0-D-01`/`W0-F-01` and `W0-G-01`/`W0-G-02`), and the W1 mechanism wave (`W1-LEAVE-01`, `W1-IMPORT-01`, then `W1-RULES-02`). `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
+4. Continue the prototype only within approved scope: finish W0 evidence (`W0-E-03` performance baseline using the merged `PerformanceSeeder` fixture — label the product `AttendanceImportService` path separately from fixture bulk writes — and read-only audits `W0-E-01`/`W0-E-02`/`W0-D-01`/`W0-F-01` and `W0-G-01`/`W0-G-02`), and the W1 mechanism wave (`W1-LEAVE-01`, `W1-IMPORT-01`, then `W1-RULES-02`). `W0-E-04` CDP smoke harness is merged (`7d0a04e`) and documented. `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
 5. Verify a full reboot on persistent `/dev/sda1`, set up off-host backups, and complete the fresh-machine rehearsal (N4a) and remaining `PHASE0_COMPLETION.md` fields.
 6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
