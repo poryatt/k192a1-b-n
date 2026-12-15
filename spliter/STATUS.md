@@ -1,8 +1,8 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (plan created)
-**Baseline commit:** `9234271`
-**Baseline suite:** 106 tests / 674 assertions (SQLite `:memory:`)
+**Updated:** 2026-12-15 (W0-L0-01 merged)
+**Baseline commit:** `8876501`
+**Baseline suite:** 110 tests / 696 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
 
@@ -16,12 +16,13 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W0-L0-01 | L0 |
-| Coding 2 | W0-A-01 or W0-E-04 | L3 / L4 |
-| Read-only | W0-E-01 or W0-D-01 | L4 / L2 |
+| Coding 1 | W0-A-01 | L3 |
+| Coding 2 | W0-E-04 or W0-G-02 | L4 / L6 |
+| Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-Nothing in W1 may start until W0-L0-01 is merged.
+W0-L0-01 is merged (`8876501`). W1 feature branches may now start, but W0 evidence
+work continues in parallel.
 
 ---
 
@@ -29,7 +30,7 @@ Nothing in W1 may start until W0-L0-01 is merged.
 
 | ID | Title | Status | Owner | Branch | Commit |
 |---|---|---|---|---|---|
-| W0-L0-01 | Pre-wire extension points | ready | — | — | — |
+| W0-L0-01 | Pre-wire extension points | merged | L0 | `lane/W0-L0-01` | `8876501` |
 | W0-A-01 | 250-employee seeder | ready | — | — | — |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
@@ -50,11 +51,11 @@ Nothing in W1 may start until W0-L0-01 is merged.
 
 | ID | Title | Status | Wait |
 |---|---|---|---|
-| W1-RULES-01 | Rule pack schema + resolver | todo | W0-L0-01 |
-| W1-HOLIDAY-01 | Holidays + workweek | todo | W0-L0-01 |
+| W1-RULES-01 | Rule pack schema + resolver | ready | — |
+| W1-HOLIDAY-01 | Holidays + workweek | ready | — |
 | W1-RULES-02 | Rule pack admin | todo | W1-RULES-01 |
 | W1-LEAVE-01 | Leave types + entries | todo | W1-HOLIDAY-01 |
-| W1-IMPORT-01 | CSV preview + commit | todo | W0-L0-01 |
+| W1-IMPORT-01 | CSV preview + commit | ready | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
 

@@ -1,8 +1,8 @@
 # Current State
 
-**Last updated:** 2026-12-14  
-**Session type:** Non-production Phase 2 prototype — P2-04a attendance administration hardening (period close/reopen, batch void, accepted-day correction, overnight shifts, day pagination, write throttling) after P2-04 attendance import, P2-02b identity hardening, F03 contracts/allowances/salary changes, UI/layout/typography
-**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F16 partial), identity hardening, a documented Persian design/typography system, and a browser-verified layout contract; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done** (P2-02b's MySQL 8.4 acceptance run remains blocked); all gates open; **no payroll logic**
+**Last updated:** 2026-12-15  
+**Session type:** Non-production Phase 2 prototype — W0 execution (extension points merged; evidence tasks in progress)  
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F16 partial), identity hardening, a documented Persian design/typography system, a browser-verified layout contract, and pre-wired route/policy/audit extension points; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
 
 ---
 
@@ -69,7 +69,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, dashboard, employees, organization, contracts, allowance types, attendance periods/import/correction/preflight, period administration (close/reopen), batch void, day correction, paginated day table, 429 page, audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
 | Layout system | supporting | **Implemented, browser-verified 2026-12-14** | One shell contract (aligned topbar/footer/main), drawer semantics, full-width `:target` row editors, add panels, named spacing modifiers, 9-step breakpoint contract; see [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) and ADR-014 |
 | Typography | supporting | **Implemented, loads over HTTP (Chromium pass 2026-12-14)** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
-| Tests | — | **106 feature tests / 674 assertions** | Default in-memory SQLite; same suite passed on a separate MariaDB 11.8.10 test database (29 tables, non-parity); **not MySQL 8.4 evidence**. F03 added 19 tests; P2-02b added 26; P2-04 added 13; P2-04a added 17 (176 assertions) |
+| Tests | — | **110 feature tests / 696 assertions** | Default in-memory SQLite; MariaDB 11.8.10 non-parity run is from the 106/674 baseline; **not MySQL 8.4 evidence**. F03 added 19 tests; P2-02b added 26; P2-04 added 13; P2-04a added 17 (176 assertions); W0-L0-01 added 4 extension-point tests |
 
 ### Prototype artifacts added 2026-12-13
 
@@ -160,6 +160,17 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `tests/Feature/AttendanceAdministrationTest.php` | 17 feature tests / 176 assertions for close/reopen, void, correction, overnight, pagination, throttling and tenancy |
 | `docs/decisions/ADR-018-attendance-administration.md`, `docs/validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md` | Decisions/trade-offs and SQLite/MariaDB non-parity/browser evidence |
 
+### Extension points added 2026-12-15 (W0-L0-01)
+
+| Path | What it is |
+|---|---|
+| `routes/modules/attendance.php` | Attendance routes moved verbatim (URIs, names, middleware) out of the shared route file |
+| `routes/web.php` | Loads `routes/modules/*.php` inside the existing `auth` + `active` group; feature branches no longer edit this file |
+| `app/Providers/AppServiceProvider.php` | Nine explicit `Gate::policy` registrations removed; policy discovery verified by convention; three attendance rate limiters kept |
+| `resources/views/partials/audit-map.php` | Merge loader for view-only Persian audit maps |
+| `resources/views/partials/audit-map/{base,auth,users,organization,people,contracts,attendance}.php` | Existing labels moved without key/value changes; new features add their own domain file |
+| `tests/Feature/ExtensionPointsTest.php` | Proves route module loading, audit-map merge, no invented keys, and policy discovery with an empty explicit policy map |
+
 ### Phase 0 artifacts (unchanged)
 
 | Path | What it is |
@@ -238,8 +249,9 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 
 | Check | Result |
 |---|---|
-| `php artisan test` | **Passed: 106 tests, 674 assertions** (2026-12-14; 19 F03 + 26 P2-02b + 13 P2-04 + 17 P2-04a; default in-memory SQLite) |
-| `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | **Passed: 106 tests, 674 assertions** on separate MariaDB 11.8.10 database (29 tables); **non-parity, not MySQL 8.4** — see [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md) |
+| `php artisan test` | **Passed: 110 tests, 696 assertions** (2026-12-15; 19 F03 + 26 P2-02b + 13 P2-04 + 17 P2-04a + 4 W0-L0-01; default in-memory SQLite) |
+| `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | **Passed: 106 tests, 674 assertions** on separate MariaDB 11.8.10 database (29 tables) at the 2026-12-14 baseline; **not re-run for W0-L0-01** (no schema change); **non-parity, not MySQL 8.4** — see [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md) |
+| W0-L0-01 extension points | **Passed 2026-12-15** — 54 routes before/after with identical names; audit map 31 actions / 13 entities / 48 fields / sensitive list unchanged; `route:cache` + `route:clear` succeed; Gate explicit policy map empty and all nine policies resolve by convention; Pint passed |
 | `vendor/bin/pint` | Passed |
 | `sh scripts/verify` | **Passed: all local checks** (106 tests, Pint, dependency audit, assets, typography, G1 templates, dev-service syntax) |
 | F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
