@@ -17,6 +17,7 @@ use App\Models\PayPeriod;
 use App\Models\Position;
 use App\Models\SalaryChange;
 use App\Support\Jalali;
+use App\Support\NationalId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -190,14 +191,14 @@ class PerformanceSeeder extends Seeder
 
         for ($index = 1; $index <= self::EMPLOYEE_COUNT; $index++) {
             $employeeNo = sprintf('PERF-%04d', $index);
-            $nationalId = sprintf('999%08d', $index);
+            $nationalId = NationalId::withCheckDigit(sprintf('9%08d', $index));
 
             $employee = new Employee([
                 'company_id' => $company->id,
                 'employee_no' => $employeeNo,
                 'first_name' => 'آزمون '.self::FIRST_NAMES[($index - 1) % count(self::FIRST_NAMES)],
                 'last_name' => self::LAST_NAMES[($index - 1) % count(self::LAST_NAMES)].' '.$index,
-                'insurance_number' => sprintf('30%08d', $index),
+                'insurance_number' => sprintf('30%06d', $index),
                 'birth_date' => Carbon::parse('1990-01-01')->addDays($index % 3000)->toDateString(),
                 'hire_date' => Carbon::parse('2024-01-01')->addMonths($index % 12)->toDateString(),
                 'status' => 'active',

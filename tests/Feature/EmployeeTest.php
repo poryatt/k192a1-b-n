@@ -29,7 +29,7 @@ class EmployeeTest extends TestCase
             'employee_no' => 'EMP-9001',
             'first_name' => 'لیلا',
             'last_name' => 'صادقی',
-            'national_id' => '1234567890',
+            'national_id' => '1234567891',
             'hire_date' => '2024-01-15',
             'status' => 'active',
         ], $overrides);
@@ -49,13 +49,13 @@ class EmployeeTest extends TestCase
 
         $response->assertRedirect("/employees/{$employee->id}");
         $this->assertSame($company->id, $employee->company_id);
-        $this->assertSame('1234567890', $employee->full_national_id);
+        $this->assertSame('1234567891', $employee->full_national_id);
 
         $raw = DB::table('employees')->where('id', $employee->id)->first();
-        $this->assertNotSame('1234567890', $raw->national_id_encrypted);
-        $this->assertSame(Employee::hashNationalId('1234567890'), $raw->national_id_hash);
-        $this->assertSame('7890', $raw->national_id_last4);
-        $this->assertSame('1234567890', Crypt::decryptString($raw->national_id_encrypted));
+        $this->assertNotSame('1234567891', $raw->national_id_encrypted);
+        $this->assertSame(Employee::hashNationalId('1234567891'), $raw->national_id_hash);
+        $this->assertSame('7891', $raw->national_id_last4);
+        $this->assertSame('1234567891', Crypt::decryptString($raw->national_id_encrypted));
 
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'employee.created',
@@ -67,8 +67,8 @@ class EmployeeTest extends TestCase
             ->get("/employees/{$employee->id}")
             ->assertOk()
             ->assertSee('لیلا صادقی')
-            ->assertSee('••••••7890')
-            ->assertDontSee('1234567890');
+            ->assertSee('••••••7891')
+            ->assertDontSee('1234567891');
     }
 
     public function test_national_id_must_have_ten_digits(): void
@@ -105,9 +105,9 @@ class EmployeeTest extends TestCase
 
         Employee::factory()->create([
             'company_id' => $companyB->id,
-            'national_id_encrypted' => Crypt::encryptString('1234567890'),
-            'national_id_hash' => Employee::hashNationalId('1234567890'),
-            'national_id_last4' => '7890',
+            'national_id_encrypted' => Crypt::encryptString('1234567891'),
+            'national_id_hash' => Employee::hashNationalId('1234567891'),
+            'national_id_last4' => '7891',
         ]);
 
         $this->actingAs($ownerA)
@@ -116,7 +116,7 @@ class EmployeeTest extends TestCase
 
         $this->assertDatabaseHas('employees', [
             'company_id' => $companyA->id,
-            'national_id_hash' => Employee::hashNationalId('1234567890'),
+            'national_id_hash' => Employee::hashNationalId('1234567891'),
         ]);
     }
 

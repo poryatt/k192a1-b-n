@@ -104,7 +104,39 @@
                     </div>
                 </dl>
             </div>
+
+            <div class="facts-group">
+                <h2>بانکی</h2>
+                <dl class="fact-grid">
+                    <div class="fact">
+                        <dt class="fact__label">نام بانک</dt>
+                        <dd class="fact__value">{{ $employee->bank_name ?? '—' }}</dd>
+                    </div>
+                    <div class="fact">
+                        <dt class="fact__label">شماره حساب</dt>
+                        <dd class="fact__value">
+                            <span class="ltr">{{ $employee->masked_bank_account ?? '—' }}</span>
+                            @if ($employee->masked_bank_account)
+                                <span class="field__hint">(رمزنگاری‌شده)</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="fact">
+                        <dt class="fact__label">شبا</dt>
+                        <dd class="fact__value">
+                            <span class="ltr">{{ $employee->masked_sheba ?? '—' }}</span>
+                            @if ($employee->masked_sheba)
+                                <span class="field__hint">(رمزنگاری‌شده)</span>
+                            @endif
+                        </dd>
+                    </div>
+                </dl>
+            </div>
         </section>
+
+        @include('employees.partials.documents')
+
+        @include('employees.partials.dependents')
 
         <div class="alert alert--info" role="note">
             <span class="alert__icon"><x-icon name="info" :size="18" /></span>

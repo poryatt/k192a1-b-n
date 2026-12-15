@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Company;
 use App\Models\Employee;
+use App\Support\NationalId;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Crypt;
 
@@ -16,7 +17,7 @@ class EmployeeFactory extends Factory
 
     public function definition(): array
     {
-        $nationalId = fake()->unique()->numerify('##########');
+        $nationalId = NationalId::withCheckDigit(fake()->unique()->numerify('1########'));
 
         return [
             'company_id' => Company::factory(),

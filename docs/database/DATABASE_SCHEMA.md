@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Partially implemented (prototype, 2026-12-14). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`, `pay_periods`, `attendance_import_batches`, `attendance_punches`, `attendance_days`, and `attendance_day_corrections`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
-**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default and additionally passed on a separate MariaDB 11.8.10 test database (29 tables after P2-04a). Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md), [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md), and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
+**Status:** Partially implemented (prototype, 2026-12-15). Migrations exist for `companies`, `branches`, `departments`, `positions`, `employees` (including encrypted bank/Sheba details), `dependents`, `documents`, the user tenant scope, `audit_logs`, spatie RBAC tables, `contracts`, `allowance_types`, `contract_allowances`, `salary_changes`, `pay_periods`, `attendance_import_batches`, `attendance_import_previews`, `attendance_punches`, `attendance_days`, `attendance_day_corrections`, `rule_packs`, `rule_values`, `holidays`, `workweek_days`, `leave_types`, and `leave_entries`. P2-02b added no domain migration: password reset and session revocation use the existing framework `password_reset_tokens` and `sessions` tables. All other domain tables remain design-only.
+**Database:** Target MySQL 8.4 LTS, InnoDB, `utf8mb4`. Local prototype runs on MariaDB 11.8.10; tests use SQLite by default. MariaDB 11.8.10 previously passed with 36 tables and 19 migrations at W1-IMPORT-01; the current W1-PEOPLE-01 schema (38 tables and 24 migrations, including framework/RBAC tables; 24 application-domain tables plus `users`, 5 spatie RBAC, and 8 framework tables) is verified on fresh SQLite only and has **not** been rerun on MariaDB. Neither is MySQL 8.4 evidence; see [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md), [`../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md), and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 **Source:** Report's 35-table model plus documented refinements (ADR-003)
 
 ---
@@ -23,13 +23,13 @@
 
 ## 2. Table catalog (35 report-aligned tables + refinements)
 
-The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissions`/`user_roles` → spatie pivots). `holidays` and `rule_sources` are additive refinements; framework tables are excluded from the count. The catalog below contains 37 domain design tables: 35 report-aligned + 2 additive refinements. The prototype additionally implements `attendance_day_corrections` (append-only evidence for human day corrections), so the current schema has 38 domain tables; it is not part of the report's original design list.
+The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissions`/`user_roles` → spatie pivots). `holidays` and `rule_sources` are additive refinements; framework tables are excluded from the count. The catalog below contains 37 domain design tables: 35 report-aligned + 2 additive refinements. The prototype additionally implements `attendance_import_previews` and `attendance_day_corrections` (append-only evidence for human day corrections); neither is part of the report's original design list. In the prototype migrations, 24 application-domain tables exist (plus `users`, 5 spatie RBAC tables, and 8 framework tables; 38 tables total).
 
 ### 2.1 Organization and identity
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `companies` | Tenant root | `name`, `national_id`, `registration_no`, `insurance_no?`, `tax_no?`, `housing_basis?` (`wage_table_30m`/`ss_circular_9m`/`custom`), `housing_custom_rial?`, `insurance_total_basis?` (30/33), `rounding_policy?` (`line_half_up`/`total_half_up`), `workweek` (JSON), `timezone`, `status`; `UNIQUE(national_id)`; basis fields stay null until explicitly confirmed and audited |
+| `companies` | Tenant root | `name`, `national_id`, `registration_no`, `insurance_no?`, `tax_no?`, `housing_basis?` (`wage_table_30m`/`ss_circular_9m`/`custom`), `housing_custom_rial?`, `insurance_total_basis?` (30/33), `rounding_policy?` (`line_half_up`/`total_half_up`), `workweek` (JSON), `timezone`, `status`; `UNIQUE(national_id)`, `UNIQUE(registration_no)`; created through guest `/onboarding` with a default `HQ` branch and owner user; basis fields stay null until explicitly confirmed and audited |
 | `branches` | Company locations | `company_id`, `name`, `code`, `insurance_no?`, `address`; `UNIQUE(company_id, code)` |
 | `departments` | Org units | `company_id`, `branch_id?`, `name`, `parent_id?`; `UNIQUE(company_id, name, parent_id)` |
 | `positions` | Job titles | `company_id`, `title`, `code`; `UNIQUE(company_id, code)` |
@@ -44,9 +44,9 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `employees` | Employee master | `company_id`, `employee_no`, `first_name`, `last_name`, `national_id_encrypted`, `national_id_hash`, `national_id_last4`, `insurance_number`, `birth_date`, `hire_date`, `termination_date?`, `status`, `branch_id?`, `department_id?`, `position_id?`; `UNIQUE(company_id, employee_no)`, `UNIQUE(company_id, national_id_hash)`, indexes `(company_id, status)`, `(company_id, insurance_number)` |
-| `documents` | Files/metadata (report name) | `company_id`, `employee_id`, `type`, `path`, `file_hash`, `uploaded_by`, `created_at`; private storage |
-| `dependents` | Family/insurance dependents | `company_id`, `employee_id`, `name`, `national_id_encrypted`, `national_id_hash`, `relation`, `birth_date`, `is_insured` |
+| `employees` | Employee master | **Implemented prototype:** `company_id`, `employee_no`, `first_name`, `last_name`, `national_id_encrypted`, `national_id_hash`, `national_id_last4`, `insurance_number`, `birth_date`, `hire_date`, `termination_date?`, `status`, `branch_id?`, `department_id?`, `position_id?`, bank fields `bank_name?`, `bank_account_encrypted?`, `bank_account_hash?`, `bank_account_last4?`, `sheba_encrypted?`, `sheba_hash?`, `sheba_last4?`; `UNIQUE(company_id, employee_no)`, `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, insurance_number)`, indexes `(company_id, status)`, `(company_id, bank_account_hash)`, `(company_id, sheba_hash)` |
+| `documents` | Employee files/metadata | **Implemented prototype:** `company_id`, `employee_id` (both FKs restrict), `uploaded_by?` (null on delete), `type` (`contract`/`id_card`/`education`/`insurance`/`other`), `title?`, `original_name` (display-sanitized), `mime_type` (content-detected), `size_bytes`, `path` (private `local` disk `employee-documents/{company_id}/{uuid}.{ext}`), `file_hash`, timestamps; indexes `(company_id, employee_id)`, `(company_id, file_hash)`; no public URL; downloads require authorization |
+| `dependents` | Family/insurance dependents | **Implemented prototype:** `company_id`, `employee_id` (both FKs restrict), `name`, `relation` (`child`/`spouse`/`parent`/`other`), `national_id_encrypted?`, `national_id_hash?`, `national_id_last4?`, `birth_date?`, `is_insured` (default false), timestamps; indexes `(employee_id)`, `(company_id, national_id_hash)` |
 | `contracts` | Employment contracts | `company_id`, `employee_id`, `contract_no`, `type`, `start_date`, `end_date?`, `base_salary_rial`, `status`, `signed_at?`; `UNIQUE(company_id, contract_no)`; index `(company_id, employee_id, start_date, end_date)`; overlap blocked in the service for non-cancelled rows inside a row-locking transaction (no MySQL exclusion constraint) |
 | `allowance_types` | Allowance definitions | `company_id`, `code`, `name`, `calc_type` (`fixed`/`percent`/`formula`), `taxable`, `insurable`, `source_note`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)`; prototype accepts `fixed`/`percent` only and rejects `formula` |
 | `contract_allowances` | Employee allowance values | `company_id`, `contract_id`, `allowance_type_id`, `amount_rial?`, `percent?`, `effective_from`, `effective_to?`, `source`; exactly one of amount/percent matching the type; `UNIQUE(contract_id, allowance_type_id, effective_from)` |
@@ -136,7 +136,11 @@ users 1─* audit_logs
 
 ## 5. Critical constraints and indexes
 
-- `employees`: `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, employee_no)`.
+- `companies`: `UNIQUE(national_id)`, `UNIQUE(registration_no)`.
+- `employees`: `UNIQUE(company_id, national_id_hash)`, `UNIQUE(company_id, employee_no)`, `UNIQUE(company_id, insurance_number)`; blind-index indexes `(company_id, bank_account_hash)`, `(company_id, sheba_hash)`.
+- `dependents`: FKs restrict; optional encrypted national ID with hash + last4; indexes `(employee_id)`, `(company_id, national_id_hash)`; per-company duplicate national IDs are checked in validation (no DB unique constraint).
+- `documents`: FKs restrict; `uploaded_by` null on delete; index `(company_id, employee_id)`, `(company_id, file_hash)`; files live on the private `local` disk, are limited to content-detected PDF/JPEG/PNG/WebP up to 5 MB, and have no public URL.
+- Organization deletes: no company delete route exists; branch/department/position deletes are guarded in `OrganizationController` (referenced employees, child departments, or branch departments block deletion with Persian errors and an audit record). The `employees.branch_id`/`department_id`/`position_id` and `departments.branch_id` FKs are `nullOnDelete`, so this restriction is application-level rather than DB-enforced history protection.
 - `contracts`: index `(company_id, employee_id, start_date, end_date)`.
 - `attendance_days`: `UNIQUE(employee_id, work_date)`; `attendance_day_correction_id` FK `RESTRICT` to the latest correction.
 - `attendance_day_corrections`: index `(company_id, employee_id, work_date, created_at)`; append-only, no update/delete path.
@@ -171,8 +175,8 @@ Enforce invariants in services/value objects too; DB constraints are the last li
 | Data | Storage |
 |---|---|
 | National ID | `national_id_encrypted` (AES-256 via Laravel), `national_id_hash` (HMAC-SHA-256, separate `NATIONAL_ID_HASH_KEY`), `national_id_last4`. A dedicated key is mandatory outside `local`/`testing`; `APP_KEY` fallback is local/testing-only and the app fails closed otherwise (ADR-016). |
-| Bank account/Sheba | encrypted + last 4 for display; optional hash if exact lookup needed |
-| Dependents' national ID | encrypted + hash |
+| Bank account/Sheba | **Implemented prototype:** `bank_account_encrypted` / `sheba_encrypted` (Laravel `Crypt`), domain-separated HMAC-SHA-256 blind indexes (`bank_account_hash`, `sheba_hash` using `bank-account:` / `sheba:` prefixes), and last 4 for display; blank updates preserve stored values |
+| Dependents' national ID | **Implemented prototype:** optional `national_id_encrypted` + HMAC-SHA-256 `national_id_hash` (shared `Employee::hashNationalId()` domain) + `national_id_last4` |
 | Passwords | Argon2id hash (Laravel) |
 | Audit before/after | redacted JSON; no full PII/salary unless required and approved |
 
@@ -208,11 +212,11 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 
 | Table | Migration | Notes |
 |---|---|---|
-| `companies` | `2026_12_13_162300_create_companies_table.php` | Unique `national_id`; legal basis fields nullable and not exposed for editing |
+| `companies` | `2026_12_13_162300_create_companies_table.php` | Unique `national_id`; unique `registration_no` added by `2026_12_15_000840`; legal basis fields nullable and not exposed for editing |
 | `branches` | `2026_12_13_162310_create_organization_tables.php` | `UNIQUE(company_id, code)`; FK restrict on company |
 | `departments` | same | Self-parent FK, nullable branch |
 | `positions` | same | `UNIQUE(company_id, code)` |
-| `employees` | `2026_12_13_162320_create_employees_table.php` | Encrypted national ID, HMAC blind index, unique per company |
+| `employees` | `2026_12_13_162320_create_employees_table.php` | Encrypted national ID, HMAC blind index, unique per company; `insurance_number` unique per company from `2026_12_15_000830`; bank/Sheba encrypted columns + blind indexes from `2026_12_15_000800` |
 | `users` scope | `2026_12_13_162330_add_company_scope_to_users_table.php` | Nullable `company_id`, `employee_id`, `status`, `last_login_at` |
 | `audit_logs` | `2026_12_13_162340_create_audit_logs_table.php` | Append-only; no `updated_at` |
 | spatie RBAC | `2026_12_13_162228_create_permission_tables.php` | Published package migration |
@@ -233,6 +237,11 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `workweek_days` | same | Unique `(company_id, weekday)`; explicit `0 = شنبه … 6 = جمعه` mapping |
 | `leave_types` | `2026_12_15_000700_create_leave_tables.php` | Company leave definitions; unique `(company_id, code)`; `paid_status` defaults to `unspecified`; no legal paid/unpaid rule |
 | `leave_entries` | same | Leave requests with stored `working_days`, `pending`/`approved`/`rejected`/`cancelled`, decider FK/timestamp; per-employee/date and company/status indexes |
+| `employees` bank/Sheba columns | `2026_12_15_000800_add_bank_details_to_employees_table.php` | Adds nullable `bank_name(100)`, `bank_account_encrypted`, `bank_account_hash(64)`, `bank_account_last4(4)`, `sheba_encrypted`, `sheba_hash(64)`, `sheba_last4(4)`; indexes `(company_id, bank_account_hash)`, `(company_id, sheba_hash)` |
+| `dependents` | `2026_12_15_000810_create_dependents_table.php` | Company/employee FKs restrict; `name(150)`, `relation(20)`, optional encrypted national ID + hash + last4, `birth_date?`, `is_insured` default false; indexes `(employee_id)`, `(company_id, national_id_hash)` |
+| `documents` | `2026_12_15_000820_create_documents_table.php` | Company/employee FKs restrict, `uploaded_by?` null on delete; `type(30)`, `title?`, sanitized `original_name`, content-detected `mime_type`, `size_bytes`, private `path`, `file_hash`; indexes `(company_id, employee_id)`, `(company_id, file_hash)` |
+| `employees` insurance uniqueness | `2026_12_15_000830_make_insurance_number_unique_per_company.php` | Replaces the non-unique `(company_id, insurance_number)` index with a unique index |
+| `companies` registration uniqueness | `2026_12_15_000840_add_unique_registration_no_to_companies_table.php` | Adds unique index on nullable `registration_no`; onboarding requires it, company settings validate it with an ignore-self rule |
 
 The prototype still has no payroll or statutory table. Rule packs hold schema and
 synthetic seeds only — no legal value is loaded or approved. Payroll
@@ -241,4 +250,4 @@ later salary changes. Leave entries exist as records with approval flow and
 working-day counts but are not yet coupled to attendance or payroll and encode
 no legal entitlement rule.
 
-P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. P2-04a added `2026_12_14_000600_create_attendance_administration_tables.php` (batch void fields, `attendance_day_corrections`, latest-correction pointer). The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.
+P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. P2-04a added `2026_12_14_000600_create_attendance_administration_tables.php` (batch void fields, `attendance_day_corrections`, latest-correction pointer). W1-PEOPLE-01 added `2026_12_15_000800`–`2026_12_15_000840` (employee bank/Sheba columns and blind indexes, `dependents`, `documents`, unique insurance number per company, unique company registration number). A fresh SQLite migration was verified with 38 tables across 24 migrations; the new W1-PEOPLE-01 migrations have not been rerun on MariaDB 11.8.10. The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

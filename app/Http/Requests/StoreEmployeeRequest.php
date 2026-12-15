@@ -3,6 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Employee;
+use App\Support\Digits;
+use App\Support\NationalId;
+use App\Support\Sheba;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +14,34 @@ class StoreEmployeeRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->can('create', Employee::class) ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        if (is_string($this->input('national_id'))) {
+            $normalized['national_id'] = NationalId::normalize($this->input('national_id'));
+        }
+
+        if (is_string($this->input('insurance_number'))) {
+            $compact = Digits::compact($this->input('insurance_number'));
+            $normalized['insurance_number'] = $compact === '' ? null : $compact;
+        }
+
+        if (is_string($this->input('bank_account'))) {
+            $compact = Digits::compact($this->input('bank_account'));
+            $normalized['bank_account'] = $compact === '' ? null : $compact;
+        }
+
+        if (is_string($this->input('sheba'))) {
+            $normalizedSheba = Sheba::normalize($this->input('sheba'));
+            $normalized['sheba'] = $normalizedSheba === '' ? null : $normalizedSheba;
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
     }
 
     /**
@@ -30,6 +61,12 @@ class StoreEmployeeRequest extends FormRequest
             'national_id' => [
                 'required', 'string', 'regex:/^\d{10}$/',
                 function (string $attribute, mixed $value, \Closure $fail) use ($companyId): void {
+                    if (! NationalId::isValid((string) $value)) {
+                        $fail('کد ملی واردشده معتبر نیست؛ رقم کنترل آن را بررسی کنید.');
+
+                        return;
+                    }
+
                     $hash = Employee::hashNationalId((string) $value);
                     $exists = Employee::withoutGlobalScopes()
                         ->where('company_id', $companyId)
@@ -41,7 +78,20 @@ class StoreEmployeeRequest extends FormRequest
                     }
                 },
             ],
-            'insurance_number' => ['nullable', 'string', 'max:30'],
+            'insurance_number' => [
+                'nullable', 'string', 'regex:/^\d{8}$/',
+                Rule::unique('employees', 'insurance_number')->where('company_id', $companyId),
+            ],
+            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_account' => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'sheba' => [
+                'nullable', 'string',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! Sheba::isValid((string) $value)) {
+                        $fail('شماره شبا معتبر نیست؛ قالب IR و رقم کنترل آن را بررسی کنید.');
+                    }
+                },
+            ],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'hire_date' => ['required', 'date'],
             'termination_date' => ['nullable', 'date', 'after_or_equal:hire_date'],
@@ -59,6 +109,9 @@ class StoreEmployeeRequest extends FormRequest
     {
         return [
             'national_id.regex' => 'کد ملی باید دقیقاً ۱۰ رقم باشد.',
+            'insurance_number.regex' => 'شماره بیمه باید دقیقاً ۸ رقم باشد.',
+            'insurance_number.unique' => 'این شماره بیمه در این شرکت برای کارمند دیگری ثبت شده است.',
+            'bank_account.regex' => 'شماره حساب باید بین ۶ تا ۲۰ رقم باشد.',
             'employee_no.unique' => 'این شمارهٔ کارمندی قبلاً استفاده شده است.',
             'termination_date.after_or_equal' => 'تاریخ پایان همکاری نمی‌تواند قبل از تاریخ استخدام باشد.',
         ];

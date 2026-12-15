@@ -292,6 +292,89 @@
                         </div>
                     </div>
                 </fieldset>
+
+                <fieldset class="form-section">
+                    <legend class="form-section__title">اطلاعات بانکی</legend>
+
+                    <div class="form-grid form-grid--2">
+                        <div class="field">
+                            <label class="field__label" for="bank_name">نام بانک</label>
+                            <input
+                                id="bank_name"
+                                name="bank_name"
+                                class="input @error('bank_name') is-invalid @enderror"
+                                value="{{ old('bank_name', $employee->bank_name) }}"
+                                maxlength="100"
+                                @error('bank_name') aria-invalid="true" aria-describedby="bank_name-error" @enderror
+                            >
+                            @error('bank_name')
+                                <p class="field__error" id="bank_name-error">
+                                    <x-icon name="alert" :size="14" />
+                                    <span>{{ $message }}</span>
+                                </p>
+                            @enderror
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="bank_account">شماره حساب</label>
+                            <input
+                                id="bank_account"
+                                name="bank_account"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                class="input ltr @error('bank_account') is-invalid @enderror"
+                                placeholder="{{ $isEdit ? 'برای تغییر، شماره حساب جدید را وارد کنید' : '۶ تا ۲۰ رقم' }}"
+                                aria-describedby="bank_account-hint @error('bank_account') bank_account-error @enderror"
+                                @error('bank_account') aria-invalid="true" @enderror
+                            >
+                            @if ($isEdit)
+                                <p class="field__hint" id="bank_account-hint">
+                                    شماره حساب فعلی:
+                                    <span class="ltr">{{ $employee->masked_bank_account ?? 'ثبت نشده' }}</span>
+                                    — خالی بگذارید تا تغییر نکند.
+                                </p>
+                            @else
+                                <p class="field__hint" id="bank_account-hint">رمزنگاری‌شده ذخیره می‌شود و فقط چهار رقم آخر نمایش داده می‌شود.</p>
+                            @endif
+                            @error('bank_account')
+                                <p class="field__error" id="bank_account-error">
+                                    <x-icon name="alert" :size="14" />
+                                    <span>{{ $message }}</span>
+                                </p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="sheba">شماره شبا (IR)</label>
+                        <input
+                            id="sheba"
+                            name="sheba"
+                            dir="ltr"
+                            autocomplete="off"
+                            maxlength="32"
+                            class="input ltr @error('sheba') is-invalid @enderror"
+                            placeholder="{{ $isEdit ? 'برای تغییر، شبا جدید را وارد کنید' : 'IR' . ' + ۲۴ رقم' }}"
+                            aria-describedby="sheba-hint @error('sheba') sheba-error @enderror"
+                            @error('sheba') aria-invalid="true" @enderror
+                        >
+                        @if ($isEdit)
+                            <p class="field__hint" id="sheba-hint">
+                                شبای فعلی:
+                                <span class="ltr">{{ $employee->masked_sheba ?? 'ثبت نشده' }}</span>
+                                — خالی بگذارید تا تغییر نکند.
+                            </p>
+                        @else
+                            <p class="field__hint" id="sheba-hint">با پیشوند IR یا ۲۴ رقم بدون پیشوند؛ صحت رقم کنترل بررسی می‌شود.</p>
+                        @endif
+                        @error('sheba')
+                            <p class="field__error" id="sheba-error">
+                                <x-icon name="alert" :size="14" />
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                    </div>
+                </fieldset>
             </div>
 
             <div class="card__footer">
@@ -315,7 +398,7 @@
                 </div>
                 <div class="card__body">
                     <ul class="status-list">
-                        <li><x-icon name="lock" :size="16" /> کد ملی رمزنگاری می‌شود و فقط چهار رقم آخر نمایش داده می‌شود.</li>
+                        <li><x-icon name="lock" :size="16" /> کد ملی، شماره حساب و شبا رمزنگاری می‌شوند و فقط چهار رقم آخر نمایش داده می‌شود.</li>
                         <li><x-icon name="shield" :size="16" /> این رکورد فقط در محدودهٔ شرکت شما قابل مشاهده است.</li>
                         <li><x-icon name="activity" :size="16" /> هر تغییر در گزارش رویدادها ثبت می‌شود.</li>
                     </ul>

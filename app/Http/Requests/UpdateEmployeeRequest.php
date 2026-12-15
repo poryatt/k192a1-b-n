@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Employee;
+use App\Support\NationalId;
 use Illuminate\Validation\Rule;
 
 class UpdateEmployeeRequest extends StoreEmployeeRequest
@@ -34,6 +35,12 @@ class UpdateEmployeeRequest extends StoreEmployeeRequest
         $rules['national_id'] = [
             'nullable', 'string', 'regex:/^\d{10}$/',
             function (string $attribute, mixed $value, \Closure $fail) use ($companyId, $employee): void {
+                if (! NationalId::isValid((string) $value)) {
+                    $fail('کد ملی واردشده معتبر نیست؛ رقم کنترل آن را بررسی کنید.');
+
+                    return;
+                }
+
                 $hash = Employee::hashNationalId((string) $value);
                 $exists = Employee::withoutGlobalScopes()
                     ->where('company_id', $companyId)
@@ -45,6 +52,13 @@ class UpdateEmployeeRequest extends StoreEmployeeRequest
                     $fail('کارمندی با این کد ملی در این شرکت ثبت شده است.');
                 }
             },
+        ];
+
+        $rules['insurance_number'] = [
+            'nullable', 'string', 'regex:/^\d{8}$/',
+            Rule::unique('employees', 'insurance_number')
+                ->where('company_id', $companyId)
+                ->ignore($employee?->id),
         ];
 
         return $rules;

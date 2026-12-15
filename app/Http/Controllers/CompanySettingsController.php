@@ -31,7 +31,10 @@ class CompanySettingsController extends Controller
                 'required', 'string', 'max:20',
                 Rule::unique('companies', 'national_id')->ignore($company->id),
             ],
-            'registration_no' => ['nullable', 'string', 'max:30'],
+            'registration_no' => [
+                'nullable', 'string', 'max:30',
+                Rule::unique('companies', 'registration_no')->ignore($company->id),
+            ],
             'insurance_no' => ['nullable', 'string', 'max:30'],
             'tax_no' => ['nullable', 'string', 'max:30'],
         ]);

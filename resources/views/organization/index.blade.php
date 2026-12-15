@@ -232,6 +232,15 @@
                                                         :aria-expanded="edit === {{ $branch->id }} ? 'true' : 'false'"
                                                         aria-controls="branch-editor-{{ $branch->id }}"
                                                     >ویرایش</button>
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('organization.branches.destroy', $branch) }}"
+                                                        onsubmit="return confirm('این شعبه حذف شود؟ اگر کارمند یا واحد سازمانی داشته باشد حذف نمی‌شود.');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-link text-link--danger">حذف</button>
+                                                    </form>
                                                 </span>
                                             </td>
                                         @endif
@@ -437,6 +446,15 @@
                                                         :aria-expanded="edit === {{ $department->id }} ? 'true' : 'false'"
                                                         aria-controls="department-editor-{{ $department->id }}"
                                                     >ویرایش</button>
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('organization.departments.destroy', $department) }}"
+                                                        onsubmit="return confirm('این واحد سازمانی حذف شود؟ اگر کارمند یا واحد زیرمجموعه داشته باشد حذف نمی‌شود.');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-link text-link--danger">حذف</button>
+                                                    </form>
                                                 </span>
                                             </td>
                                         @endif
@@ -617,6 +635,15 @@
                                                         :aria-expanded="edit === {{ $position->id }} ? 'true' : 'false'"
                                                         aria-controls="position-editor-{{ $position->id }}"
                                                     >ویرایش</button>
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route('organization.positions.destroy', $position) }}"
+                                                        onsubmit="return confirm('این عنوان شغلی حذف شود؟ اگر کارمند داشته باشد حذف نمی‌شود.');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-link text-link--danger">حذف</button>
+                                                    </form>
                                                 </span>
                                             </td>
                                         @endif

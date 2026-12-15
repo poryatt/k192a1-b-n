@@ -11,7 +11,7 @@
 - No `/api` routes for external consumers.
 - Internal boundaries are application services, DTOs, and domain events.
 - Controllers are thin adapters; they do not contain payroll logic.
-- The current non-production prototype exposes only Blade web routes (auth/password reset, organization, employees, contracts, allowances, attendance, audit, owner user administration). No JSON API or public contract exists yet; auth/user-admin behavior is recorded in ADR-016, attendance import/preflight in ADR-017, and attendance administration in ADR-018.
+- The current non-production prototype exposes only Blade web routes (auth/password reset, guest onboarding, organization, employees, dependents, documents, contracts, allowances, attendance, calendar, leave, audit, owner user administration). No JSON API or public contract exists yet; auth/user-admin behavior is recorded in ADR-016, attendance import/preflight in ADR-017, attendance administration in ADR-018, and onboarding/employee-file details in ADR-019.
 
 ### 1.1 Prototype attendance routes (web, not public API)
 
@@ -61,6 +61,37 @@ policy; cross-company IDs return 404. Leave entries do not mutate attendance
 punches and do not affect payroll in W1. `owner` holds
 `leave.view`/`leave.manage`/`leave.approve`, `hr` holds
 `leave.view`/`leave.manage`, and `accountant` holds `leave.view` only.
+
+### 1.4 Prototype onboarding routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| GET | `/onboarding` | guest | Show the company + owner registration form |
+| POST | `/onboarding` | guest | Create company, default `HQ` branch, and owner user in one transaction; log in; redirect to `/dashboard` (`throttle:5,1`) |
+
+Guest-only, throttle-limited, CSRF-protected. Validates a normalized 10–11 digit national ID and registration number (both unique on `companies`), owner name/email (unique lowercase), and a strong confirmed password. Records `company.onboarded` with an allowlisted audit payload (no password); no company delete route exists.
+
+### 1.5 Prototype organization delete routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| DELETE | `/organization/branches/{branch}` | `organization.manage` | Delete a branch when it has no employees or departments |
+| DELETE | `/organization/departments/{department}` | `organization.manage` | Delete a department when it has no employees or child departments |
+| DELETE | `/organization/positions/{position}` | `organization.manage` | Delete a position when it has no employees |
+
+Session-authenticated, CSRF-protected, confirmed in the UI. Cross-company IDs return 404. Blocked deletes redirect with a Persian error; successful deletes write `branch.deleted`/`department.deleted`/`position.deleted` audit snapshots inside a transaction. The FKs are `nullOnDelete`, so restriction is application-level; there is no company delete route.
+
+### 1.6 Prototype dependent and document routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| POST | `/employees/{employee}/dependents` | `employees.manage` (own company) | Create a dependent (10/min per user) |
+| PUT | `/employees/{employee}/dependents/{dependent}` | `employees.manage` (own company) | Update a dependent (10/min per user) |
+| DELETE | `/employees/{employee}/dependents/{dependent}` | `employees.manage` (own company) | Delete a dependent with an audited snapshot (10/min per user) |
+| POST | `/employees/{employee}/documents` | `employees.manage` (own company) | Upload a document (10/min per user) |
+| GET | `/employees/{employee}/documents/{document}/download` | `employees.view` (own company) | Stream a private document with `Content-Type` and `X-Content-Type-Options: nosniff` |
+
+Dependent national IDs are optional, encrypted with a blind index and last-four display; audits record masked fields only. Cross-company or mismatched employee/dependent or employee/document pairs return 404. Documents are stored on the private `local` disk under `employee-documents/{company_id}/{uuid}.{ext}` with no public URL; only content-detected PDF/JPEG/PNG/WebP up to 5 MB are accepted, types are `contract`/`id_card`/`education`/`insurance`/`other`, uploads audit metadata only (no path/content), and there is no document deletion route.
 
 ## 2. Internal service contracts (proposed)
 

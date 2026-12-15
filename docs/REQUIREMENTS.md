@@ -28,7 +28,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - cross-tenant access returns 404/403 without data leakage;
   - deleting an organization entity with financial history is restricted.
 - **Primary tables:** `companies`, `branches`, `departments`, `positions`.
-- **Prototype status (2026-12-13):** **Partial.** Branches/departments/positions support create/update and are tenant-scoped; cross-tenant access returns 404/403 with tests. Company records are created by seeder/administrative path, not by an in-app onboarding screen. No delete routes; the company FK is `RESTRICT`.
+- **Prototype status (2026-12-15):** **Partial (prototype, non-production).** Guest self-registration at `/onboarding` creates one company (normalized national ID + registration number), a default `HQ` branch, and an owner user in one transaction, then logs the owner in and records `company.onboarded`. Company `national_id` and `registration_no` are unique. Branches/departments/positions support create/update and are tenant-scoped; cross-tenant access returns 404/403 with tests. Branch/department/position deletes exist but are guarded in application code (referenced employees, child departments, branch departments block deletion with Persian errors and an audited delete on success); the employee/`departments.branch_id` FKs are `nullOnDelete`, so this is not database-enforced history protection. No company delete route exists. **Limits:** national-ID checksum is a structural format check only; no MySQL 8.4 run; gates G1–G6 remain open.
 
 ### F02 — Employee file
 
@@ -40,7 +40,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - raw national ID/bank values never appear in logs, list pages, or audit payloads;
   - employee status transitions are audited.
 - **Primary tables:** `employees`, `documents`, `dependents`.
-- **Prototype status (2026-12-13):** **Partial.** National ID is `Crypt`-encrypted with an HMAC-SHA-256 blind index; 10-digit format and per-company duplicate checks produce Persian errors; list/show pages expose only the last four digits; audit payloads use allowlists without PII. Bank details/Sheba, dependents, documents and national-ID checksum validation are **not implemented**.
+- **Prototype status (2026-12-15):** **Partial (prototype, non-production).** National ID is `Crypt`-encrypted with an HMAC-SHA-256 blind index; 10-digit structural checksum and per-company duplicate checks produce Persian errors; list/show pages expose only the last four digits; audit payloads use allowlists without PII. Bank account and Sheba are encrypted with domain-separated HMAC blind indexes and last-four display; blank updates preserve stored values. Insurance number is normalized and unique per company (8 Latin digits). Dependents (with optional encrypted national ID) and employee documents (private `local` disk, content-detected MIME, authorized download, no public URL) are implemented. Employee status transitions are audited. **Limits:** the national-ID checksum is a structural format check, not identity/legal verification; the formal insurance check-digit rule remains unresolved (`R-1405-017`); no MySQL 8.4 run; gates G1–G6 remain open.
 
 ### F03 — Contracts, allowances, salary changes
 

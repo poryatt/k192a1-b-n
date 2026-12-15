@@ -17,6 +17,7 @@ use App\Models\SalaryChange;
 use App\Models\User;
 use App\Services\Time\AttendanceImportService;
 use App\Support\Jalali;
+use App\Support\NationalId;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Crypt;
 
@@ -74,15 +75,16 @@ class DemoDataSeeder extends Seeder
         );
 
         $employees = [
-            ['EMP-1001', 'سارا', 'احمدی', '0012345671', $finance->id, $accountant->id, $headOffice->id, 'active'],
-            ['EMP-1002', 'رضا', 'کریمی', '0012345672', $operations->id, $operator->id, $factory->id, 'active'],
-            ['EMP-1003', 'مینا', 'رضایی', '0012345673', $finance->id, $clerk->id, $headOffice->id, 'active'],
-            ['EMP-1004', 'علی', 'موسوی', '0012345674', $operations->id, $operator->id, $factory->id, 'suspended'],
-            ['EMP-1005', 'نگار', 'حسینی', '0012345675', $finance->id, $clerk->id, $headOffice->id, 'active'],
-            ['EMP-1006', 'حسن', 'نوری', '0012345676', $operations->id, $operator->id, $factory->id, 'terminated'],
+            ['EMP-1001', 'سارا', 'احمدی', '001234567', $finance->id, $accountant->id, $headOffice->id, 'active'],
+            ['EMP-1002', 'رضا', 'کریمی', '001234568', $operations->id, $operator->id, $factory->id, 'active'],
+            ['EMP-1003', 'مینا', 'رضایی', '001234569', $finance->id, $clerk->id, $headOffice->id, 'active'],
+            ['EMP-1004', 'علی', 'موسوی', '001234570', $operations->id, $operator->id, $factory->id, 'suspended'],
+            ['EMP-1005', 'نگار', 'حسینی', '001234571', $finance->id, $clerk->id, $headOffice->id, 'active'],
+            ['EMP-1006', 'حسن', 'نوری', '001234572', $operations->id, $operator->id, $factory->id, 'terminated'],
         ];
 
-        foreach ($employees as [$no, $first, $last, $nationalId, $departmentId, $positionId, $branchId, $status]) {
+        foreach ($employees as [$no, $first, $last, $nationalIdSeed, $departmentId, $positionId, $branchId, $status]) {
+            $nationalId = NationalId::withCheckDigit($nationalIdSeed);
             $employee = Employee::query()->firstOrCreate(
                 ['company_id' => $company->id, 'employee_no' => $no],
                 [
@@ -91,7 +93,7 @@ class DemoDataSeeder extends Seeder
                     'national_id_encrypted' => Crypt::encryptString($nationalId),
                     'national_id_hash' => Employee::hashNationalId($nationalId),
                     'national_id_last4' => substr($nationalId, -4),
-                    'insurance_number' => '20'.substr($nationalId, -8),
+                    'insurance_number' => '20'.substr($nationalId, -6),
                     'hire_date' => '2023-04-01',
                     'status' => $status,
                     'branch_id' => $branchId,
