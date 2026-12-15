@@ -38,7 +38,7 @@ preview continue in parallel. XLSX stays blocked until the owner approves
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
 | W0-E-03 | Performance baseline | ready | — | — | — |
-| W0-E-04 | CDP smoke harness | ready | — | — | — |
+| W0-E-04 | CDP smoke harness | review | L4 | `lane/W0-E-04` | — |
 | W0-D-01 | UI inventory | ready | — | — | — |
 | W0-F-01 | Docs reconciliation | ready | — | — | — |
 | W0-G-01 | Environment evidence | ready | — | — | — |
