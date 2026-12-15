@@ -1,112 +1,21 @@
 <?php
 
 /*
- * View-only Persian maps for audit values.
- * Unknown keys always fall back to the raw key, so a new audit action is never
- * hidden just because it is missing here.
+ * Loader for view-only Persian audit maps.
+ * Domain files live in partials/audit-map/ and are merged left to right.
+ * Unknown keys still fall back to the raw key in the view.
  */
 
-return [
-    'actions' => [
-        'auth.login' => 'ورود به حساب',
-        'auth.logout' => 'خروج از حساب',
-        'auth.password_reset_requested' => 'درخواست بازیابی رمز عبور',
-        'auth.password_reset' => 'بازیابی رمز عبور',
-        'user.created' => 'ایجاد کاربر',
-        'user.deactivated' => 'غیرفعال‌سازی کاربر',
-        'user.activated' => 'فعال‌سازی کاربر',
-        'branch.created' => 'ایجاد شعبه',
-        'branch.updated' => 'ویرایش شعبه',
-        'department.created' => 'ایجاد واحد سازمانی',
-        'department.updated' => 'ویرایش واحد سازمانی',
-        'position.created' => 'ایجاد عنوان شغلی',
-        'position.updated' => 'ویرایش عنوان شغلی',
-        'company.updated' => 'ویرایش اطلاعات شرکت',
-        'employee.created' => 'ایجاد پروندهٔ کارمند',
-        'employee.updated' => 'ویرایش پروندهٔ کارمند',
-        'contract.created' => 'ایجاد قرارداد',
-        'contract.updated' => 'ویرایش قرارداد',
-        'contract_allowance.created' => 'ثبت مقدار مزایا',
-        'contract_allowance.updated' => 'ویرایش مقدار مزایا',
-        'salary_change.recorded' => 'ثبت تغییر مزد',
-        'allowance_type.created' => 'ایجاد نوع مزایا',
-        'allowance_type.updated' => 'ویرایش نوع مزایا',
-        'attendance.period_created' => 'ایجاد دورهٔ کارکرد',
-        'attendance.period_closed' => 'بستن دورهٔ کارکرد',
-        'attendance.period_reopened' => 'بازگشایی دورهٔ کارکرد',
-        'attendance.imported' => 'ورود فایل کارکرد',
-        'attendance.batch_voided' => 'ابطال فایل کارکرد',
-        'attendance.punch_resolved' => 'اصلاح تردد در صف اصلاح',
-        'attendance.day_corrected' => 'اصلاح روز کارکرد',
-        'system.seeded' => 'بارگذاری دادهٔ نمونه',
-    ],
+$sections = ['actions', 'entities', 'fields', 'sensitive'];
+$map = array_fill_keys($sections, []);
 
-    'entities' => [
-        'User' => 'کاربر',
-        'Branch' => 'شعبه',
-        'Department' => 'واحد سازمانی',
-        'Position' => 'عنوان شغلی',
-        'Company' => 'شرکت',
-        'Employee' => 'کارمند',
-        'Contract' => 'قرارداد',
-        'ContractAllowance' => 'مقدار مزایا',
-        'SalaryChange' => 'تغییر مزد',
-        'AllowanceType' => 'نوع مزایا',
-        'PayPeriod' => 'دورهٔ کارکرد',
-        'AttendanceImportBatch' => 'فایل ورود کارکرد',
-        'AttendancePunch' => 'تردد',
-    ],
+foreach (glob(__DIR__.'/audit-map/*.php') ?: [] as $file) {
+    $part = require $file;
+    foreach ($sections as $section) {
+        if (isset($part[$section]) && is_array($part[$section])) {
+            $map[$section] = array_replace($map[$section], $part[$section]);
+        }
+    }
+}
 
-    'fields' => [
-        'name' => 'نام',
-        'email' => 'ایمیل',
-        'role' => 'نقش',
-        'code' => 'کد',
-        'title' => 'عنوان',
-        'address' => 'نشانی',
-        'insurance_no' => 'شمارهٔ بیمه',
-        'insurance_number' => 'شمارهٔ بیمه',
-        'national_id' => 'شناسهٔ ملی',
-        'registration_no' => 'شمارهٔ ثبت',
-        'tax_no' => 'شمارهٔ مالیاتی',
-        'branch_id' => 'شناسهٔ شعبه',
-        'parent_id' => 'واحد والد',
-        'status' => 'وضعیت',
-        'employee_no' => 'شمارهٔ کارمندی',
-        'first_name' => 'نام',
-        'last_name' => 'نام خانوادگی',
-        'hire_date' => 'تاریخ استخدام',
-        'termination_date' => 'پایان همکاری',
-        'birth_date' => 'تاریخ تولد',
-        'department_id' => 'شناسهٔ واحد',
-        'position_id' => 'شناسهٔ عنوان شغلی',
-        'housing_basis' => 'مبنای مسکن',
-        'insurance_total_basis' => 'مبنای کل بیمه',
-        'rounding_policy' => 'سیاست گردکردن',
-        'contract_no' => 'شمارهٔ قرارداد',
-        'type' => 'نوع',
-        'start_date' => 'تاریخ شروع',
-        'end_date' => 'تاریخ پایان',
-        'base_salary_rial' => 'مزد پایه (ریال)',
-        'signed_at' => 'تاریخ امضا',
-        'contract_id' => 'شناسهٔ قرارداد',
-        'allowance_type_id' => 'شناسهٔ نوع مزایا',
-        'amount_rial' => 'مبلغ (ریال)',
-        'percent' => 'درصد',
-        'effective_from' => 'شروع اعتبار',
-        'effective_to' => 'پایان اعتبار',
-        'source' => 'منبع',
-        'source_note' => 'منبع یا یادداشت',
-        'calc_type' => 'مبنای محاسبه',
-        'taxable' => 'مشمول مالیات',
-        'insurable' => 'مشمول بیمه',
-        'old_base_rial' => 'مزد قبلی (ریال)',
-        'new_base_rial' => 'مزد جدید (ریال)',
-        'effective_date' => 'تاریخ اثر',
-        'reason' => 'دلیل',
-        'approved_by' => 'تأییدکننده',
-        'approved_at' => 'زمان تأیید',
-    ],
-
-    'sensitive' => ['password', 'remember_token', 'national_id_encrypted', 'bank_account', 'bank_iban', 'bank_card'],
-];
+return $map;

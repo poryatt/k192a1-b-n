@@ -130,7 +130,7 @@ routes/modules/ops.php           # W3-OPS-02
 Inside the existing `auth` + `active` group in `routes/web.php`:
 
 ```php
-foreach (glob(base_path('routes/modules/*.php')) as $moduleRoutes) {
+foreach (glob(base_path('routes/modules/*.php')) ?: [] as $moduleRoutes) {
     require $moduleRoutes;
 }
 ```
@@ -139,18 +139,28 @@ Audit map loader:
 
 ```text
 resources/views/partials/audit-map.php          # loader, returns merged array
-resources/views/partials/audit-map/base.php     # existing labels moved here
-resources/views/partials/audit-map/leave.php    # added by leave task
+resources/views/partials/audit-map/base.php     # sensitive list + system.seeded (W0-L0-01)
+resources/views/partials/audit-map/auth.php     # existing auth labels (W0-L0-01)
+resources/views/partials/audit-map/users.php    # existing user labels (W0-L0-01)
+resources/views/partials/audit-map/organization.php # branches/departments/positions/company (W0-L0-01)
+resources/views/partials/audit-map/people.php   # employee labels (W0-L0-01)
+resources/views/partials/audit-map/contracts.php # contracts/allowances/salary (W0-L0-01)
+resources/views/partials/audit-map/attendance.php # attendance labels (W0-L0-01)
+resources/views/partials/audit-map/leave.php    # added by leave task (append-only)
 resources/views/partials/audit-map/rules.php    # added by rules task
 ...
 ```
 
+Domain files are merged alphabetically by `glob()`. Keys must stay unique across
+files; duplicate keys are resolved by the later filename, so do not duplicate.
+
 Policy discovery:
 
-- Laravel 13 discovers `App\Policies\<Model>Policy` by convention.
-- W0-L0-01 adds a test proving a new model policy is discovered. If discovery is
-  disabled, register policies once in `AppServiceProvider` as part of W0-L0-01,
-  not per feature.
+- Laravel 13 discovers `App\Policies\<Model>Policy` by convention; verified by
+  `tests/Feature/ExtensionPointsTest.php`. All nine explicit `Gate::policy(...)`
+  registrations were removed in W0-L0-01.
+- If a future package disables discovery, register policies once in
+  `AppServiceProvider` as part of an L0 task, never per feature.
 
 Navigation:
 
