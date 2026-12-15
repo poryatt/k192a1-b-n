@@ -126,9 +126,10 @@ blindly updated.
 | Check | Command | Result |
 |---|---|---|
 | Golden harness | `php artisan test --testsuite=Unit` | Passed — 22 tests, 145 assertions (20 cases + 2 harness guards) |
-| Full suite (SQLite `:memory:`) | `php artisan test` | Passed — see task note for exact counts |
-| Full suite (MariaDB 11.8.10) | `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | Passed — see task note for exact counts |
+| Full suite (SQLite `:memory:`) | `php artisan test` | Passed — 170 tests, 169 passed, 1 skipped (W2-PAY-05), 949 assertions |
+| Full suite (MariaDB 11.8.10) | `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test` | Passed — 170 tests, 169 passed, 1 skipped, 949 assertions |
 | Style | `vendor/bin/pint --test` | Passed |
+| Local verify | `sh scripts/verify` | Passed (`verify: all local checks passed`) |
 
 The harness itself is database-free; the MariaDB run is evidence for the schema
 and feature suite, not for the golden arithmetic.

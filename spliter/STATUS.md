@@ -65,14 +65,14 @@ in progress; W0 evidence work continues in parallel.
 
 | ID | Title | Status | Wait |
 |---|---|---|---|
-| W2-PAY-01 | Payroll schema + immutability | todo | W1-RULES-01 |
+| W2-PAY-01 | Payroll schema + immutability | review (`lane/w2-pay-01`, `352d435`) | W1-RULES-01 |
 | W2-PAY-02 | Basis confirmation | todo | W2-PAY-01 |
 | W2-PAY-03 | Preflight | todo | W2-PAY-01 |
-| W2-PAY-04 | Calculation engine | todo | W2-PAY-01, W1-RULES-01 |
+| W2-PAY-04 | Calculation engine | review (`lane/w2-pay-04`, `05e935c`) | W2-PAY-01, W1-RULES-01 |
 | W2-PAY-05 | Lifecycle + lock | todo | 02/03/04 |
 | W2-PAY-06 | HTTP + policies | todo | W2-PAY-05 |
 | W2-PAY-07 | Payroll UI | todo | W2-PAY-06 |
-| W2-PAY-08 | Synthetic golden harness | todo | W2-PAY-04 |
+| W2-PAY-08 | Synthetic golden harness | review (`lane/w2-pay-08`, `1e46a5b`) | W2-PAY-04 |
 | W2-PAY-09 | ADRs + docs | todo | W2-PAY-05 |
 
 ---

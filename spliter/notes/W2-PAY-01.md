@@ -140,5 +140,6 @@ reports `bigint`.
 - Migration slots used: `2026_12_16_000800`, `000810`, `000820`.
 - Shared files touched: none.
 - Merge order notes: this is commit 2–3 of a stacked branch sequence; merge
-  `lane/w2-pay-01` before `lane/w2-pay-04` and `lane/w2-pay-08`. No changes to
-  `spliter/STATUS.md` (L0-owned).
+  `lane/w2-pay-01` before `lane/w2-pay-04` and `lane/w2-pay-08`. The row is
+  marked `review` in `spliter/STATUS.md` on the top stacked branch
+  (`lane/w2-pay-08`); L0 records the merge commit SHA.

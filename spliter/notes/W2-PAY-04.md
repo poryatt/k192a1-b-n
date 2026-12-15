@@ -153,5 +153,6 @@ MariaDB engine: **MariaDB 11.8.10** (never MySQL 8.4).
 - Migration slots used: none.
 - Shared files touched: none.
 - Merge order notes: stacked on `lane/w2-pay-01`; merge after
-  `lane/w2-pay-01` and before `lane/w2-pay-08`. No `spliter/STATUS.md` edit
-  (L0-owned).
+  `lane/w2-pay-01` and before `lane/w2-pay-08`. The row is marked `review` in
+  `spliter/STATUS.md` on the top stacked branch (`lane/w2-pay-08`); L0 records
+  the merge commit SHA.
