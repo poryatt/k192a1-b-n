@@ -4,6 +4,13 @@ All meaningful changes to this repository are recorded here. Dates are Gregorian
 
 ## [Unreleased]
 
+### Added — 2026-12-15 (W0-A-01 synthetic 250-employee performance fixture — prototype)
+
+- **Performance fixture.** `database/seeders/PerformanceSeeder.php` refuses outside `local`/`testing` and idempotently creates the report's upper-ICP dataset: 1 synthetic company (`national_id = 99999999999`), 3 branches, 6 departments, 12 positions, 250 employees (`PERF-0001`…`PERF-0250`), 250 contracts, 250 salary changes, 2 synthetic allowance types, 500 contract allowances, an open 1405/09 period, 2 import batches, 15,000 punches and 7,500 complete attendance days. It prints table counts and elapsed time.
+- **Evidence:** two runs on MariaDB 11.8.10 `kabin_payroll` took **10.21 s / 19.04 s** with identical 12-table counts via `diff`; staging guard exited 1 with zero rows written. Bulk attendance writes replace calling `AttendanceImportService` (which took 259–269 s and caps one file at 5,000 rows); the product import path is unchanged and remains W0-E-03's subject. Not registered in `DatabaseSeeder`; no legal value; `migrate:fresh` not run on `kabin_payroll`; **not a throughput benchmark and not MySQL 8.4**.
+- **Evidence:** on `main` after merge (`f9c7530`, task commit `1d46cd5`): full suite **136 tests / 773 assertions**, Pint, `sh scripts/verify` passed. No tests added by this fixture. **Unblocks:** W0-E-03.
+- **Docs:** task note, status tracker and handoff docs updated.
+
 ### Added — 2026-12-15 (W1 mechanism: effective-dated rule packs and company calendar — prototype)
 
 - **Rule packs (F08, W1-RULES-01).** Migration `2026_12_15_000710_create_rule_pack_tables.php` adds `rule_packs` and `rule_values` with effective dates, typed values, source/sign-off metadata, a synthetic flag and a canonical checksum recomputed on Eloquent events. `RulePackRegistry` creates packs/values and refuses duplicate global packs; `RulePackResolver` selects company over global approved packs for a date and fails closed on overlap, missing packs and synthetic packs outside `local`/`testing`. `SyntheticRulePackSeeder` is guarded and **not** registered in `DatabaseSeeder`. 12 tests / 27 assertions.

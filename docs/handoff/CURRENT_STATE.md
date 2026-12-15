@@ -1,8 +1,8 @@
 # Current State
 
 **Last updated:** 2026-12-15  
-**Session type:** Non-production Phase 2 prototype — W1 mechanism wave (rule packs and company calendar merged; leave/import next)  
-**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, and a company holiday/workweek calendar with a working-day service; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
+**Session type:** Non-production Phase 2 prototype — W0 evidence and W1 mechanism wave (250-employee fixture, rule packs and company calendar merged; W0 evidence and leave/import next)  
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, a company holiday/workweek calendar with a working-day service, and a repeatable 250-employee synthetic performance fixture; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
 
 ---
 
@@ -173,6 +173,12 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `resources/views/partials/audit-map/{base,auth,users,organization,people,contracts,attendance}.php` | Existing labels moved without key/value changes; new features add their own domain file |
 | `tests/Feature/ExtensionPointsTest.php` | Proves route module loading, audit-map merge, no invented keys, and policy discovery with an empty explicit policy map |
 
+### Performance fixture added 2026-12-15 (W0-A-01)
+
+| Path | What it is |
+|---|---|
+| `database/seeders/PerformanceSeeder.php` | Guarded (`local`/`testing` only) idempotent synthetic 250-employee fixture: company `national_id = 99999999999`, 3 branches, 6 departments, 12 positions, 250 employees (`PERF-0001`…`PERF-0250`), 250 contracts, 250 salary changes, 2 synthetic allowance types, 500 contract allowances, open period 1405/09, 2 import batches, 15,000 punches and 7,500 complete days. Bulk attendance writes (including the import service's `source_hash` formula and `attendance.imported` audit rows) instead of calling the import path; not referenced by `DatabaseSeeder`. |
+
 ### Phase 0 artifacts (unchanged)
 
 | Path | What it is |
@@ -258,6 +264,7 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | `sh scripts/verify` | **Passed: all local checks** (136 tests, Pint, dependency audit, assets, typography, G1 templates, dev-service syntax) |
 | W1-RULES-01 tests | **12 tests / 27 assertions** in `tests/Feature/RulePackTest.php`; resolver company-over-global, overlap/missing/synthetic guards, checksum; full suite 122/723 at merge |
 | W1-HOLIDAY-01 tests | **14 tests / 50 assertions** in `tests/Feature/HolidayTest.php`; working-day count excludes Friday/holiday, non-working holiday no-op, range guards, Jalali input, duplicate block, tenant isolation, 403, Persian weekday message, audit snapshots |
+| W0-A-01 performance fixture | **Passed 2026-12-15** on MariaDB 11.8.10 `kabin_payroll`: `php artisan db:seed --class=PerformanceSeeder --force` twice — 10.21 s and 19.04 s; all 12 table counts identical via `diff`; 30 days/employee, 2 punches/day, 15,000 distinct `source_hash`, 250 distinct national-ID hashes. `APP_ENV=staging` guard exited 1 with zero rows written. `migrate:fresh` was not run (demo data in use). Merged `f9c7530`; **not a throughput benchmark and not MySQL 8.4** |
 | F03 MariaDB migrations/seeding | Four migrations applied on MariaDB 11.8.10; `RolesAndPermissionsSeeder` + `DemoDataSeeder` run, `DemoDataSeeder` run twice with no duplicate rows |
 | P2-02b roles seeding | `RolesAndPermissionsSeeder` re-run on MariaDB 11.8.10 after adding `users.view`/`users.manage` and accountant `audit.view`; owner/accountant access verified in browser |
 | Attendance MariaDB migration/seeding | Time migration applied on MariaDB 11.8.10; local `kabin_payroll` seeded with 1 synthetic 1405/08 period, 40 days, 80 punches and 1 batch; `work_date` 2026-10-23 / `punch_at` 04:30 UTC / 08:00 Asia/Tehran verified |
@@ -323,6 +330,7 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 - **F03 prototype gaps:** overlap checking is service-level (transaction locks the employee and contract rows; no database exclusion constraint, and no MySQL 8.4 concurrency test); backdated salary corrections are rejected pending a dedicated correction workflow; allowance `formula` types are rejected; no payslips/payroll runs exist, so “historical payslips do not change” is not yet end-to-end testable; approval is owner-only (segregation of duties L14 unresolved); no legal allowance type/amount is seeded. See ADR-015.
 - **Attendance prototype gaps (P2-04a):** batch void is not restore/supersede, and re-uploading the exact voided file bytes or an identical punch is still refused; preflight blocks only on the latest active batch's rejected rows (P12); no leave entries (F05), bulk resolution, individual-punch correction, correction reversal or export; only first-in/last-out are correctable; a corrected day can remain with `punch_count = 0` after its source batch is voided; no maximum shift length, break, overtime or night-pay rule is inferred; overnight shifts are accepted for any `check_out < check_in`; CSV only (no Excel/mapping/preview); no formula-injection preview/export surface yet; preflight is attendance-completeness only and has no payroll run/lock to gate; throttling is per user with no monitoring/alerting. See ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 - **Calendar/rule-pack gaps (W1):** the company calendar (`holidays`, `workweek_days`) is not effective-dated, so payroll replay must snapshot its inputs or use versioned calendars (P19); `WorkingDayCalculator` is not yet wired into attendance/leave/payroll totals; rule packs have a resolver but no admin/approval flow and no legal value — only synthetic seeds (P20); XLSX import stays blocked until the owner approves `W1-ENV-01` (`zip`/`gd` absent).
+- **Performance fixture limits (W0-A-01):** the 250-employee fixture writes attendance in bulk and has all 30 days `complete` with no holidays/weekends/leave; it is synthetic volume for W0-E-03/W4-QA-04 measurement, not a benchmark of `AttendanceImportService`. `migrate:fresh` was not run on `kabin_payroll`; no MySQL 8.4 run.
 - **Authorization gap:** accountant now has read-only audit access; time-boxed support access is still absent, and segregation of duties (L14) is unresolved.
 - Browser layout pass is done (2026-12-14), but a formal keyboard tab-order audit, screen-reader announcement check, and measured contrast pass are still not run.
 - Fresh-machine rehearsal (N4a) has not been performed.
@@ -449,12 +457,20 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Status:** P2-04a application slice implemented and browser-verified; **awaiting owner review of ADR-018**; all gates remain open.
 - **Commit:** `c0230ef` (`feat: add attendance administration hardening`), with this documentation note in a follow-up commit.
 
+### 12.8 Session record — 250-employee synthetic performance seeder (W0-A-01, 2026-12-15)
+
+- **Scope:** fixture-only seeder (`database/seeders/PerformanceSeeder.php`); no migration, route, policy, view, dependency or shared file changed; no legal value; no payroll calculation.
+- **Guard and idempotency:** refuses outside `local`/`testing`; purges and recreates only its reserved company's children (keyed by synthetic `national_id = 99999999999`), keeping the company row for stable IDs. Re-running produces identical counts and never touches the demo company.
+- **Evidence:** two MariaDB 11.8.10 `kabin_payroll` runs at 10.21 s / 19.04 s; 12 table counts identical; 7,500 complete days / 15,000 distinct `source_hash`; staging guard refused with exit 1 and no rows written. `sh scripts/verify` on `main` after merge: 136 tests / 773 assertions, Pint, audit clean.
+- **Deviation:** bulk attendance writes rather than `AttendanceImportService` (259–269 s via the real service and its 5,000-row file cap); the product import path is unchanged and remains W0-E-03's subject. `migrate:fresh` not run on `kabin_payroll` (demo data in use).
+- **Status:** merged in `f9c7530` (task commit `1d46cd5`); unblocks W0-E-03.
+
 ## 13. Next action
 
 1. **Owner review of P2-04a / ADR-018, P2-04 / ADR-017, P2-02b / ADR-016, and the layout/F03 decisions** (ADR-014, ADR-015, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes) and attendance trade-offs (latest-active-batch preflight blocking, no-delete void without re-upload of identical evidence, first-in/last-out-only correction, overnight rule).
 2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). Re-run the full suite (including P2-04a) there too.
 3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset, user-administration and attendance administration screens.
-4. Continue the prototype only within approved scope (W1 mechanism wave): `W1-LEAVE-01` (leave types/entries on the merged calendar), `W1-IMPORT-01` (CSV preview/commit), then `W1-RULES-02` (rule-pack admin/approval flow). `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
+4. Continue the prototype only within approved scope: finish W0 evidence (`W0-E-04` CDP smoke harness, `W0-E-03` performance baseline using the merged `PerformanceSeeder` fixture, read-only audits `W0-E-01`/`W0-E-02`/`W0-D-01`/`W0-F-01` and `W0-G-01`/`W0-G-02`), and the W1 mechanism wave (`W1-LEAVE-01`, `W1-IMPORT-01`, then `W1-RULES-02`). `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
 5. Verify a full reboot on persistent `/dev/sda1`, set up off-host backups, and complete the fresh-machine rehearsal (N4a) and remaining `PHASE0_COMPLETION.md` fields.
 6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.

@@ -1,7 +1,7 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W1-RULES-01 and W1-HOLIDAY-01 merged)
-**Baseline commit:** `16a8bac`
+**Updated:** 2026-12-15 (W0-A-01 merged; unblocks W0-E-03)
+**Baseline commit:** `f9c7530`
 **Baseline suite:** 136 tests / 773 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
@@ -16,14 +16,16 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W1-LEAVE-01 | L1 |
-| Coding 2 | W1-IMPORT-01 | L1 |
+| Coding 1 | W0-E-04 | L4 |
+| Coding 2 | W0-E-03 | L4 |
 | Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W1 P1-A is merged (`abfa8c4`, `16a8bac`). Leave entries and the CSV
-import preview are next; `W1-RULES-02` follows `W1-RULES-01`. XLSX stays blocked
-until the owner approves `W1-ENV-01`.
+W0-A-01 is merged (`f9c7530`), so the 250-employee synthetic fixture exists and
+W0-E-03 is ready. W0-E-04 (Chromium CDP smoke harness) is next alongside it.
+W1 P1-A is merged (`abfa8c4`, `16a8bac`); leave entries and the CSV import
+preview continue in parallel. XLSX stays blocked until the owner approves
+`W1-ENV-01`.
 
 ---
 
@@ -32,10 +34,10 @@ until the owner approves `W1-ENV-01`.
 | ID | Title | Status | Owner | Branch | Commit |
 |---|---|---|---|---|---|
 | W0-L0-01 | Pre-wire extension points | merged | L0 | `lane/W0-L0-01` | `8876501` |
-| W0-A-01 | 250-employee seeder | review | L3 | `lane/W0-A-01` | — |
+| W0-A-01 | 250-employee seeder | merged | L3 | `lane/W0-A-01` | `f9c7530` |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
-| W0-E-03 | Performance baseline | todo | — | — | — |
+| W0-E-03 | Performance baseline | ready | — | — | — |
 | W0-E-04 | CDP smoke harness | ready | — | — | — |
 | W0-D-01 | UI inventory | ready | — | — | — |
 | W0-F-01 | Docs reconciliation | ready | — | — | — |
@@ -161,6 +163,7 @@ until the owner approves `W1-ENV-01`.
 
 | Commit | Summary |
 |---|---|
+| `f9c7530` | merge: W0-A-01 250-employee synthetic performance seeder |
 | `9234271` | docs: record P2-04a commit and verification status |
 | `c0230ef` | feat: attendance administration hardening |
 | `e8f9d1e` | docs: record P2-04 |
