@@ -9,11 +9,13 @@ return [
         'attendance.batch_voided' => 'ابطال فایل کارکرد',
         'attendance.punch_resolved' => 'اصلاح تردد در صف اصلاح',
         'attendance.day_corrected' => 'اصلاح روز کارکرد',
+        'attendance.import_previewed' => 'ساخت پیش‌نمایش ورود فایل کارکرد',
     ],
 
     'entities' => [
         'PayPeriod' => 'دورهٔ کارکرد',
         'AttendanceImportBatch' => 'فایل ورود کارکرد',
         'AttendancePunch' => 'تردد',
+        'AttendanceImportPreview' => 'پیش‌نمایش ورود کارکرد',
     ],
 ];
