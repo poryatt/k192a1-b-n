@@ -121,7 +121,7 @@
 | R3 | Single-developer support capacity | Certain | High | Scope limits, runbooks, pilot cap, G5 |
 | R4 | Security breach/PII leak | Medium | High | Encryption, RBAC, tenancy tests, pen test |
 | R5 | Rule-pack tampering | Low/Medium | High | Checksums, permissions, audit, immutability |
-| R6 | Performance at 250 employees | Low | Medium | Indexes, batching, measure before optimize |
+| R6 | Performance at 250 employees | Low | Medium | Measured baseline (`docs/testing/PERFORMANCE_BASELINE.md`, W0-E-03): in-process MariaDB 11.8.10 medians are sub-second on list/period pages, but the real 5,000-row import took 118.1 s vs the draft ≤60 s target and the attendance-period page max hit 1,032.8 ms vs the draft ≤800 ms; budgets D-10 unconfirmed, no optimization yet, MySQL 8.4 unmeasured | Indexes, batching, measure before optimize; feed `W4-QA-04` |
 | R7 | Accessibility/RTL regressions | Medium | Medium | Protocol, manual tests, real users |
 | R8 | Jalali/leap-year/rounding edge cases | Medium | High | Property/unit tests, golden cases |
 | R9 | Portal/format drift | Medium | High | Versioned exports, no auto-submit |

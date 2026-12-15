@@ -1,7 +1,7 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W1-LEAVE-01 merged; W1-IMPORT-01 / W1-RULES-02 next)
-**Baseline commit:** `a35f1ea`
+**Updated:** 2026-12-15 (W0-E-03 merged; W2-PAY-01/04/08 branches in review; W1-RULES-02 / W1-IMPORT-01 next)
+**Baseline commit:** `1b9cc67`
 **Baseline suite:** 149 tests / 999 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
@@ -16,17 +16,18 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W0-E-03 | L4 |
-| Coding 2 | W1-IMPORT-01 / W1-RULES-02 (next) | L1/L2 |
-| Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
+| Coding 1 | W2-PAY-01/04/08 integration | L1/L0 |
+| Coding 2 | W1-RULES-02 / W1-IMPORT-01 | L1/L2 |
+| Read-only | W0-E-01, W0-E-02, W0-D-01 or W0-F-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W0-E-04 (Chromium CDP smoke harness) is merged (`7d0a04e`, `.gitignore`
-hygiene `a35f1ea`); `scripts/qa/smoke.mjs` is now the committed browser smoke
-check. W0-A-01 is merged (`f9c7530`), so the 250-employee synthetic fixture
-exists and W0-E-03 is ready and next. W1 P1-A is merged (`abfa8c4`,
-`16a8bac`); leave entries and the CSV import preview continue in parallel.
-XLSX stays blocked until the owner approves `W1-ENV-01`.
+W0-E-03 (250-employee performance baseline) is merged (`1b9cc67`, task
+`5102d07`) and documented in `docs/testing/PERFORMANCE_BASELINE.md`. The W2
+payroll-mechanism branches (`lane/w2-pay-01`, `lane/w2-pay-04`,
+`lane/w2-pay-08`) are implemented and awaiting L0 sync/review; their notes are
+marked `review`. W1-RULES-02 and W1-IMPORT-01 are next. W0 read-only audits
+(`W0-E-01`, `W0-E-02`, `W0-D-01`, `W0-F-01`, `W0-G-01`) are ready. XLSX stays
+blocked until the owner approves `W1-ENV-01`.
 
 ---
 
@@ -38,7 +39,7 @@ XLSX stays blocked until the owner approves `W1-ENV-01`.
 | W0-A-01 | 250-employee seeder | merged | L3 | `lane/W0-A-01` | `f9c7530` |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
-| W0-E-03 | Performance baseline | wip (lane/W0-E-03) | — | `lane/W0-E-03` | — |
+| W0-E-03 | Performance baseline | merged | L4 | `lane/W0-E-03` | `1b9cc67` |
 | W0-E-04 | CDP smoke harness | merged | L4 | `lane/W0-E-04` | `7d0a04e` |
 | W0-D-01 | UI inventory | ready | — | — | — |
 | W0-F-01 | Docs reconciliation | ready | — | — | — |
@@ -69,14 +70,14 @@ XLSX stays blocked until the owner approves `W1-ENV-01`.
 
 | ID | Title | Status | Wait |
 |---|---|---|---|
-| W2-PAY-01 | Payroll schema + immutability | todo | W1-RULES-01 |
+| W2-PAY-01 | Payroll schema + immutability | review (`lane/w2-pay-01`, `352d435`) | W1-RULES-01 |
 | W2-PAY-02 | Basis confirmation | todo | W2-PAY-01 |
 | W2-PAY-03 | Preflight | todo | W2-PAY-01 |
-| W2-PAY-04 | Calculation engine | todo | W2-PAY-01, W1-RULES-01 |
+| W2-PAY-04 | Calculation engine | review (`lane/w2-pay-04`, `05e935c`) | W2-PAY-01, W1-RULES-01 |
 | W2-PAY-05 | Lifecycle + lock | todo | 02/03/04 |
 | W2-PAY-06 | HTTP + policies | todo | W2-PAY-05 |
 | W2-PAY-07 | Payroll UI | todo | W2-PAY-06 |
-| W2-PAY-08 | Synthetic golden harness | todo | W2-PAY-04 |
+| W2-PAY-08 | Synthetic golden harness | review (`lane/w2-pay-08`, `1e46a5b`) | W2-PAY-04 |
 | W2-PAY-09 | ADRs + docs | todo | W2-PAY-05 |
 
 ---
@@ -164,6 +165,7 @@ XLSX stays blocked until the owner approves `W1-ENV-01`.
 
 | Commit | Summary |
 |---|---|
+| `1b9cc67` | merge: W0-E-03 performance baseline at 250 employees |
 | `a35f1ea` | chore: ignore smoke output and browser lock storage |
 | `7d0a04e` | merge: W0-E-04 Chromium CDP smoke harness |
 | `f9c7530` | merge: W0-A-01 250-employee synthetic performance seeder |
