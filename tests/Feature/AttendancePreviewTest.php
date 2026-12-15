@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\PayPeriod;
 use App\Models\User;
 use App\Support\Jalali;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -569,5 +570,189 @@ class AttendancePreviewTest extends TestCase
             ->assertSee($period->label())
             ->assertDontSee($closed->label())
             ->assertDontSee($foreign->label());
+    }
+
+    public function test_preview_warns_when_the_same_file_hash_was_already_imported_by_the_company(): void
+    {
+        $company = $this->makeCompany();
+        $otherCompany = $this->makeCompany();
+        $hr = $this->makeUser($company, 'hr');
+        $this->makeEmployee($company, ['employee_no' => 'EMP-1001']);
+        $period = $this->makePeriod($company);
+        $otherPeriod = $this->makePeriod($otherCompany);
+        $contents = $this->csv('EMP-1001,1405/09/01,08:00,17:00');
+        $fileHash = hash('sha256', $contents);
+
+        // An identical file in another tenant must not trigger this company's warning.
+        AttendanceImportBatch::withoutGlobalScopes()->create([
+            'company_id' => $otherCompany->id,
+            'pay_period_id' => $otherPeriod->id,
+            'original_name' => 'other-tenant.csv',
+            'file_hash' => $fileHash,
+            'total_rows' => 1,
+        ]);
+
+        $this->preview($hr, $period, $contents)->assertSessionHasNoErrors();
+        $preview = AttendanceImportPreview::withoutGlobalScopes()->sole();
+
+        $this->actingAs($hr)
+            ->get(route('attendance.import.preview.show', $preview))
+            ->assertOk()
+            ->assertDontSee('data-preview-warning="duplicate-file"', false)
+            ->assertDontSee('این فایل عیناً قبلاً');
+
+        $this->assertSame(1, AttendanceImportBatch::withoutGlobalScopes()->count());
+
+        AttendanceImportBatch::withoutGlobalScopes()->create([
+            'company_id' => $company->id,
+            'pay_period_id' => $period->id,
+            'imported_by' => $hr->id,
+            'original_name' => 'attendance.csv',
+            'file_hash' => $fileHash,
+            'total_rows' => 1,
+            'accepted_rows' => 1,
+        ]);
+
+        $this->actingAs($hr)
+            ->get(route('attendance.import.preview.show', $preview))
+            ->assertOk()
+            ->assertSee('data-preview-warning="duplicate-file"', false)
+            ->assertSee('این فایل عیناً قبلاً در دورهٔ '.$period->label().' وارد شده است.');
+
+        $this->assertSame(2, AttendanceImportBatch::withoutGlobalScopes()->count());
+        $this->assertSame(0, AttendancePunch::withoutGlobalScopes()->count());
+        $this->assertSame(1, AttendanceImportPreview::withoutGlobalScopes()->count());
+    }
+
+    public function test_preview_warns_about_existing_accepted_punches_before_commit(): void
+    {
+        $company = $this->makeCompany();
+        $hr = $this->makeUser($company, 'hr');
+        $employee = $this->makeEmployee($company, ['employee_no' => 'EMP-1001']);
+        $period = $this->makePeriod($company);
+        $workDate = Jalali::parseDate('1405/09/01')?->toDateString();
+        $this->assertNotNull($workDate);
+        $punchAt = CarbonImmutable::createFromFormat(
+            'Y-m-d H:i',
+            $workDate.' 08:00',
+            $company->timezone ?? config('app.timezone'),
+        )->utc();
+
+        $batch = AttendanceImportBatch::withoutGlobalScopes()->create([
+            'company_id' => $company->id,
+            'pay_period_id' => $period->id,
+            'original_name' => 'earlier.csv',
+            'file_hash' => hash('sha256', 'earlier-file'),
+            'total_rows' => 1,
+            'accepted_rows' => 1,
+        ]);
+
+        AttendancePunch::withoutGlobalScopes()->create([
+            'company_id' => $company->id,
+            'attendance_import_batch_id' => $batch->id,
+            'employee_id' => $employee->id,
+            'employee_no_raw' => 'EMP-1001',
+            'work_date' => $workDate,
+            'punch_at' => $punchAt,
+            'direction' => 'in',
+            'source_hash' => hash('sha256', 'prior-source-hash'),
+            'status' => 'accepted',
+            'row_number' => 2,
+        ]);
+
+        $this->preview($hr, $period, $this->csv(
+            "EMP-1001,1405/09/02,08:00,17:00\n".
+            'EMP-1001,1405/09/01,08:00,17:00',
+        ))->assertSessionHasNoErrors();
+
+        $preview = AttendanceImportPreview::withoutGlobalScopes()->sole();
+        $this->assertSame([], $preview->row_errors_json);
+        $this->assertSame(0, $preview->error_count);
+
+        $this->actingAs($hr)
+            ->get(route('attendance.import.preview.show', $preview))
+            ->assertOk()
+            ->assertSee('ترددهای تکراری با ثبت‌های قبلی')
+            ->assertSee('data-duplicate-row="3"', false)
+            ->assertSee('این تردد قبلاً برای این کارمند در همین تاریخ و ساعت ثبت شده است.');
+
+        $this->assertSame(1, AttendanceImportBatch::withoutGlobalScopes()->count());
+        $this->assertSame(1, AttendancePunch::withoutGlobalScopes()->count());
+    }
+
+    public function test_preview_lists_unmatched_employees_from_all_rows_without_saving_anything(): void
+    {
+        $company = $this->makeCompany();
+        $hr = $this->makeUser($company, 'hr');
+        $this->makeEmployee($company, ['employee_no' => 'EMP-1001']);
+        $period = $this->makePeriod($company);
+
+        $rows = [];
+        for ($day = 1; $day <= 30; $day++) {
+            $rows[] = sprintf('EMP-1001,1405/09/%02d,08:00,17:00', $day);
+        }
+        for ($day = 1; $day <= 22; $day++) {
+            $rows[] = sprintf('EMP-1001,1405/09/%02d,08:30,17:30', $day);
+        }
+        $rows[] = 'EMP-9999,1405/09/03,09:00,16:00';
+
+        $this->preview($hr, $period, $this->csv(implode("\n", $rows)))
+            ->assertSessionHasNoErrors();
+
+        $preview = AttendanceImportPreview::withoutGlobalScopes()->sole();
+        $this->assertSame(53, $preview->total_rows);
+        $this->assertSame(0, $preview->error_count);
+        $this->assertCount(50, $preview->sample_rows_json);
+        $this->assertStringNotContainsString(
+            'EMP-9999',
+            json_encode($preview->sample_rows_json, JSON_UNESCAPED_UNICODE) ?: '',
+        );
+
+        $this->actingAs($hr)
+            ->get(route('attendance.import.preview.show', $preview))
+            ->assertOk()
+            ->assertSee('کارمندهای شناسایی‌نشده')
+            ->assertSee('data-preview-check="unmatched-employees"', false)
+            ->assertSee('data-unmatched-employee="EMP-9999"', false);
+
+        $this->assertSame(0, AttendanceImportBatch::withoutGlobalScopes()->count());
+        $this->assertSame(0, AttendancePunch::withoutGlobalScopes()->count());
+        $this->assertSame(0, AttendanceDay::withoutGlobalScopes()->count());
+    }
+
+    public function test_preview_neutralizes_formula_and_csv_injection_payloads(): void
+    {
+        $company = $this->makeCompany();
+        $hr = $this->makeUser($company, 'hr');
+        $this->makeEmployee($company, ['employee_no' => 'EMP-1001']);
+        $period = $this->makePeriod($company);
+
+        $contents = $this->csv(
+            "=1+1,+SUM(A1),-1+1,@SUM(A1)\n".
+            "  =2+2,1405/09/02,08:00,17:00\n".
+            '<script>alert(1)</script>,1405/09/03,08:00,17:00',
+            '=employee_no,work_date,check_in,check_out',
+        );
+
+        $this->preview($hr, $period, $contents, '=evil.csv')->assertSessionHasNoErrors();
+
+        $preview = AttendanceImportPreview::withoutGlobalScopes()->sole();
+
+        $this->assertSame("'=employee_no", $preview->headers_json[0]);
+        $this->assertSame(
+            ["'=1+1", "'+SUM(A1)", "'-1+1", "'@SUM(A1)"],
+            $preview->sample_rows_json[0]['cells'],
+        );
+        $this->assertSame("'=2+2", $preview->sample_rows_json[1]['cells'][0]);
+        $this->assertSame('1405/09/02', $preview->sample_rows_json[1]['cells'][1]);
+        $this->assertSame('<script>alert(1)</script>', $preview->sample_rows_json[2]['cells'][0]);
+
+        $this->actingAs($hr)
+            ->get(route('attendance.import.preview.show', $preview))
+            ->assertOk()
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertSee('&#039;=employee_no', false)
+            ->assertSee('&#039;=1+1', false);
     }
 }

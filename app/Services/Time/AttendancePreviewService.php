@@ -4,7 +4,9 @@ namespace App\Services\Time;
 
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendanceImportPreview;
+use App\Models\AttendancePunch;
 use App\Models\AuditLog;
+use App\Models\Employee;
 use App\Models\PayPeriod;
 use App\Models\User;
 use App\Support\Jalali;
@@ -108,8 +110,17 @@ class AttendancePreviewService
         }
 
         $expiresAt = now()->addHours(self::PREVIEW_TTL_HOURS);
+        $storedHeaders = array_map(
+            fn (string $header): string => $this->neutralizeFormula($header),
+            $headers,
+        );
         $sampleRows = array_map(
-            static fn (array $row): array => ['cells' => $row['cells']],
+            fn (array $row): array => [
+                'cells' => array_map(
+                    fn (string $cell): string => $this->neutralizeFormula($cell),
+                    $row['cells'],
+                ),
+            ],
             array_slice($rows, 0, self::MAX_SAMPLE_ROWS),
         );
 
@@ -120,7 +131,7 @@ class AttendancePreviewService
                 $originalName,
                 $storedPath,
                 $contents,
-                $headers,
+                $storedHeaders,
                 $mapping,
                 $sampleRows,
                 $rowErrors,
@@ -134,7 +145,7 @@ class AttendancePreviewService
                     'original_name' => $originalName,
                     'stored_path' => $storedPath,
                     'file_hash' => hash('sha256', $contents),
-                    'headers_json' => $headers,
+                    'headers_json' => $storedHeaders,
                     'mapping_json' => $mapping,
                     'sample_rows_json' => $sampleRows,
                     'row_errors_json' => $rowErrors,
@@ -221,6 +232,272 @@ class AttendancePreviewService
         $storedPath = $preview->stored_path;
         $preview->delete();
         Storage::disk('local')->delete($storedPath);
+    }
+
+    /**
+     * Read-only checks shown on the preview page before a human commits.
+     * The commit path re-runs the authoritative checks inside its transaction.
+     *
+     * @return array{
+     *     duplicate_file_period: ?string,
+     *     duplicate_rows: list<array{row: int, message: string}>,
+     *     unmatched_employees: list<string>
+     * }
+     */
+    public function analyzePreview(AttendanceImportPreview $preview): array
+    {
+        $companyId = (int) $preview->company_id;
+        $analysis = [
+            'duplicate_file_period' => null,
+            'duplicate_rows' => [],
+            'unmatched_employees' => [],
+        ];
+
+        if ($preview->file_hash !== null) {
+            $duplicateBatch = AttendanceImportBatch::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('file_hash', $preview->file_hash)
+                ->orderBy('id')
+                ->first();
+
+            if ($duplicateBatch !== null) {
+                $duplicatePeriod = PayPeriod::withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->find($duplicateBatch->pay_period_id);
+                $analysis['duplicate_file_period'] = $duplicatePeriod?->label() ?? 'دورهٔ دیگر';
+            }
+        }
+
+        $storedPath = $preview->stored_path;
+
+        if (! is_string($storedPath) || $storedPath === '' || ! Storage::disk('local')->exists($storedPath)) {
+            return $analysis;
+        }
+
+        $contents = Storage::disk('local')->get($storedPath);
+
+        if (! is_string($contents)) {
+            return $analysis;
+        }
+
+        try {
+            $parsed = $this->parseCsv($contents);
+        } catch (ValidationException) {
+            return $analysis;
+        }
+
+        $headers = $parsed['headers'];
+        $rows = $parsed['rows'];
+        $columnCount = count($headers);
+        $mapping = is_array($preview->mapping_json) ? $preview->mapping_json : [];
+        $employeeNoIndex = $this->validMappingIndex($mapping, 'employee_no', $columnCount);
+
+        if ($employeeNoIndex === null) {
+            return $analysis;
+        }
+
+        $employees = Employee::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->get(['id', 'employee_no'])
+            ->keyBy(fn (Employee $employee): string => mb_strtolower(trim((string) $employee->employee_no)));
+
+        $unmatched = [];
+
+        foreach ($rows as $row) {
+            $employeeNo = trim(Jalali::toLatinDigits($this->cell($row['cells'], $employeeNoIndex)));
+
+            if ($employeeNo === '' || mb_strlen($employeeNo) > 40) {
+                continue;
+            }
+
+            $key = mb_strtolower($employeeNo);
+
+            if (! $employees->has($key)) {
+                $unmatched[$key] ??= $employeeNo;
+            }
+        }
+
+        $analysis['unmatched_employees'] = array_values($unmatched);
+
+        $workDateIndex = $this->validMappingIndex($mapping, 'work_date', $columnCount);
+        $checkInIndex = $this->validMappingIndex($mapping, 'check_in', $columnCount);
+        $checkOutIndex = $this->validMappingIndex($mapping, 'check_out', $columnCount);
+
+        if ($workDateIndex === null || $checkInIndex === null || $checkOutIndex === null) {
+            return $analysis;
+        }
+
+        $period = PayPeriod::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->find($preview->pay_period_id);
+
+        if ($period === null) {
+            return $analysis;
+        }
+
+        $timezone = $period->company?->timezone ?? config('app.timezone');
+        $errorLines = [];
+
+        foreach ($preview->row_errors_json ?? [] as $error) {
+            if (isset($error['row'])) {
+                $errorLines[(int) $error['row']] = true;
+            }
+        }
+
+        $candidates = [];
+        $allHashes = [];
+        $rowDates = [];
+        $employeeIds = [];
+
+        foreach ($rows as $row) {
+            $line = (int) $row['line'];
+
+            if (isset($errorLines[$line])) {
+                continue;
+            }
+
+            $employeeNo = trim(Jalali::toLatinDigits($this->cell($row['cells'], $employeeNoIndex)));
+
+            if ($employeeNo === '' || mb_strlen($employeeNo) > 40) {
+                continue;
+            }
+
+            $workDate = Jalali::parseDate($this->cell($row['cells'], $workDateIndex));
+
+            if ($workDate === null) {
+                continue;
+            }
+
+            $date = $workDate->toDateString();
+
+            if ($date < $period->start_date->toDateString() || $date > $period->end_date->toDateString()) {
+                continue;
+            }
+
+            $checkIn = $this->parseTime($this->cell($row['cells'], $checkInIndex));
+
+            if ($checkIn === null) {
+                continue;
+            }
+
+            $rawCheckOut = trim($this->cell($row['cells'], $checkOutIndex));
+            $checkOut = null;
+            $outDate = $date;
+
+            if ($rawCheckOut !== '') {
+                $checkOut = $this->parseTime($rawCheckOut);
+
+                if ($checkOut === null || $checkOut === $checkIn) {
+                    continue;
+                }
+
+                if ($checkOut < $checkIn) {
+                    $outDate = CarbonImmutable::parse($date)->addDay()->toDateString();
+                }
+            }
+
+            $employee = $employees->get(mb_strtolower($employeeNo));
+            $employeeId = $employee?->getKey();
+            $directions = [['date' => $date, 'time' => $checkIn, 'direction' => 'in']];
+
+            if ($checkOut !== null) {
+                $directions[] = ['date' => $outDate, 'time' => $checkOut, 'direction' => 'out'];
+            }
+
+            $punches = [];
+
+            foreach ($directions as $punch) {
+                $hash = $this->punchHash(
+                    $companyId,
+                    $employeeNo,
+                    $punch['date'],
+                    $punch['time'],
+                    $punch['direction'],
+                );
+                $allHashes[$hash] = true;
+                $punches[] = [
+                    'direction' => $punch['direction'],
+                    'hash' => $hash,
+                    'at' => $this->localToUtc($punch['date'], $punch['time'], $timezone),
+                ];
+            }
+
+            $rowDates[$date] = true;
+
+            if ($employeeId !== null) {
+                $employeeIds[(int) $employeeId] = true;
+            }
+
+            $candidates[] = [
+                'line' => $line,
+                'employee_id' => $employeeId === null ? null : (int) $employeeId,
+                'punches' => $punches,
+            ];
+        }
+
+        if ($candidates === []) {
+            return $analysis;
+        }
+
+        $existingHashes = AttendancePunch::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereIn('source_hash', array_keys($allHashes))
+            ->pluck('source_hash')
+            ->flip();
+
+        $existingSemantic = [];
+
+        if ($employeeIds !== []) {
+            $existing = AttendancePunch::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('status', 'accepted')
+                ->whereNotNull('employee_id')
+                ->whereIn('employee_id', array_keys($employeeIds))
+                ->where(function ($query) use ($rowDates): void {
+                    foreach (array_keys($rowDates) as $date) {
+                        $query->orWhereDate('work_date', $date);
+                    }
+                })
+                ->get(['employee_id', 'work_date', 'punch_at', 'direction']);
+
+            foreach ($existing as $punch) {
+                $key = $punch->employee_id.'|'
+                    .$punch->punch_at->utc()->format('Y-m-d H:i:s').'|'
+                    .$punch->direction;
+                $existingSemantic[$key] = true;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            $duplicate = false;
+
+            foreach ($candidate['punches'] as $punch) {
+                if ($existingHashes->has($punch['hash'])) {
+                    $duplicate = true;
+
+                    break;
+                }
+
+                if ($candidate['employee_id'] !== null) {
+                    $key = $candidate['employee_id'].'|'.$punch['at'].'|'.$punch['direction'];
+
+                    if (isset($existingSemantic[$key])) {
+                        $duplicate = true;
+
+                        break;
+                    }
+                }
+            }
+
+            if ($duplicate) {
+                $analysis['duplicate_rows'][] = [
+                    'row' => $candidate['line'],
+                    'message' => 'این تردد قبلاً برای این کارمند در همین تاریخ و ساعت ثبت شده است.',
+                ];
+            }
+        }
+
+        return $analysis;
     }
 
     /**
@@ -634,6 +911,53 @@ class AttendancePreviewService
         }
 
         return true;
+    }
+
+    private function neutralizeFormula(string $value): string
+    {
+        foreach (['=', '+', '-', '@'] as $trigger) {
+            if (str_starts_with($value, $trigger)) {
+                return "'".$value;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $mapping
+     */
+    private function validMappingIndex(array $mapping, string $field, int $columnCount): ?int
+    {
+        $value = $mapping[$field] ?? null;
+
+        if (is_int($value)) {
+            $index = $value;
+        } elseif (is_string($value) && preg_match('/^\d+$/', $value) === 1) {
+            $index = (int) $value;
+        } else {
+            return null;
+        }
+
+        return $index >= 0 && $index < $columnCount ? $index : null;
+    }
+
+    private function punchHash(int $companyId, string $employeeNo, string $date, string $time, string $direction): string
+    {
+        return hash('sha256', implode('|', [
+            (string) $companyId,
+            mb_strtolower($employeeNo),
+            $date,
+            $time,
+            $direction,
+        ]));
+    }
+
+    private function localToUtc(string $date, string $time, string $timezone): string
+    {
+        return CarbonImmutable::createFromFormat('Y-m-d H:i', $date.' '.$time, $timezone)
+            ->utc()
+            ->format('Y-m-d H:i:s');
     }
 
     private function sanitizeOriginalName(string $name): string

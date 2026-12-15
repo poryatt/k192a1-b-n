@@ -61,6 +61,7 @@ blocked until the owner approves `W1-ENV-01`.
 | W1-RULES-02 | Rule pack admin | ready | — |
 | W1-LEAVE-01 | Leave types + entries | merged (`3d5f738`) | — |
 | W1-IMPORT-01 | CSV preview + commit | wip (`lane/W1-IMPORT-01`) | — |
+| W1-IMPORT-03 | Preview warnings + injection neutralization | review (`lane/W1-IMPORT-03`) | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
 
