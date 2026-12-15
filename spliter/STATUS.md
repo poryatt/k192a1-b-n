@@ -16,13 +16,13 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W0-A-01 | L3 |
-| Coding 2 | W0-E-04 or W0-G-02 | L4 / L6 |
+| Coding 1 | W1-RULES-01 | L1 |
+| Coding 2 | W1-HOLIDAY-01 | L1 |
 | Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W0-L0-01 is merged (`8876501`). W1 feature branches may now start, but W0 evidence
-work continues in parallel.
+W0-L0-01 is merged (`8876501`). W1 P1-A (`W1-RULES-01` ∥ `W1-HOLIDAY-01`) is
+in progress; W0 evidence work continues in parallel.
 
 ---
 
