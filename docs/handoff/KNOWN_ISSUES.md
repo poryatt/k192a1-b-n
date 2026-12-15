@@ -18,7 +18,7 @@
 | S5 | Report's version column is stale | Installation could fail if copied literally | Use verified versions (ADR-002) |
 | S6 | Report contains internal inconsistencies (e.g. Operations module vs F17 mapping, 35 tables vs holidays) | Design ambiguity | Resolved in ADR-001/003; owner review |
 
-## 1a. Prototype functional gaps (updated 2026-12-14)
+## 1a. Prototype functional gaps (updated 2026-12-15)
 
 | # | Issue | Impact | Next action |
 |---|---|---|---|
@@ -36,11 +36,13 @@
 | P6 | Time-boxed support access not implemented | Accountant can now read audit read-only, but support has no consented/time-boxed path | Design consented, time-limited, audited support access; do not reuse tenant roles |
 | P7 | ~~Blind-index key falls back to `APP_KEY` locally~~ | **Resolved for code 2026-12-14** — `NATIONAL_ID_HASH_KEY` is mandatory outside `local`/`testing` and fails closed; configured key always wins; local/testing fallback is intentional dev convenience | Provision and back up a stable dedicated key before any real PII; never rotate casually |
 | P8 | No keyboard/contrast/zoom pass | Auth/reset/user-admin screens got browser overflow/console checks only; keyboard tab-order sequence, screen-reader text, and contrast measurements remain unverified | Run a focused a11y pass before pilots |
-| P9 | Tests default to SQLite; runtime MariaDB | Full suite (106 tests / 674 assertions) also passed on a separate MariaDB 11.8.10 test database (29 tables, non-parity); still **not MySQL 8.4 evidence** — P2-02b MySQL 8.4 acceptance is blocked | Run suite on MySQL 8.4 when available; see P2-02B and P2-04A evidence files |
+| P9 | Tests default to SQLite; runtime MariaDB | Full suite (136 tests / 773 assertions) also passed on a separate MariaDB 11.8.10 test database (non-parity); still **not MySQL 8.4 evidence** — P2-02b MySQL 8.4 acceptance is blocked | Run suite on MySQL 8.4 when available; see P2-02B and P2-04A evidence files |
 | P10 | Seed data and demo password are known | Must never run with real data | Guard seeding by environment before pilot |
 | P11 | ~~No period-close UI and no batch void/supersede workflow~~ | **Resolved for the prototype 2026-12-14** — audited close (preflight-guarded, row-locked) and reasoned reopen; audited batch void without deletion excludes the batch from preflight/pending/aggregation and rebuilds days. Remaining: no batch restore/supersede, and identical voided bytes/punches stay reserved (ADR-018) | Owner review of ADR-018; design supersede/restore only if operations require it |
 | P12 | Preflight blocks only on the **latest active** batch's rejected rows | Historical rejected batches remain in audit but do not block; voiding the latest batch clears its blocker by design, but earlier failures still need explicit reconciliation | Add a batch reconciliation view and acknowledgement in a future slice |
-| P13 | Leave entries and holidays/workweek are absent (F05/F07 partial) | Attendance totals cannot feed payroll leave/overtime/holiday logic; preflight cannot check working days | Build basic leave + company calendar/holidays with sourced rules and accountant review |
+| P13 | Leave entries are absent (F05 partial) | Attendance totals cannot feed payroll leave logic; preflight cannot check leave | Build basic leave types/entries on the merged company calendar (W1-LEAVE-01) |
+| P19 | Company calendar has **no effective dating** | Working days for a past period would be computed from the current workweek/holidays; payroll replay is not reproducible yet | Snapshot working-day inputs into a payroll run or add versioned calendars before W2 calculation |
+| P20 | Rule packs have schema/resolver but no admin flow and no legal value | F08's approval/activation UI and sourced values remain open; only synthetic seeds exist | Build W1-RULES-02; load real values only after G4 |
 | P14 | ~~Only pending punches can be corrected; accepted days cannot be edited; overnight shifts rejected~~ | **Resolved for the prototype 2026-12-14** — append-only first-in/last-out day correction with reason/audit survives later imports and voids; overnight `check_out < check_in` is stored on the next local day. Remaining: individual-punch/bulk correction, correction reversal, shift-length/break/overtime rules | Owner review of ADR-018; design bulk/reversal only with a real workflow need |
 | P15 | CSV only; no Excel/column mapping/preview; no attendance export | F04's Excel/preview/formula-injection acceptance items remain open; users must match the exact header | Add XLSX mapping + preview/commit with formula-injection neutralization before previews/exports |
 | P16 | Preflight is attendance-completeness only; no payroll run or lock exists | It cannot validate legal/payroll correctness or enforce F06's “blocked after payroll lock”; closing an attendance period is **not** a payroll lock | Reuse the preflight contract in payroll preflight after an approved rules package; test lock enforcement |

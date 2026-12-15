@@ -2,8 +2,8 @@
 
 - **Lane:** L1
 - **Branch:** `lane/W1-RULES-01`
-- **Commit:** pending
-- **Status:** review
+- **Commit:** `677fdd6` (merged in `abfa8c4`)
+- **Status:** merged
 - **Started / finished:** 2026-12-15 / 2026-12-15
 
 ## What changed

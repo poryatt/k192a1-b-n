@@ -62,7 +62,8 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 | `attendance_day_corrections` | Append-only human corrections | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at`, `last_out_at` (UTC instants), `reason` (5–200 chars), `corrected_by?`, timestamps; index `(company_id, employee_id, work_date, created_at)`; no update/delete path |
 | `leave_types` | Leave definitions (MVP) | `company_id`, `code`, `name`, `paid`, `affects_payroll`, `affects_insurance`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
 | `leave_entries` | Basic leave records (MVP) | `company_id`, `employee_id`, `leave_type_id`, `start_date`, `end_date`, `days`, `hours?`, `reason`, `approved_by?`, `approved_at?`, `status`; index `(employee_id, start_date)`; full workflow/balances are V2 (`leave_requests`, `leave_balances`) |
-| `holidays` | Official/company holidays (refinement) | `company_id?` (null = national), `date`, `name`, `type`; `UNIQUE(company_id, date)` |
+| `holidays` | Company holidays | **Implemented prototype:** `company_id` (non-null; per-company calendar), `holiday_date` (date), `title_fa` (191), `is_synthetic` (default true), `source_reference?`; `UNIQUE(company_id, holiday_date)`, index `(company_id, holiday_date)`; hard delete with an audit snapshot; no official/national calendar is seeded |
+| `workweek_days` | Company workweek | **Implemented prototype:** `company_id`, `weekday` unsigned tinyint (`0 = شنبه … 6 = جمعه`), `is_working`; `UNIQUE(company_id, weekday)`; all seven rows are rewritten when the workweek is saved; no effective dating yet |
 
 ### 2.4 Payroll
 
@@ -199,7 +200,7 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 6. Exact national-ID/insurance-number validation rules.
 7. Data retention/deletion policy (legal review).
 
-## 11. Prototype implementation status (2026-12-14)
+## 11. Prototype implementation status (2026-12-15)
 
 | Table | Migration | Notes |
 |---|---|---|
@@ -222,7 +223,14 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `attendance_import_batches` void fields/index | `2026_12_14_000600_create_attendance_administration_tables.php` | Adds nullable `voided_at`, `voided_by` FK and `void_reason` (200); index `(company_id, pay_period_id, voided_at)`; no delete path |
 | `attendance_day_corrections` | same | Append-only company/employee/work-date corrections with UTC first-in/last-out, 5–200 character reason, corrector; index `(company_id, employee_id, work_date, created_at)` |
 | `attendance_days.attendance_day_correction_id` | same | Nullable `RESTRICT` FK pointing at the latest human correction; preserves corrected times through rebuilds |
+| `rule_packs` | `2026_12_15_000710_create_rule_pack_tables.php` | Effective-dated packs, nullable global scope, status, `is_synthetic`, source/sign-off metadata, canonical checksum; company/global/date indexes |
+| `rule_values` | same | Exactly one typed value column per row (`integer`/`decimal(18,6)`/`string`/`json`); checksum recomputed on model events |
+| `holidays` | `2026_12_15_000720_create_holiday_and_workweek_tables.php` | Company calendar; unique `(company_id, holiday_date)`; `is_synthetic` default true; FK restrict |
+| `workweek_days` | same | Unique `(company_id, weekday)`; explicit `0 = شنبه … 6 = جمعه` mapping |
 
-The prototype still has no payroll, leave, rule-pack or statutory table. Payroll runs/payslips do not exist yet, so no stored payslip can be checked against later salary changes.
+The prototype still has no payroll, leave or statutory table. Rule packs hold
+schema and synthetic seeds only — no legal value is loaded or approved. Payroll
+runs/payslips do not exist yet, so no stored payslip can be checked against
+later salary changes.
 
 P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. P2-04a added `2026_12_14_000600_create_attendance_administration_tables.php` (batch void fields, `attendance_day_corrections`, latest-correction pointer). The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

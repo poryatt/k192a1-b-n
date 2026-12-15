@@ -30,6 +30,18 @@
 
 All routes are session-authenticated, CSRF-protected, and company-scoped by policy. Period create/close/reopen, batch void and day correction share the `attendance-admin` limiter (20/min per user). Exceeding a limiter returns a Persian 429 page. They are not an external API and have no versioning promise.
 
+### 1.2 Prototype calendar routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| GET | `/time/holidays` | `time.view` | Company holiday list (paginated, Jalali dates) |
+| POST | `/time/holidays` | `time.manage` | Create a company holiday from a Jalali or ISO date (10/min per user) |
+| DELETE | `/time/holidays/{holiday}` | `time.manage` | Delete a company holiday with an audit snapshot (10/min per user) |
+| GET | `/time/workweek` | `time.view` | Edit the seven company weekdays |
+| PUT | `/time/workweek` | `time.manage` | Replace the working weekdays (10/min per user) |
+
+Session-authenticated, CSRF-protected, company-scoped by `HolidayPolicy`/`WorkweekDayPolicy`; cross-company ids return 404. `weekday` is `0 = شنبه … 6 = جمعه`. Holidays are always written as synthetic and are not an official calendar; there is no working-day JSON API.
+
 ## 2. Internal service contracts (proposed)
 
 ```php

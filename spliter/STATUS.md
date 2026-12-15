@@ -1,8 +1,8 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W0-L0-01 merged)
-**Baseline commit:** `8876501`
-**Baseline suite:** 110 tests / 696 assertions (SQLite `:memory:`)
+**Updated:** 2026-12-15 (W1-RULES-01 and W1-HOLIDAY-01 merged)
+**Baseline commit:** `16a8bac`
+**Baseline suite:** 136 tests / 773 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
 
@@ -16,13 +16,14 @@
 
 | Slot | Task | Lane |
 |---|---|---|
-| Coding 1 | W1-RULES-01 | L1 |
-| Coding 2 | W1-HOLIDAY-01 | L1 |
+| Coding 1 | W1-LEAVE-01 | L1 |
+| Coding 2 | W1-IMPORT-01 | L1 |
 | Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W0-L0-01 is merged (`8876501`). W1 P1-A (`W1-RULES-01` ∥ `W1-HOLIDAY-01`) is
-in progress; W0 evidence work continues in parallel.
+W1 P1-A is merged (`abfa8c4`, `16a8bac`). Leave entries and the CSV
+import preview are next; `W1-RULES-02` follows `W1-RULES-01`. XLSX stays blocked
+until the owner approves `W1-ENV-01`.
 
 ---
 
@@ -51,10 +52,10 @@ in progress; W0 evidence work continues in parallel.
 
 | ID | Title | Status | Wait |
 |---|---|---|---|
-| W1-RULES-01 | Rule pack schema + resolver | wip | — |
-| W1-HOLIDAY-01 | Holidays + workweek | ready | — |
-| W1-RULES-02 | Rule pack admin | todo | W1-RULES-01 |
-| W1-LEAVE-01 | Leave types + entries | todo | W1-HOLIDAY-01 |
+| W1-RULES-01 | Rule pack schema + resolver | merged (`abfa8c4`) | — |
+| W1-HOLIDAY-01 | Holidays + workweek | merged (`16a8bac`) | — |
+| W1-RULES-02 | Rule pack admin | ready | — |
+| W1-LEAVE-01 | Leave types + entries | ready | — |
 | W1-IMPORT-01 | CSV preview + commit | ready | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
