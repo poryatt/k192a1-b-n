@@ -2,8 +2,8 @@
 
 - **Lane:** L1
 - **Branch:** `lane/W1-HOLIDAY-01`
-- **Commit:** pending
-- **Status:** review
+- **Commit:** `8e0b54c` (merged in `16a8bac`)
+- **Status:** merged
 - **Started / finished:** 2026-12-15 / 2026-12-15
 
 ## What changed

@@ -77,7 +77,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - basic leave entry records type/date/approval and flows into payroll;
   - totals used by payroll are visible before calculation.
 - **Primary tables:** `attendance_days`, `attendance_punches`, `leave_types`, `leave_entries`.
-- **Prototype status (2026-12-14):** **Partial, non-production.** Accepted punches are aggregated into `attendance_days` per employee/workday; a day is `complete` only with an in/out pair in the correct order, otherwise `incomplete`; aggregate rows are rebuilt after import/resolution/void and deleted when no accepted punches remain. A human correction for first-in/last-out is preserved through later imports and batch void. Pending punches and unknown employees are visible in the correction queue. The period page paginates days at 50. **Not done:** basic leave entries, imported-vs-manual distinction (all current records are imported), payroll-visible totals, holidays/workweek, and F22's full workflow/balances. See ADR-018.
+- **Prototype status (2026-12-14):** **Partial, non-production.** Accepted punches are aggregated into `attendance_days` per employee/workday; a day is `complete` only with an in/out pair in the correct order, otherwise `incomplete`; aggregate rows are rebuilt after import/resolution/void and deleted when no accepted punches remain. A human correction for first-in/last-out is preserved through later imports and batch void. Pending punches and unknown employees are visible in the correction queue. The period page paginates days at 50. **Not done:** basic leave entries, imported-vs-manual distinction (all current records are imported), payroll-visible totals, and F22's full workflow/balances. Company holidays and the workweek now exist (W1-HOLIDAY-01, 2026-12-15) but are not yet wired into attendance or payroll totals. See ADR-018.
 
 ### F06 — Attendance correction
 
@@ -101,7 +101,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - `UNIQUE(company_id, year_jalali, month_jalali)`;
   - period stores both Jalali labels and Gregorian boundaries.
 - **Primary tables:** `pay_periods`, `holidays` (proposed addition).
-- **Prototype status (2026-12-14):** **Partial, non-production.** A company-scoped Jalali year/month period is created with Gregorian `start_date`/`end_date` derived from `Jalali::monthBounds()` (Verta), correct 29/30/31-day lengths and Esfand leap-year behavior; `UNIQUE(company_id, year_jalali, month_jalali)` blocks duplicates; `open`/`closed` status exists and imports/resolutions/void/correction check it. Close is audited, requires `attendance.manage`, and is refused while attendance preflight is blocked; reopen is audited and requires a reason. **Not done:** holidays, workweek/working-day calculation, statutory/calendar configurability, and payroll-run locking. This is an attendance-period lock, not a payroll lock. See ADR-017 and ADR-018.
+- **Prototype status (2026-12-14):** **Partial, non-production.** A company-scoped Jalali year/month period is created with Gregorian `start_date`/`end_date` derived from `Jalali::monthBounds()` (Verta), correct 29/30/31-day lengths and Esfand leap-year behavior; `UNIQUE(company_id, year_jalali, month_jalali)` blocks duplicates; `open`/`closed` status exists and imports/resolutions/void/correction check it. Close is audited, requires `attendance.manage`, and is refused while attendance preflight is blocked; reopen is audited and requires a reason. **Not done:** statutory/calendar configurability (no official holiday source is loaded), payroll-run locking, and wiring the working-day count into attendance/payroll totals. Company holidays, the seven-day workweek and `App\Services\Time\WorkingDayCalculator` exist (W1-HOLIDAY-01, 2026-12-15). This is an attendance-period lock, not a payroll lock. See ADR-017 and ADR-018.
 
 ### F08 — Versioned rule pack
 
@@ -114,6 +114,7 @@ Feature IDs F01–F24 and pain IDs P01–P25 are preserved from the report. If a
   - pack activation is permission-controlled and audited;
   - checksum detects unauthorized changes.
 - **Primary tables:** `rule_packs`, `rule_values`, `tax_brackets`, `insurance_rates`.
+- **Prototype status (2026-12-15):** **Partial, non-production.** `rule_packs`/`rule_values` store effective-dated, typed values with a canonical checksum, source/sign-off metadata and a synthetic flag. The resolver selects a company pack over a global pack for a date, refuses overlapping approved ranges, missing packs, and synthetic packs outside `local`/`testing`. The seeded packs are obviously fake and are not registered in `DatabaseSeeder`. **Not done:** admin/approval HTTP flow, `tax_brackets`/`insurance_rates` tables, any real legal value, and G4 review. See W1-RULES-01.
 
 ### F09 — Basis confirmation
 
