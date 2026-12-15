@@ -2,8 +2,8 @@
 
 - **Lane:** L1
 - **Branch:** `lane/W1-LEAVE-01`
-- **Commit:** pending
-- **Status:** review
+- **Commit:** `3d5f738` (merged in `8b8f096`)
+- **Status:** merged
 - **Started / finished:** 2026-12-15 / 2026-12-15
 
 ## What changed
@@ -94,9 +94,10 @@ Result: 13 tests / 226 assertions passed.
 - MariaDB 11.8.10 (`kabin_payroll_test`, single-writer lock held and removed):
   `migrate:fresh --seed --force` then the full suite — 149 tests / 999
   assertions passed.
-- Browser: not run — no `scripts/qa/smoke.mjs` harness in the repo; feature tests
-  render both views and assert Persian strings, Jalali digits, empty states and
-  role-dependent controls.
+- Browser: not run for this task — `scripts/qa/smoke.mjs` landed on `main`
+  after the branch started (W0-E-04) and was not run against `/leave`;
+  feature tests render both views and assert Persian strings, Jalali digits,
+  empty states and role-dependent controls.
 
 ## Docs deltas
 

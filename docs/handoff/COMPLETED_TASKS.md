@@ -235,3 +235,11 @@ Owner authorization: `docs/validation/OWNER_DECISION_2026-12-13.md` §3.1. Evide
 ## Next
 
 See [`NEXT_STEPS.md`](NEXT_STEPS.md).
+
+## 2026-12-15 — W1-LEAVE-01 leave types and entries
+
+- **Commit:** task `3d5f738` (`feat(time): add leave types and entries [W1-LEAVE-01]`), merged `--no-ff` as `8b8f096`.
+- **Changed:** migration `2026_12_15_000700_create_leave_tables.php` (`leave_types`, `leave_entries`), models, `LeaveService` (working-day count via `WorkingDayCalculator`, per-employee overlap under row lock, pending-only edit/decision, cancel with optional audit reason), `LeaveController`, requests + Jalali/ISO date normalizer, policies, routes (`/leave`, `/leave/types`, `/leave/entries`, `/leave/entries/{entry}/edit|approve|reject|cancel`, inline `throttle:10,1`), seeder (`leave.view`/`leave.manage`/`leave.approve`; accountant view only), RTL views `leave/index` + `leave/edit`, audit map `leave.php`.
+- **Evidence:** `tests/Feature/LeaveTest.php` 13 tests / 226 assertions (RED captured first, 0 passed/3 failures + missing classes/routes); full suite **149 tests / 999 assertions** on SQLite `:memory:` and on MariaDB 11.8.10 `kabin_payroll_test` after `migrate:fresh --seed --force` (single-writer lock; non-parity, not MySQL 8.4); `vendor/bin/pint --test`; `sh scripts/verify`. Browser smoke not run for `/leave` (harness landed after the branch started).
+- **Not done:** leave-to-attendance punch coupling, payroll impact, balances/entitlements/accrual, leave-type edit/deactivate UI, CSV/XLSX leave import, company-wide staffing caps; calendar effective dating (P19) inherited.
+- **Docs:** schema, API reference, REQUIREMENTS F05, handoff docs, `spliter/STATUS.md`, `spliter/notes/W1-LEAVE-01.md`, `CHANGELOG.md`.

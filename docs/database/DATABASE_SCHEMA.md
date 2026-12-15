@@ -60,8 +60,8 @@ The 35 report-aligned tables include two 1:1 RBAC substitutions (`role_permissio
 | `attendance_punches` | Raw punches | **Implemented prototype:** `company_id`, `attendance_import_batch_id`, `employee_id?` (null for pending/excluded), `employee_no_raw`, `work_date` (company-local Gregorian), `punch_at` (canonical UTC), `direction` (`in`/`out`), `source_hash`, `status` (`accepted`/`pending`/`excluded`), `row_number`, `resolved_by?`, `resolved_at?`, `resolution_reason?`; `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)`, indexes `(company_id, work_date, employee_id)`, `(company_id, status)`; no delete path; punches in a voided batch remain stored but cannot be resolved |
 | `attendance_days` | Derived daily aggregate | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at?`, `last_out_at?`, `punch_count`, `status` (`complete`/`incomplete`), `attendance_day_correction_id?` (latest correction, `RESTRICT` FK); `UNIQUE(employee_id, work_date)`, index `(company_id, work_date, status)`; rebuilt from active accepted punches; corrected first-in/last-out are preserved through rebuilds; worked/overtime/night/leave minutes are not implemented |
 | `attendance_day_corrections` | Append-only human corrections | **Implemented prototype:** `company_id`, `employee_id`, `work_date`, `first_in_at`, `last_out_at` (UTC instants), `reason` (5–200 chars), `corrected_by?`, timestamps; index `(company_id, employee_id, work_date, created_at)`; no update/delete path |
-| `leave_types` | Leave definitions (MVP) | `company_id`, `code`, `name`, `paid`, `affects_payroll`, `affects_insurance`, `effective_from`, `effective_to?`; `UNIQUE(company_id, code, effective_from)` |
-| `leave_entries` | Basic leave records (MVP) | `company_id`, `employee_id`, `leave_type_id`, `start_date`, `end_date`, `days`, `hours?`, `reason`, `approved_by?`, `approved_at?`, `status`; index `(employee_id, start_date)`; full workflow/balances are V2 (`leave_requests`, `leave_balances`) |
+| `leave_types` | Leave definitions (MVP) | **Implemented prototype:** `company_id` (FK restrict), `name_fa`, `code`, `paid_status` (`paid`/`unpaid`/`unspecified`, default `unspecified`), `requires_approval` (default true), `is_active` (default true), timestamps; `UNIQUE(company_id, code)`; no entitlement, balance or legal paid/unpaid rule is assumed |
+| `leave_entries` | Basic leave records (MVP) | **Implemented prototype:** `company_id`, `employee_id`, `leave_type_id` (FK restrict), `starts_on`, `ends_on`, `working_days` unsigned smallint, `status` (`pending`/`approved`/`rejected`/`cancelled`, default `pending`), `reason` nullable text, `decided_by?` nullable users FK, `decided_at?` nullable timestamp, timestamps; indexes `(company_id, employee_id, starts_on)`, `(company_id, status)`; working days stored as calculated, overlap/decision invariants enforced in the service; no attendance-punch coupling yet |
 | `holidays` | Company holidays | **Implemented prototype:** `company_id` (non-null; per-company calendar), `holiday_date` (date), `title_fa` (191), `is_synthetic` (default true), `source_reference?`; `UNIQUE(company_id, holiday_date)`, index `(company_id, holiday_date)`; hard delete with an audit snapshot; no official/national calendar is seeded |
 | `workweek_days` | Company workweek | **Implemented prototype:** `company_id`, `weekday` unsigned tinyint (`0 = شنبه … 6 = جمعه`), `is_working`; `UNIQUE(company_id, weekday)`; all seven rows are rewritten when the workweek is saved; no effective dating yet |
 
@@ -124,7 +124,8 @@ employees 1─* attendance_punches / attendance_days / attendance_day_correction
 companies 1─* pay_periods 1─* attendance_import_batches 1─* attendance_punches
 employees 1─* attendance_day_corrections
 attendance_days *─0..1 attendance_day_corrections (latest pointer, RESTRICT)
-employees 1─* leave_entries *─1 leave_types
+employees 1─* leave_entries *─1 leave_types (both company-scoped)
+leave_entries *─0..1 users (decided_by, nullable)
 companies 1─* pay_periods 1─* payroll_runs 1─* payroll_items 1─* payroll_item_lines
 rule_packs 1─* rule_values / tax_brackets / insurance_rates
 rule_sources 1─* rule_values (source_id, nullable)
@@ -141,7 +142,10 @@ users 1─* audit_logs
 - `attendance_day_corrections`: index `(company_id, employee_id, work_date, created_at)`; append-only, no update/delete path.
 - `attendance_punches`: `UNIQUE(company_id, source_hash)`, `UNIQUE(employee_id, punch_at, direction)` (pending/excluded rows keep `employee_id` null); index `(company_id, work_date, employee_id)`.
 - `attendance_import_batches`: `UNIQUE(company_id, file_hash)`; index `(company_id, pay_period_id, voided_at)`. Void fields are nullable; a voided batch remains stored.
-- `leave_entries`: index `(employee_id, start_date)`; overlap/approval invariants in the service.
+- `leave_entries`: index `(company_id, employee_id, starts_on)` and `(company_id, status)`;
+  pending/approved overlap is rejected per employee in the service under a row lock;
+  only pending entries are editable or decidable, cancel exists for pending/approved;
+  no delete path.
 - `pay_periods`: `UNIQUE(company_id, year_jalali, month_jalali)`.
 - `payroll_runs`: `UNIQUE(pay_period_id, run_no)`, index `(company_id, status)`.
 - `payroll_items`: `UNIQUE(payroll_run_id, employee_id)`.
@@ -227,10 +231,14 @@ Keys are not in the repository. Key rotation and backup are documented in `SECUR
 | `rule_values` | same | Exactly one typed value column per row (`integer`/`decimal(18,6)`/`string`/`json`); checksum recomputed on model events |
 | `holidays` | `2026_12_15_000720_create_holiday_and_workweek_tables.php` | Company calendar; unique `(company_id, holiday_date)`; `is_synthetic` default true; FK restrict |
 | `workweek_days` | same | Unique `(company_id, weekday)`; explicit `0 = شنبه … 6 = جمعه` mapping |
+| `leave_types` | `2026_12_15_000700_create_leave_tables.php` | Company leave definitions; unique `(company_id, code)`; `paid_status` defaults to `unspecified`; no legal paid/unpaid rule |
+| `leave_entries` | same | Leave requests with stored `working_days`, `pending`/`approved`/`rejected`/`cancelled`, decider FK/timestamp; per-employee/date and company/status indexes |
 
-The prototype still has no payroll, leave or statutory table. Rule packs hold
-schema and synthetic seeds only — no legal value is loaded or approved. Payroll
+The prototype still has no payroll or statutory table. Rule packs hold schema and
+synthetic seeds only — no legal value is loaded or approved. Payroll
 runs/payslips do not exist yet, so no stored payslip can be checked against
-later salary changes.
+later salary changes. Leave entries exist as records with approval flow and
+working-day counts but are not yet coupled to attendance or payroll and encode
+no legal entitlement rule.
 
 P2-02b (2026-12-14) added no migration. It uses the existing `users.status`/`last_login_at`, framework `sessions` (rows deleted when an account is suspended or its password is reset), and framework `password_reset_tokens` (single-use expiring broker tokens). `roles`/`permissions` seed rows gain `users.view`/`users.manage` for `owner` and `audit.view` for `accountant`, plus `attendance.view`/`attendance.manage` for the attendance slice. P2-04a added `2026_12_14_000600_create_attendance_administration_tables.php` (batch void fields, `attendance_day_corrections`, latest-correction pointer). The MySQL 8.4 run remains unexecuted; MariaDB 11.8.10 is non-parity evidence.

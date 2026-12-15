@@ -32,6 +32,7 @@ All routes are session-authenticated, CSRF-protected, and company-scoped by poli
 
 ### 1.2 Prototype calendar routes (web, not public API)
 
+
 | Method | Path | Ability | Purpose |
 |---|---|---|---|
 | GET | `/time/holidays` | `time.view` | Company holiday list (paginated, Jalali dates) |
@@ -41,6 +42,25 @@ All routes are session-authenticated, CSRF-protected, and company-scoped by poli
 | PUT | `/time/workweek` | `time.manage` | Replace the working weekdays (10/min per user) |
 
 Session-authenticated, CSRF-protected, company-scoped by `HolidayPolicy`/`WorkweekDayPolicy`; cross-company ids return 404. `weekday` is `0 = شنبه … 6 = جمعه`. Holidays are always written as synthetic and are not an official calendar; there is no working-day JSON API.
+
+### 1.3 Prototype leave routes (web, not public API)
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| GET | `/leave` | `leave.view` | Leave type and entry list with employee/status/date filters, Jalali dates and pagination |
+| POST | `/leave/types` | `leave.manage` | Create a company leave type (10/min per user) |
+| POST | `/leave/entries` | `leave.manage` | Create a pending leave entry; working days come from the company calendar (10/min per user) |
+| GET | `/leave/entries/{leaveEntry}/edit` | `leave.manage` | Edit a pending leave entry (non-pending redirects to `/leave`) |
+| PUT | `/leave/entries/{leaveEntry}` | `leave.manage` | Update a pending leave entry and recompute working days (10/min per user) |
+| POST | `/leave/entries/{leaveEntry}/approve` | `leave.approve` | Approve a pending entry (10/min per user) |
+| POST | `/leave/entries/{leaveEntry}/reject` | `leave.approve` | Reject a pending entry (10/min per user) |
+| POST | `/leave/entries/{leaveEntry}/cancel` | `leave.manage` | Cancel a pending or approved entry; optional reason is recorded on the audit log (10/min per user) |
+
+All routes are session-authenticated, CSRF-protected, and company-scoped by
+policy; cross-company IDs return 404. Leave entries do not mutate attendance
+punches and do not affect payroll in W1. `owner` holds
+`leave.view`/`leave.manage`/`leave.approve`, `hr` holds
+`leave.view`/`leave.manage`, and `accountant` holds `leave.view` only.
 
 ## 2. Internal service contracts (proposed)
 

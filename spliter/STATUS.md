@@ -1,8 +1,8 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W0-E-04 merged; W0-E-03 next)
+**Updated:** 2026-12-15 (W1-LEAVE-01 merged; W1-IMPORT-01 / W1-RULES-02 next)
 **Baseline commit:** `a35f1ea`
-**Baseline suite:** 136 tests / 773 assertions (SQLite `:memory:`)
+**Baseline suite:** 149 tests / 999 assertions (SQLite `:memory:`)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
 
@@ -17,7 +17,7 @@
 | Slot | Task | Lane |
 |---|---|---|
 | Coding 1 | W0-E-03 | L4 |
-| Coding 2 | W1-LEAVE-01 / W1-IMPORT-01 (in flight) | L1/L2 |
+| Coding 2 | W1-IMPORT-01 / W1-RULES-02 (next) | L1/L2 |
 | Read-only | W0-E-01, W0-E-02 or W0-D-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
@@ -58,7 +58,7 @@ XLSX stays blocked until the owner approves `W1-ENV-01`.
 | W1-RULES-01 | Rule pack schema + resolver | merged (`abfa8c4`) | — |
 | W1-HOLIDAY-01 | Holidays + workweek | merged (`16a8bac`) | — |
 | W1-RULES-02 | Rule pack admin | ready | — |
-| W1-LEAVE-01 | Leave types + entries | wip (`lane/W1-LEAVE-01`) | — |
+| W1-LEAVE-01 | Leave types + entries | merged (`3d5f738`) | — |
 | W1-IMPORT-01 | CSV preview + commit | ready | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
