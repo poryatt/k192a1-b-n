@@ -32,7 +32,7 @@ until the owner approves `W1-ENV-01`.
 | ID | Title | Status | Owner | Branch | Commit |
 |---|---|---|---|---|---|
 | W0-L0-01 | Pre-wire extension points | merged | L0 | `lane/W0-L0-01` | `8876501` |
-| W0-A-01 | 250-employee seeder | ready | — | — | — |
+| W0-A-01 | 250-employee seeder | review | L3 | `lane/W0-A-01` | — |
 | W0-E-01 | Accessibility audit | ready | — | — | — |
 | W0-E-02 | Security baseline | ready | — | — | — |
 | W0-E-03 | Performance baseline | todo | — | — | — |
