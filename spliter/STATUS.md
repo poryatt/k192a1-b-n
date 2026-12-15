@@ -51,7 +51,7 @@ in progress; W0 evidence work continues in parallel.
 
 | ID | Title | Status | Wait |
 |---|---|---|---|
-| W1-RULES-01 | Rule pack schema + resolver | ready | — |
+| W1-RULES-01 | Rule pack schema + resolver | wip | — |
 | W1-HOLIDAY-01 | Holidays + workweek | ready | — |
 | W1-RULES-02 | Rule pack admin | todo | W1-RULES-01 |
 | W1-LEAVE-01 | Leave types + entries | todo | W1-HOLIDAY-01 |
