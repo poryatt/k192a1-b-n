@@ -21,6 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'contracts.view', 'contracts.manage', 'contracts.approve',
             'allowances.view', 'allowances.manage',
             'attendance.view', 'attendance.manage',
+            'time.view', 'time.manage',
             'company.manage', 'audit.view',
             'users.view', 'users.manage',
         ],
@@ -28,6 +29,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'organization.view', 'employees.view',
             'contracts.view', 'allowances.view',
             'attendance.view',
+            'time.view',
             'audit.view',
         ],
         'hr' => [
@@ -35,6 +37,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'contracts.view', 'contracts.manage',
             'allowances.view', 'allowances.manage',
             'attendance.view', 'attendance.manage',
+            'time.view', 'time.manage',
         ],
     ];
 
@@ -48,6 +51,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'contracts.view', 'contracts.manage', 'contracts.approve',
             'allowances.view', 'allowances.manage',
             'attendance.view', 'attendance.manage',
+            'time.view', 'time.manage',
             'company.manage', 'audit.view',
             'users.view', 'users.manage',
         ];
