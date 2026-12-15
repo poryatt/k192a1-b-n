@@ -1,8 +1,8 @@
 # Status Tracker
 
-**Updated:** 2026-12-15 (W0-E-03 merged; W2-PAY-01/04/08 branches in review; W1-RULES-02 / W1-IMPORT-01 next)
-**Baseline commit:** `1b9cc67`
-**Baseline suite:** 149 tests / 999 assertions (SQLite `:memory:`)
+**Updated:** 2026-12-15 (W1-IMPORT-01 merged; W1-IMPORT-03 in review; W2-PAY-01/04/08 branches in review; W1-RULES-02 next)
+**Baseline commit:** `9051e6b`
+**Baseline suite:** 164 tests / 1,174 assertions (SQLite `:memory:`) (merged baseline; `lane/W1-IMPORT-03` adds 4 tests)
 **Runtime:** PHP 8.4.28 · Laravel 13.46.0 · MariaDB 11.8.10 · Apache 2.4.72
 **Gates:** G1 open (0/15) · G2 open (0) · G3 blocked · G4 open (0) · G5 open · G6 open
 
@@ -17,15 +17,19 @@
 | Slot | Task | Lane |
 |---|---|---|
 | Coding 1 | W2-PAY-01/04/08 integration | L1/L0 |
-| Coding 2 | W1-RULES-02 / W1-IMPORT-01 | L1/L2 |
+| Coding 2 | W1-RULES-02 / W1-IMPORT-03 integration | L1/L2 |
 | Read-only | W0-E-01, W0-E-02, W0-D-01 or W0-F-01 | L4 / L2 |
 | Human | W0-H-01, W0-H-02 | L7 |
 
-W0-E-03 (250-employee performance baseline) is merged (`1b9cc67`, task
-`5102d07`) and documented in `docs/testing/PERFORMANCE_BASELINE.md`. The W2
-payroll-mechanism branches (`lane/w2-pay-01`, `lane/w2-pay-04`,
+W1-IMPORT-01 (CSV import preview + mapping + transactional commit) is merged
+(`9051e6b`, task `bc17b16`, note `26d7b80`). The W1-IMPORT-03 follow-up (preview
+duplicate-file/duplicate-punch/unmatched-employee warnings and CSV-injection
+neutralization) is committed on `lane/W1-IMPORT-03` (`492afaa`) and awaiting L0
+review/merge. W0-E-03 (250-employee performance baseline) is merged (`1b9cc67`,
+task `5102d07`) and documented in `docs/testing/PERFORMANCE_BASELINE.md`. The
+W2 payroll-mechanism branches (`lane/w2-pay-01`, `lane/w2-pay-04`,
 `lane/w2-pay-08`) are implemented and awaiting L0 sync/review; their notes are
-marked `review`. W1-RULES-02 and W1-IMPORT-01 are next. W0 read-only audits
+marked `review`. W1-RULES-02 is next. W0 read-only audits
 (`W0-E-01`, `W0-E-02`, `W0-D-01`, `W0-F-01`, `W0-G-01`) are ready. XLSX stays
 blocked until the owner approves `W1-ENV-01`.
 
@@ -60,8 +64,8 @@ blocked until the owner approves `W1-ENV-01`.
 | W1-HOLIDAY-01 | Holidays + workweek | merged (`16a8bac`) | — |
 | W1-RULES-02 | Rule pack admin | ready | — |
 | W1-LEAVE-01 | Leave types + entries | merged (`3d5f738`) | — |
-| W1-IMPORT-01 | CSV preview + commit | wip (`lane/W1-IMPORT-01`) | — |
-| W1-IMPORT-03 | Preview warnings + injection neutralization | review (`lane/W1-IMPORT-03`) | — |
+| W1-IMPORT-01 | CSV preview + commit | merged (`9051e6b`) | — |
+| W1-IMPORT-03 | Preview warnings + injection neutralization | review (`lane/W1-IMPORT-03`, `492afaa`) | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
 
@@ -166,6 +170,7 @@ blocked until the owner approves `W1-ENV-01`.
 
 | Commit | Summary |
 |---|---|
+| `9051e6b` | merge: W1-IMPORT-01 CSV import preview and commit |
 | `1b9cc67` | merge: W0-E-03 performance baseline at 250 employees |
 | `a35f1ea` | chore: ignore smoke output and browser lock storage |
 | `7d0a04e` | merge: W0-E-04 Chromium CDP smoke harness |
