@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Attendance\DayController as AttendanceDayController;
 use App\Http\Controllers\Attendance\ImportController as AttendanceImportController;
+use App\Http\Controllers\Attendance\ImportPreviewController as AttendanceImportPreviewController;
 use App\Http\Controllers\Attendance\PeriodController as AttendancePeriodController;
 use App\Http\Controllers\Attendance\PunchController as AttendancePunchController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,16 @@ Route::post('/attendance/periods/{period}/close', [AttendancePeriodController::c
 Route::post('/attendance/periods/{period}/reopen', [AttendancePeriodController::class, 'reopen'])
     ->middleware('throttle:attendance-admin')
     ->name('attendance.periods.reopen');
+Route::get('/attendance/import', [AttendanceImportPreviewController::class, 'create'])
+    ->name('attendance.import.create');
+Route::post('/attendance/import/preview', [AttendanceImportPreviewController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('attendance.import.preview.store');
+Route::get('/attendance/import/preview/{preview}', [AttendanceImportPreviewController::class, 'show'])
+    ->name('attendance.import.preview.show');
+Route::post('/attendance/import/preview/{preview}/commit', [AttendanceImportPreviewController::class, 'commit'])
+    ->middleware('throttle:10,1')
+    ->name('attendance.import.preview.commit');
 Route::post('/attendance/periods/{period}/import', [AttendanceImportController::class, 'store'])
     ->middleware('throttle:attendance-import')
     ->name('attendance.periods.import');
