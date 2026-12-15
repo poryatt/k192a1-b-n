@@ -57,7 +57,7 @@ preview continue in parallel. XLSX stays blocked until the owner approves
 | W1-RULES-01 | Rule pack schema + resolver | merged (`abfa8c4`) | — |
 | W1-HOLIDAY-01 | Holidays + workweek | merged (`16a8bac`) | — |
 | W1-RULES-02 | Rule pack admin | ready | — |
-| W1-LEAVE-01 | Leave types + entries | ready | — |
+| W1-LEAVE-01 | Leave types + entries | wip (`lane/W1-LEAVE-01`) | — |
 | W1-IMPORT-01 | CSV preview + commit | ready | — |
 | W1-ENV-01 | XLSX dependency approval | ready (owner) | owner |
 | W1-IMPORT-02 | XLSX support | blocked | W1-ENV-01 |
