@@ -70,30 +70,9 @@
         </aside>
     </div>
 
+    <script src="{{ asset('js/ui-common.js') }}?v={{ filemtime(public_path('js/ui-common.js')) }}" defer></script>
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
     <script src="{{ asset('js/motion.js') }}?v={{ filemtime(public_path('js/motion.js')) }}" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var invalid = document.querySelector('[aria-invalid="true"]');
-            if (invalid) {
-                invalid.focus({ preventScroll: true });
-                if (invalid.scrollIntoView) {
-                    invalid.scrollIntoView({ block: 'center', behavior: 'instant' });
-                }
-            }
-
-            document.addEventListener('submit', function (event) {
-                var button = event.target.querySelector('[data-busy-label]');
-                if (!button || button.dataset.busy === '1') return;
-                button.dataset.busy = '1';
-                button.setAttribute('aria-busy', 'true');
-                button.style.pointerEvents = 'none';
-                button.style.minInlineSize = button.offsetWidth + 'px';
-                button.textContent = button.dataset.busyLabel;
-                button.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>');
-            });
-        });
-    </script>
     @stack('scripts')
 </body>
 </html>

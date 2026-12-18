@@ -60,38 +60,9 @@
         </footer>
     </div>
 
+    <script src="{{ asset('js/ui-common.js') }}?v={{ filemtime(public_path('js/ui-common.js')) }}" defer></script>
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
     <script src="{{ asset('js/motion.js') }}?v={{ filemtime(public_path('js/motion.js')) }}" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var themeToggle = document.getElementById('themeToggle');
-            if (themeToggle) {
-                var syncThemeToggle = function () {
-                    var dark = document.documentElement.dataset.theme === 'dark';
-                    themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
-                    var label = dark ? 'حالت روشن' : 'حالت تاریک';
-                    themeToggle.setAttribute('aria-label', label);
-                    themeToggle.title = label;
-                };
-                syncThemeToggle();
-                themeToggle.addEventListener('click', function () {
-                    document.documentElement.classList.add('theme-switch');
-                    if (document.documentElement.dataset.theme === 'dark') {
-                        delete document.documentElement.dataset.theme;
-                    } else {
-                        document.documentElement.dataset.theme = 'dark';
-                    }
-                    try {
-                        localStorage.setItem('kabin-theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-                    } catch (e) {}
-                    syncThemeToggle();
-                    window.setTimeout(function () {
-                        document.documentElement.classList.remove('theme-switch');
-                    }, 380);
-                });
-            }
-        });
-    </script>
     @stack('scripts')
 </body>
 </html>

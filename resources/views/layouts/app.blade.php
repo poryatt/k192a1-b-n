@@ -11,20 +11,9 @@
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.rtl.min.css') }}?v=5.3.9">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     @include('partials.head-boot', ['shell' => true])
+    {{-- ADR-029 F3: mark the document when a cross-document View Transition owns the page entrance (pagereveal + e.viewTransition), so the CSS fallback cascade and JS reveal/counter motion stay out of its way. --}}
     <script>
-        /* ADR-029 F3: mark the document when a cross-document View Transition
-         * owns the page entrance (pagereveal + e.viewTransition), so the CSS
-         * fallback cascade and JS reveal/counter motion stay out of its way. */
-        (function () {
-            window.__kabinPageReveal = { happened: false, viewTransition: null };
-            window.addEventListener("pagereveal", function (e) {
-                window.__kabinPageReveal.happened = true;
-                if (e.viewTransition) {
-                    window.__kabinPageReveal.viewTransition = e.viewTransition;
-                    document.documentElement.classList.add("vt-active");
-                }
-            });
-        })();
+        (function () { window.__kabinPageReveal = { happened: false, viewTransition: null }; window.addEventListener("pagereveal", function (e) { window.__kabinPageReveal.happened = true; if (e.viewTransition) { window.__kabinPageReveal.viewTransition = e.viewTransition; document.documentElement.classList.add("vt-active"); } }); })();
     </script>
     @stack('head')
 </head>
@@ -411,130 +400,10 @@
         <button type="button" class="btn btn--secondary btn--sm motion-notice__dismiss" @click="dismissNotice()">متوجه شدم</button>
     </div>
 
+    <script src="{{ asset('js/ui-common.js') }}?v={{ filemtime(public_path('js/ui-common.js')) }}" defer></script>
+    <script src="{{ asset('js/app-shell.js') }}?v={{ filemtime(public_path('js/app-shell.js')) }}" defer></script>
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
     <script src="{{ asset('js/motion.js') }}?v={{ filemtime(public_path('js/motion.js')) }}" defer></script>
-    <script>
-        window.inlineEditor = function (add, edit) {
-            return {
-                add: add,
-                edit: edit,
-                focusFirst: function (panel) {
-                    if (!panel) return;
-                    var tries = 0;
-                    var attempt = function () {
-                        var field = panel.querySelector('input:not([type=hidden]), select, textarea');
-                        if (field) {
-                            field.focus();
-                            if (document.activeElement === field) return;
-                        }
-                        if (tries++ < 6) requestAnimationFrame(attempt);
-                    };
-                    requestAnimationFrame(attempt);
-                },
-                openAdd: function () {
-                    this.add = true;
-                    this.$nextTick(() => this.focusFirst(this.$refs.addPanel));
-                },
-                closeAdd: function () {
-                    this.add = false;
-                    this.$nextTick(() => {
-                        if (this.$refs.addTrigger) this.$refs.addTrigger.focus();
-                    });
-                },
-                toggleEdit: function (id) {
-                    this.edit = this.edit === id ? null : id;
-                    if (this.edit === id) {
-                        this.$nextTick(() => this.focusFirst(this.$refs['editor-' + id]));
-                    }
-                },
-                closeEdit: function (id) {
-                    this.edit = null;
-                    this.$nextTick(() => {
-                        var trigger = this.$refs['trigger-' + id];
-                        if (trigger) trigger.focus();
-                    });
-                }
-            };
-        };
-
-        document.addEventListener('DOMContentLoaded', function () {
-            var sidebarToggle = document.getElementById('sidebarToggle');
-            if (sidebarToggle) {
-                var syncSidebarToggle = function () {
-                    var collapsed = document.documentElement.classList.contains('sidebar-collapsed');
-                    sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-                    var label = collapsed ? 'گسترش نوار کناری' : 'جمع‌کردن نوار کناری';
-                    sidebarToggle.setAttribute('aria-label', label);
-                    sidebarToggle.title = label;
-                    var text = sidebarToggle.querySelector('.sidebar-toggle__label');
-                    if (text) text.textContent = collapsed ? 'گسترش' : 'جمع‌کردن';
-                };
-                syncSidebarToggle();
-                sidebarToggle.addEventListener('click', function () {
-                    var collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
-                    try {
-                        localStorage.setItem('kabin-sidebar-collapsed', collapsed ? '1' : '0');
-                    } catch (e) {}
-                    syncSidebarToggle();
-                });
-            }
-
-var themeToggle = document.getElementById('themeToggle');
-            if (themeToggle) {
-                var syncThemeToggle = function () {
-                    var dark = document.documentElement.dataset.theme === 'dark';
-                    themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
-                    var label = dark ? 'حالت روشن' : 'حالت تاریک';
-                    themeToggle.setAttribute('aria-label', label);
-                    themeToggle.title = label;
-                };
-                syncThemeToggle();
-                themeToggle.addEventListener('click', function () {
-                    document.documentElement.classList.add('theme-switch');
-                    if (document.documentElement.dataset.theme === 'dark') {
-                        delete document.documentElement.dataset.theme;
-                    } else {
-                        document.documentElement.dataset.theme = 'dark';
-                    }
-                    try {
-                        localStorage.setItem('kabin-theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-                    } catch (e) {}
-                    syncThemeToggle();
-                    window.setTimeout(function () {
-                        document.documentElement.classList.remove('theme-switch');
-                    }, 380);
-                });
-            }
-
-            var clockEl = document.querySelector('[data-clock]');
-            if (clockEl) {
-                var tickClock = function () {
-                    clockEl.textContent = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-                };
-                tickClock();
-                window.setInterval(tickClock, 30000);
-            }
-
-            var invalid = document.querySelector('[aria-invalid="true"]');
-            if (invalid) {
-                invalid.focus({ preventScroll: true });
-                if (invalid.scrollIntoView) {
-                    invalid.scrollIntoView({ block: 'center', behavior: 'instant' });
-                }
-            }
-
-            document.addEventListener('submit', function (event) {
-                var button = event.target.querySelector('[data-busy-label]');
-                if (!button || button.dataset.busy === '1') return;
-                button.dataset.busy = '1';
-                button.setAttribute('aria-busy', 'true');
-                button.style.pointerEvents = 'none';
-                button.style.minInlineSize = button.offsetWidth + 'px';
-                button.textContent = button.dataset.busyLabel;
-                button.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>');
-            });
-        });
-    </script>
     @stack('scripts')
 </body>
 </html>
