@@ -4,6 +4,7 @@ namespace App\View\Composers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Audit\AuditMap;
 use Illuminate\View\View;
 
 class ShellComposer
@@ -20,7 +21,7 @@ class ShellComposer
         $shellTodayCount = $shellCompany
             ? AuditLog::where('company_id', $shellCompany->id)->where('created_at', '>=', now()->startOfDay())->count()
             : 0;
-        $shellAuditMap = require resource_path('views/partials/audit-map.php');
+        $shellAuditMap = AuditMap::all();
 
         $view->with([
             'shellUser' => $shellUser,

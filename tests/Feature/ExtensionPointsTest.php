@@ -20,6 +20,7 @@ use App\Policies\ContractPolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\PayPeriodPolicy;
 use App\Policies\UserPolicy;
+use App\Support\Audit\AuditMap;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Support\Facades\Artisan;
 use ReflectionProperty;
@@ -52,9 +53,9 @@ class ExtensionPointsTest extends TestCase
 
     public function test_audit_map_is_merged_from_domain_files_with_all_four_sections(): void
     {
-        $this->assertDirectoryExists(resource_path('views/partials/audit-map'));
+        $this->assertDirectoryExists(app_path('Support/Audit/Map'));
 
-        $map = require resource_path('views/partials/audit-map.php');
+        $map = AuditMap::all();
 
         $this->assertSame(['actions', 'entities', 'fields', 'sensitive'], array_keys($map));
         $this->assertSame('ورود به حساب', $map['actions']['auth.login']);
@@ -67,7 +68,7 @@ class ExtensionPointsTest extends TestCase
 
     public function test_audit_map_loader_does_not_invent_unknown_keys(): void
     {
-        $map = require resource_path('views/partials/audit-map.php');
+        $map = AuditMap::all();
 
         $this->assertArrayNotHasKey('audit.unknown_key', $map['actions']);
         $this->assertArrayNotHasKey('UnknownEntity', $map['entities']);

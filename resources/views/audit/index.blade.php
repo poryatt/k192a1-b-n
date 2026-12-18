@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $auditMap = require resource_path('views/partials/audit-map.php');
+        $auditMap = \App\Support\Audit\AuditMap::all();
         $auditActions = $auditMap['actions'];
         $auditEntities = $auditMap['entities'];
         $auditFields = $auditMap['fields'];
