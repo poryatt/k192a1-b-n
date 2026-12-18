@@ -13,6 +13,21 @@
     <script>window.matchMedia&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&document.documentElement.classList.add("js-motion");</script>
     <script>try{if(localStorage.getItem("kabin-sidebar-collapsed")==="1")document.documentElement.classList.add("sidebar-collapsed");}catch(e){}</script>
     <script>try{var t=localStorage.getItem("kabin-theme");if(t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}</script>
+    <script>
+        /* ADR-029 F3: mark the document when a cross-document View Transition
+         * owns the page entrance (pagereveal + e.viewTransition), so the CSS
+         * fallback cascade and JS reveal/counter motion stay out of its way. */
+        (function () {
+            window.__kabinPageReveal = { happened: false, viewTransition: null };
+            window.addEventListener("pagereveal", function (e) {
+                window.__kabinPageReveal.happened = true;
+                if (e.viewTransition) {
+                    window.__kabinPageReveal.viewTransition = e.viewTransition;
+                    document.documentElement.classList.add("vt-active");
+                }
+            });
+        })();
+    </script>
     <style>[x-cloak]{display:none!important}</style>
     @stack('head')
 </head>

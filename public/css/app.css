@@ -4072,20 +4072,24 @@ body {
 
 /* Page entrance: staggered rise of the main column's direct children.
  * The auth panel is excluded on purpose: the login form must be visible
- * and usable immediately, never gated on an entrance animation. */
-.app-main > *,
-.public-main > * {
+ * and usable immediately, never gated on an entrance animation.
+ * ADR-029 F3: this cascade is the fallback for loads without a
+ * cross-document View Transition. When a VT is driving the page
+ * (html.vt-active set on pagereveal), the VT kabin-main in/out is the
+ * single page-level entrance and these rules stay off. */
+html:not(.vt-active) .app-main > *,
+html:not(.vt-active) .public-main > * {
     animation: kabin-rise 500ms var(--ease-spring) backwards;
 }
 
-.app-main > :nth-child(2), .public-main > :nth-child(2) { animation-delay: 70ms; }
-.app-main > :nth-child(3), .public-main > :nth-child(3) { animation-delay: 140ms; }
-.app-main > :nth-child(4), .public-main > :nth-child(4) { animation-delay: 210ms; }
-.app-main > :nth-child(5), .public-main > :nth-child(5) { animation-delay: 280ms; }
-.app-main > :nth-child(6), .public-main > :nth-child(6) { animation-delay: 350ms; }
-.app-main > :nth-child(n + 7), .public-main > :nth-child(n + 7) { animation-delay: 420ms; }
+html:not(.vt-active) .app-main > :nth-child(2), html:not(.vt-active) .public-main > :nth-child(2) { animation-delay: 70ms; }
+html:not(.vt-active) .app-main > :nth-child(3), html:not(.vt-active) .public-main > :nth-child(3) { animation-delay: 140ms; }
+html:not(.vt-active) .app-main > :nth-child(4), html:not(.vt-active) .public-main > :nth-child(4) { animation-delay: 210ms; }
+html:not(.vt-active) .app-main > :nth-child(5), html:not(.vt-active) .public-main > :nth-child(5) { animation-delay: 280ms; }
+html:not(.vt-active) .app-main > :nth-child(6), html:not(.vt-active) .public-main > :nth-child(6) { animation-delay: 350ms; }
+html:not(.vt-active) .app-main > :nth-child(n + 7), html:not(.vt-active) .public-main > :nth-child(n + 7) { animation-delay: 420ms; }
 
-.auth-visual {
+html:not(.vt-active) .auth-visual {
     animation: kabin-rise 500ms var(--ease-spring) backwards;
 }
 
@@ -4716,71 +4720,74 @@ body {
     --shadow-float-lg: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(12, 47, 52, 0.05), 0 2px 4px rgba(12, 47, 52, 0.06), 0 32px 70px -24px rgba(12, 47, 52, 0.38);
 }
 
-/* Snappier entrances: 340ms, 30ms stagger steps (was 500ms / 55ms). */
-.app-main > *,
-.public-main > *,
-.auth-visual {
+/* Snappier entrances: 340ms, 30ms stagger steps (was 500ms / 55ms).
+ * ADR-029 F3: gated behind html:not(.vt-active) so only the non-VT
+ * fallback runs the cascade; under a View Transition the VT pseudo
+ * animation is the single owner of the entrance. */
+html:not(.vt-active) .app-main > *,
+html:not(.vt-active) .public-main > *,
+html:not(.vt-active) .auth-visual {
     animation-duration: 340ms;
     animation-timing-function: var(--ease-snap);
 }
 
-.app-main > :nth-child(2), .public-main > :nth-child(2) { animation-delay: 30ms; }
-.app-main > :nth-child(3), .public-main > :nth-child(3) { animation-delay: 60ms; }
-.app-main > :nth-child(4), .public-main > :nth-child(4) { animation-delay: 90ms; }
-.app-main > :nth-child(5), .public-main > :nth-child(5) { animation-delay: 120ms; }
-.app-main > :nth-child(6), .public-main > :nth-child(6) { animation-delay: 150ms; }
-.app-main > :nth-child(n + 7), .public-main > :nth-child(n + 7) { animation-delay: 180ms; }
+html:not(.vt-active) .app-main > :nth-child(2), html:not(.vt-active) .public-main > :nth-child(2) { animation-delay: 30ms; }
+html:not(.vt-active) .app-main > :nth-child(3), html:not(.vt-active) .public-main > :nth-child(3) { animation-delay: 60ms; }
+html:not(.vt-active) .app-main > :nth-child(4), html:not(.vt-active) .public-main > :nth-child(4) { animation-delay: 90ms; }
+html:not(.vt-active) .app-main > :nth-child(5), html:not(.vt-active) .public-main > :nth-child(5) { animation-delay: 120ms; }
+html:not(.vt-active) .app-main > :nth-child(6), html:not(.vt-active) .public-main > :nth-child(6) { animation-delay: 150ms; }
+html:not(.vt-active) .app-main > :nth-child(n + 7), html:not(.vt-active) .public-main > :nth-child(n + 7) { animation-delay: 180ms; }
 
 /* Everything nested inside the view cascades in too, capped at 210ms. */
-.data-table tbody tr,
-.stepper__item,
-.checklist__item,
-.activity__item,
-.quick-link,
-.metric,
-.stat-card,
-.principle,
-.home-card,
-.status-verdict li,
-.alert li,
-.fact {
+html:not(.vt-active) .data-table tbody tr,
+html:not(.vt-active) .stepper__item,
+html:not(.vt-active) .checklist__item,
+html:not(.vt-active) .activity__item,
+html:not(.vt-active) .quick-link,
+html:not(.vt-active) .metric,
+html:not(.vt-active) .stat-card,
+html:not(.vt-active) .principle,
+html:not(.vt-active) .home-card,
+html:not(.vt-active) .status-verdict li,
+html:not(.vt-active) .alert li,
+html:not(.vt-active) .fact {
     animation: kabin-rise 340ms var(--ease-snap) backwards;
 }
 
-.data-table tbody tr:nth-child(2), .stepper__item:nth-child(2), .checklist__item:nth-child(2),
-.activity__item:nth-child(2), .quick-link:nth-child(2), .metric:nth-child(2),
-.stat-card:nth-child(2), .principle:nth-child(2), .home-card:nth-child(2),
-.status-verdict li:nth-child(2), .alert li:nth-child(2), .fact:nth-child(2) { animation-delay: 30ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(2), html:not(.vt-active) .stepper__item:nth-child(2), html:not(.vt-active) .checklist__item:nth-child(2),
+html:not(.vt-active) .activity__item:nth-child(2), html:not(.vt-active) .quick-link:nth-child(2), html:not(.vt-active) .metric:nth-child(2),
+html:not(.vt-active) .stat-card:nth-child(2), html:not(.vt-active) .principle:nth-child(2), html:not(.vt-active) .home-card:nth-child(2),
+html:not(.vt-active) .status-verdict li:nth-child(2), html:not(.vt-active) .alert li:nth-child(2), html:not(.vt-active) .fact:nth-child(2) { animation-delay: 30ms; }
 
-.data-table tbody tr:nth-child(3), .stepper__item:nth-child(3), .checklist__item:nth-child(3),
-.activity__item:nth-child(3), .quick-link:nth-child(3), .metric:nth-child(3),
-.stat-card:nth-child(3), .principle:nth-child(3), .home-card:nth-child(3),
-.status-verdict li:nth-child(3), .alert li:nth-child(3), .fact:nth-child(3) { animation-delay: 60ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(3), html:not(.vt-active) .stepper__item:nth-child(3), html:not(.vt-active) .checklist__item:nth-child(3),
+html:not(.vt-active) .activity__item:nth-child(3), html:not(.vt-active) .quick-link:nth-child(3), html:not(.vt-active) .metric:nth-child(3),
+html:not(.vt-active) .stat-card:nth-child(3), html:not(.vt-active) .principle:nth-child(3), html:not(.vt-active) .home-card:nth-child(3),
+html:not(.vt-active) .status-verdict li:nth-child(3), html:not(.vt-active) .alert li:nth-child(3), html:not(.vt-active) .fact:nth-child(3) { animation-delay: 60ms; }
 
-.data-table tbody tr:nth-child(4), .stepper__item:nth-child(4), .checklist__item:nth-child(4),
-.activity__item:nth-child(4), .quick-link:nth-child(4), .metric:nth-child(4),
-.stat-card:nth-child(4), .principle:nth-child(4), .home-card:nth-child(4),
-.status-verdict li:nth-child(4), .alert li:nth-child(4), .fact:nth-child(4) { animation-delay: 90ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(4), html:not(.vt-active) .stepper__item:nth-child(4), html:not(.vt-active) .checklist__item:nth-child(4),
+html:not(.vt-active) .activity__item:nth-child(4), html:not(.vt-active) .quick-link:nth-child(4), html:not(.vt-active) .metric:nth-child(4),
+html:not(.vt-active) .stat-card:nth-child(4), html:not(.vt-active) .principle:nth-child(4), html:not(.vt-active) .home-card:nth-child(4),
+html:not(.vt-active) .status-verdict li:nth-child(4), html:not(.vt-active) .alert li:nth-child(4), html:not(.vt-active) .fact:nth-child(4) { animation-delay: 90ms; }
 
-.data-table tbody tr:nth-child(5), .stepper__item:nth-child(5), .checklist__item:nth-child(5),
-.activity__item:nth-child(5), .quick-link:nth-child(5), .metric:nth-child(5),
-.stat-card:nth-child(5), .principle:nth-child(5), .home-card:nth-child(5),
-.status-verdict li:nth-child(5), .alert li:nth-child(5), .fact:nth-child(5) { animation-delay: 120ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(5), html:not(.vt-active) .stepper__item:nth-child(5), html:not(.vt-active) .checklist__item:nth-child(5),
+html:not(.vt-active) .activity__item:nth-child(5), html:not(.vt-active) .quick-link:nth-child(5), html:not(.vt-active) .metric:nth-child(5),
+html:not(.vt-active) .stat-card:nth-child(5), html:not(.vt-active) .principle:nth-child(5), html:not(.vt-active) .home-card:nth-child(5),
+html:not(.vt-active) .status-verdict li:nth-child(5), html:not(.vt-active) .alert li:nth-child(5), html:not(.vt-active) .fact:nth-child(5) { animation-delay: 120ms; }
 
-.data-table tbody tr:nth-child(6), .stepper__item:nth-child(6), .checklist__item:nth-child(6),
-.activity__item:nth-child(6), .quick-link:nth-child(6), .metric:nth-child(6),
-.stat-card:nth-child(6), .principle:nth-child(6), .home-card:nth-child(6),
-.status-verdict li:nth-child(6), .alert li:nth-child(6), .fact:nth-child(6) { animation-delay: 150ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(6), html:not(.vt-active) .stepper__item:nth-child(6), html:not(.vt-active) .checklist__item:nth-child(6),
+html:not(.vt-active) .activity__item:nth-child(6), html:not(.vt-active) .quick-link:nth-child(6), html:not(.vt-active) .metric:nth-child(6),
+html:not(.vt-active) .stat-card:nth-child(6), html:not(.vt-active) .principle:nth-child(6), html:not(.vt-active) .home-card:nth-child(6),
+html:not(.vt-active) .status-verdict li:nth-child(6), html:not(.vt-active) .alert li:nth-child(6), html:not(.vt-active) .fact:nth-child(6) { animation-delay: 150ms; }
 
-.data-table tbody tr:nth-child(7), .stepper__item:nth-child(7), .checklist__item:nth-child(7),
-.activity__item:nth-child(7), .quick-link:nth-child(7), .metric:nth-child(7),
-.stat-card:nth-child(7), .principle:nth-child(7), .home-card:nth-child(7),
-.status-verdict li:nth-child(7), .alert li:nth-child(7), .fact:nth-child(7) { animation-delay: 180ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(7), html:not(.vt-active) .stepper__item:nth-child(7), html:not(.vt-active) .checklist__item:nth-child(7),
+html:not(.vt-active) .activity__item:nth-child(7), html:not(.vt-active) .quick-link:nth-child(7), html:not(.vt-active) .metric:nth-child(7),
+html:not(.vt-active) .stat-card:nth-child(7), html:not(.vt-active) .principle:nth-child(7), html:not(.vt-active) .home-card:nth-child(7),
+html:not(.vt-active) .status-verdict li:nth-child(7), html:not(.vt-active) .alert li:nth-child(7), html:not(.vt-active) .fact:nth-child(7) { animation-delay: 180ms; }
 
-.data-table tbody tr:nth-child(n + 8), .stepper__item:nth-child(n + 8), .checklist__item:nth-child(n + 8),
-.activity__item:nth-child(n + 8), .quick-link:nth-child(n + 8), .metric:nth-child(n + 8),
-.stat-card:nth-child(n + 8), .principle:nth-child(n + 8), .home-card:nth-child(n + 8),
-.status-verdict li:nth-child(n + 8), .alert li:nth-child(n + 8), .fact:nth-child(n + 8) { animation-delay: 210ms; }
+html:not(.vt-active) .data-table tbody tr:nth-child(n + 8), html:not(.vt-active) .stepper__item:nth-child(n + 8), html:not(.vt-active) .checklist__item:nth-child(n + 8),
+html:not(.vt-active) .activity__item:nth-child(n + 8), html:not(.vt-active) .quick-link:nth-child(n + 8), html:not(.vt-active) .metric:nth-child(n + 8),
+html:not(.vt-active) .stat-card:nth-child(n + 8), html:not(.vt-active) .principle:nth-child(n + 8), html:not(.vt-active) .home-card:nth-child(n + 8),
+html:not(.vt-active) .status-verdict li:nth-child(n + 8), html:not(.vt-active) .alert li:nth-child(n + 8), html:not(.vt-active) .fact:nth-child(n + 8) { animation-delay: 210ms; }
 
 /* Snappier hover/press physics (transform + shadow, 240ms snap). */
 .card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
@@ -5200,7 +5207,7 @@ details[open]::details-content {
     from { opacity: 0.55; transform: translateX(10px) scale(0.97); }
 }
 
-.nav-link[aria-current="page"] {
+html:not(.vt-active) .nav-link[aria-current="page"] {
     animation: kabin-nav-in 320ms var(--ease-snap) backwards;
 }
 
@@ -6320,6 +6327,29 @@ html[data-theme="dark"] .home-card:hover {
 }
 
 @keyframes kabin-nav-vt-in {
+    from { opacity: 0; }
+}
+
+/* ADR-029 F1: the incoming sidebar snapshot has a transparent hole where
+ * the new active link's shared snapshot lives. Keep the outgoing sidebar
+ * snapshot opaque underneath while the incoming one fades in, so the
+ * destination label stays readable (through the hole) until the gliding
+ * active-link snapshot arrives carrying its own label. */
+::view-transition-old(kabin-sidebar),
+::view-transition-new(kabin-sidebar) {
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(kabin-sidebar) {
+    animation: none;
+    opacity: 1;
+}
+
+::view-transition-new(kabin-sidebar) {
+    animation: kabin-sidebar-vt-in 200ms linear both;
+}
+
+@keyframes kabin-sidebar-vt-in {
     from { opacity: 0; }
 }
 

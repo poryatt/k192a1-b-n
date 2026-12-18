@@ -15,21 +15,53 @@
 
     var doc = document.documentElement;
     var finePointer = window.matchMedia('(pointer: fine)').matches;
+    var revealInfo = window.__kabinPageReveal || null;
+
+    /* ADR-029 F3: while a cross-document View Transition owns the page
+     * entrance, skip above-fold reveal targets and hold counter count-up
+     * until viewTransition.finished. Non-VT loads use the old cascade. */
+    var vtActive = !!(revealInfo && revealInfo.viewTransition) || doc.classList.contains('vt-active');
+    var counterGate = 'pending'; /* pending | open | vt */
+    var queuedCounters = [];
 
     /* --- Scroll reveals -------------------------------------------------- */
     var revealSel = '.card, .table-surface, .filter-bar, .metric-band, .stat-grid, ' +
         '.empty-state, .home-band, .preview, .status-column, .facts-surface, ' +
         '.profile-head, .pp-phase, .pp-feature, .pp-gate';
     var targets = Array.prototype.slice.call(document.querySelectorAll(revealSel));
-    targets.forEach(function (el) { el.classList.add('reveal-target'); });
+    var io = null;
+
+    function inInitialViewport(el) {
+        var r = el.getBoundingClientRect();
+        var h = window.innerHeight || doc.clientHeight || 0;
+        return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < h;
+    }
 
     function inview(el) {
         if (!el.classList.contains('is-inview')) el.classList.add('is-inview');
         window.setTimeout(function () { el.classList.remove('reveal-target'); }, 950);
     }
 
+    function skipInitialReveals() {
+        targets.forEach(function (el) {
+            if (!el.classList.contains('reveal-target')) return;
+            if (!inInitialViewport(el)) return;
+            el.classList.add('is-inview');
+            el.classList.remove('reveal-target');
+            if (io) io.unobserve(el);
+        });
+    }
+
+    targets.forEach(function (el) {
+        if (vtActive && inInitialViewport(el)) {
+            el.classList.add('is-inview');
+            return;
+        }
+        el.classList.add('reveal-target');
+    });
+
     if ('IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (entries) {
+        io = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (!entry.isIntersecting) return;
                 var el = entry.target;
@@ -41,7 +73,9 @@
                 io.unobserve(el);
             });
         }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
-        targets.forEach(function (el) { io.observe(el); });
+        targets.forEach(function (el) {
+            if (el.classList.contains('reveal-target')) io.observe(el);
+        });
     } else {
         targets.forEach(inview);
     }
@@ -81,12 +115,51 @@
         var cio = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    countUp(entry.target);
+                    requestCountUp(entry.target);
                     cio.unobserve(entry.target);
                 }
             });
         }, { threshold: 0.4 });
         counters.forEach(function (el) { cio.observe(el); });
+    }
+
+    /* ADR-029 F3: counter gate + pagereveal hook. */
+    function openCounters() {
+        if (counterGate === 'open') return;
+        counterGate = 'open';
+        queuedCounters.splice(0).forEach(countUp);
+    }
+
+    function waitForViewTransition(vt) {
+        counterGate = 'vt';
+        var open = function () { openCounters(); };
+        if (vt && vt.finished && typeof vt.finished.then === 'function') {
+            vt.finished.then(open, open);
+        } else {
+            window.setTimeout(open, 400);
+        }
+    }
+
+    function requestCountUp(el) {
+        if (counterGate === 'open') countUp(el);
+        else queuedCounters.push(el);
+    }
+
+    window.addEventListener('pagereveal', function (e) {
+        if (e.viewTransition) {
+            vtActive = true;
+            doc.classList.add('vt-active');
+            skipInitialReveals();
+            waitForViewTransition(e.viewTransition);
+        } else if (counterGate === 'pending') {
+            openCounters();
+        }
+    });
+
+    if (revealInfo && revealInfo.viewTransition) {
+        waitForViewTransition(revealInfo.viewTransition);
+    } else if (revealInfo && revealInfo.happened) {
+        openCounters();
     }
 
     /* --- Progress bars grow in ------------------------------------------- */
