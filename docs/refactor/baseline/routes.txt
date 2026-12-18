@@ -13,7 +13,6 @@ GET audit-logs | audit.index | web,auth,active
 GET contracts/{contract} | contracts.show | web,auth,active
 GET contracts/{contract}/edit | contracts.edit | web,auth,active
 GET dashboard | dashboard | web,auth,active
-GET dashboard/progress | dashboard.progress | web,auth,active
 GET employees | employees.index | web,auth,active
 GET employees/create | employees.create | web,auth,active
 GET employees/{employee} | employees.show | web,auth,active
@@ -24,7 +23,6 @@ GET forgot-password | password.request | web,guest
 GET leave | leave.index | web,auth,active
 GET leave/entries/{leaveEntry}/edit | leave.entries.edit | web,auth,active
 GET login | login | web,guest
-GET motion-test | motion-test | web,auth,active
 GET onboarding | onboarding.create | web,auth,active,guest
 GET organization | organization.index | web,auth,active
 GET reset-password/{token} | password.reset | web,guest
