@@ -1,0 +1,505 @@
+/* --------------------------------------------------------------------------
+ * «تیز و شناور» — v5 snappy tab/page switching (ADR-021)
+ * View Transitions for cross-page navigation, a faster entrance cascade for
+ * everything inside the incoming view, glass lit-edge highlights, and
+ * transform-only shine sweeps. Transform/opacity only on animated paths.
+ * -------------------------------------------------------------------------- */
+
+:root {
+    --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+    --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(12, 47, 52, 0.04), 0 1px 2px rgba(12, 47, 52, 0.05), 0 18px 44px -18px rgba(12, 47, 52, 0.28);
+    --shadow-float-lg: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(12, 47, 52, 0.05), 0 2px 4px rgba(12, 47, 52, 0.06), 0 32px 70px -24px rgba(12, 47, 52, 0.38);
+}
+
+/* Snappier entrances: 340ms, 30ms stagger steps (was 500ms / 55ms).
+ * ADR-029 F3: gated behind html:not(.vt-active) so only the non-VT
+ * fallback runs the cascade; under a View Transition the VT pseudo
+ * animation is the single owner of the entrance. */
+html:not(.vt-active) .app-main > *,
+html:not(.vt-active) .public-main > *,
+html:not(.vt-active) .auth-visual {
+    animation-duration: 340ms;
+    animation-timing-function: var(--ease-snap);
+}
+
+html:not(.vt-active) .app-main > :nth-child(2), html:not(.vt-active) .public-main > :nth-child(2) { animation-delay: 30ms; }
+html:not(.vt-active) .app-main > :nth-child(3), html:not(.vt-active) .public-main > :nth-child(3) { animation-delay: 60ms; }
+html:not(.vt-active) .app-main > :nth-child(4), html:not(.vt-active) .public-main > :nth-child(4) { animation-delay: 90ms; }
+html:not(.vt-active) .app-main > :nth-child(5), html:not(.vt-active) .public-main > :nth-child(5) { animation-delay: 120ms; }
+html:not(.vt-active) .app-main > :nth-child(6), html:not(.vt-active) .public-main > :nth-child(6) { animation-delay: 150ms; }
+html:not(.vt-active) .app-main > :nth-child(n + 7), html:not(.vt-active) .public-main > :nth-child(n + 7) { animation-delay: 180ms; }
+
+/* Everything nested inside the view cascades in too, capped at 210ms. */
+html:not(.vt-active) .data-table tbody tr,
+html:not(.vt-active) .stepper__item,
+html:not(.vt-active) .checklist__item,
+html:not(.vt-active) .activity__item,
+html:not(.vt-active) .quick-link,
+html:not(.vt-active) .metric,
+html:not(.vt-active) .stat-card,
+html:not(.vt-active) .principle,
+html:not(.vt-active) .home-card,
+html:not(.vt-active) .status-verdict li,
+html:not(.vt-active) .alert li,
+html:not(.vt-active) .fact {
+    animation: kabin-rise 340ms var(--ease-snap) backwards;
+}
+
+html:not(.vt-active) .data-table tbody tr:nth-child(2), html:not(.vt-active) .stepper__item:nth-child(2), html:not(.vt-active) .checklist__item:nth-child(2),
+html:not(.vt-active) .activity__item:nth-child(2), html:not(.vt-active) .quick-link:nth-child(2), html:not(.vt-active) .metric:nth-child(2),
+html:not(.vt-active) .stat-card:nth-child(2), html:not(.vt-active) .principle:nth-child(2), html:not(.vt-active) .home-card:nth-child(2),
+html:not(.vt-active) .status-verdict li:nth-child(2), html:not(.vt-active) .alert li:nth-child(2), html:not(.vt-active) .fact:nth-child(2) { animation-delay: 30ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(3), html:not(.vt-active) .stepper__item:nth-child(3), html:not(.vt-active) .checklist__item:nth-child(3),
+html:not(.vt-active) .activity__item:nth-child(3), html:not(.vt-active) .quick-link:nth-child(3), html:not(.vt-active) .metric:nth-child(3),
+html:not(.vt-active) .stat-card:nth-child(3), html:not(.vt-active) .principle:nth-child(3), html:not(.vt-active) .home-card:nth-child(3),
+html:not(.vt-active) .status-verdict li:nth-child(3), html:not(.vt-active) .alert li:nth-child(3), html:not(.vt-active) .fact:nth-child(3) { animation-delay: 60ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(4), html:not(.vt-active) .stepper__item:nth-child(4), html:not(.vt-active) .checklist__item:nth-child(4),
+html:not(.vt-active) .activity__item:nth-child(4), html:not(.vt-active) .quick-link:nth-child(4), html:not(.vt-active) .metric:nth-child(4),
+html:not(.vt-active) .stat-card:nth-child(4), html:not(.vt-active) .principle:nth-child(4), html:not(.vt-active) .home-card:nth-child(4),
+html:not(.vt-active) .status-verdict li:nth-child(4), html:not(.vt-active) .alert li:nth-child(4), html:not(.vt-active) .fact:nth-child(4) { animation-delay: 90ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(5), html:not(.vt-active) .stepper__item:nth-child(5), html:not(.vt-active) .checklist__item:nth-child(5),
+html:not(.vt-active) .activity__item:nth-child(5), html:not(.vt-active) .quick-link:nth-child(5), html:not(.vt-active) .metric:nth-child(5),
+html:not(.vt-active) .stat-card:nth-child(5), html:not(.vt-active) .principle:nth-child(5), html:not(.vt-active) .home-card:nth-child(5),
+html:not(.vt-active) .status-verdict li:nth-child(5), html:not(.vt-active) .alert li:nth-child(5), html:not(.vt-active) .fact:nth-child(5) { animation-delay: 120ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(6), html:not(.vt-active) .stepper__item:nth-child(6), html:not(.vt-active) .checklist__item:nth-child(6),
+html:not(.vt-active) .activity__item:nth-child(6), html:not(.vt-active) .quick-link:nth-child(6), html:not(.vt-active) .metric:nth-child(6),
+html:not(.vt-active) .stat-card:nth-child(6), html:not(.vt-active) .principle:nth-child(6), html:not(.vt-active) .home-card:nth-child(6),
+html:not(.vt-active) .status-verdict li:nth-child(6), html:not(.vt-active) .alert li:nth-child(6), html:not(.vt-active) .fact:nth-child(6) { animation-delay: 150ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(7), html:not(.vt-active) .stepper__item:nth-child(7), html:not(.vt-active) .checklist__item:nth-child(7),
+html:not(.vt-active) .activity__item:nth-child(7), html:not(.vt-active) .quick-link:nth-child(7), html:not(.vt-active) .metric:nth-child(7),
+html:not(.vt-active) .stat-card:nth-child(7), html:not(.vt-active) .principle:nth-child(7), html:not(.vt-active) .home-card:nth-child(7),
+html:not(.vt-active) .status-verdict li:nth-child(7), html:not(.vt-active) .alert li:nth-child(7), html:not(.vt-active) .fact:nth-child(7) { animation-delay: 180ms; }
+
+html:not(.vt-active) .data-table tbody tr:nth-child(n + 8), html:not(.vt-active) .stepper__item:nth-child(n + 8), html:not(.vt-active) .checklist__item:nth-child(n + 8),
+html:not(.vt-active) .activity__item:nth-child(n + 8), html:not(.vt-active) .quick-link:nth-child(n + 8), html:not(.vt-active) .metric:nth-child(n + 8),
+html:not(.vt-active) .stat-card:nth-child(n + 8), html:not(.vt-active) .principle:nth-child(n + 8), html:not(.vt-active) .home-card:nth-child(n + 8),
+html:not(.vt-active) .status-verdict li:nth-child(n + 8), html:not(.vt-active) .alert li:nth-child(n + 8), html:not(.vt-active) .fact:nth-child(n + 8) { animation-delay: 210ms; }
+
+/* Snappier hover/press physics (transform + shadow, 240ms snap). */
+.card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
+.status-column, .home-card, .btn, .icon-button, .nav-link, .quick-link {
+    transition-duration: var(--dur-hover);
+    transition-timing-function: var(--ease-snap);
+}
+
+/* Glass hover: frost deepens via background/border, never blur radius. */
+.quick-link:hover,
+.stat-card:hover,
+.metric:hover,
+.principle:hover,
+.home-card:hover {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(13, 111, 120, 0.35);
+}
+
+/* Shine sweeps via transform only (was inset-inline-start = layout/frame). */
+.btn::after {
+    inset-inline-start: 0;
+    transform: translateX(280%) skewX(-18deg);
+    transition: transform 460ms var(--ease-snap);
+}
+
+.btn:hover::after {
+    inset-inline-start: 0;
+    transform: translateX(-300%) skewX(-18deg);
+}
+
+.progress__bar::after {
+    inset-inline-start: 0;
+    transform: translateX(280%) skewX(-18deg);
+    animation: kabin-shine-slide 2.2s var(--ease-snap) infinite;
+}
+
+@keyframes kabin-shine-slide {
+    0% { transform: translateX(280%) skewX(-18deg); }
+    55%, 100% { transform: translateX(-300%) skewX(-18deg); }
+}
+
+/* Cross-document page switching ("tabs"): chrome pinned, content snaps. */
+@view-transition {
+    navigation: auto;
+}
+
+.sidebar {
+    view-transition-name: kabin-sidebar;
+}
+
+.topbar,
+.public-nav {
+    view-transition-name: kabin-topbar;
+}
+
+.app-main,
+.public-main {
+    view-transition-name: kabin-main;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+::view-transition-old(kabin-main) {
+    animation: kabin-vt-out var(--dur-fade) ease-in both;
+}
+
+::view-transition-new(kabin-main) {
+    animation: kabin-vt-in 240ms var(--ease-snap) both;
+}
+
+::view-transition-group(kabin-main) {
+    animation-duration: 240ms;
+    animation-timing-function: var(--ease-snap);
+}
+
+::view-transition-group(kabin-sidebar),
+::view-transition-group(kabin-topbar) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-snap);
+}
+
+@keyframes kabin-vt-out {
+    to {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.995);
+    }
+}
+
+@keyframes kabin-vt-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.995);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+}
+
+/* Glass accessibility fallbacks: solid surfaces, no ambient drift layer. */
+@media (prefers-reduced-transparency: reduce) {
+    .card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
+    .status-column, .home-card, .topbar, .public-nav, .page-header,
+    .app-footer__inner, .public-footer__inner, .alert, .auth-panel,
+    .preview, .btn--secondary, .icon-button {
+        /* Token-driven so dark theme stays opaque-dark instead of white. */
+        background: var(--surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .ambient,
+    .glow-field {
+        display: none;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
+    .status-column, .home-card, .topbar, .public-nav, .page-header,
+    .app-footer__inner, .public-footer__inner, .alert, .auth-panel,
+    .preview, .btn--secondary, .icon-button {
+        background: var(--surface);
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * «حرکتِ نرم» — v6 rich motion (ADR-022)
+ * Scroll reveals (JS adds .reveal-target, gated by html.js-motion),
+ * pointer spotlight + tilt + magnetic buttons + orb parallax (JS in
+ * public/js/motion.js, transform/opacity only, single rAF loop),
+ * animated counters/progress, and a topbar that compacts on scroll.
+ * Reduced-motion: js-motion is never added and the JS layer exits early.
+ * -------------------------------------------------------------------------- */
+
+/* Orb parallax: drift keyframes ride on --orb-x/--orb-y set by JS. */
+.ambient {
+    --orb-x: 0px;
+    --orb-y: 0px;
+}
+
+@keyframes kabin-drift-a {
+    from { transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1); }
+    to { transform: translate3d(calc(var(--orb-x, 0px) - 64px), calc(var(--orb-y, 0px) + 42px), 0) scale(1.14); }
+}
+
+@keyframes kabin-drift-b {
+    from { transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1.08); }
+    to { transform: translate3d(calc(var(--orb-x, 0px) + 52px), calc(var(--orb-y, 0px) - 48px), 0) scale(0.96); }
+}
+
+/* Scroll reveal (progressive: without JS the class is never added). */
+.js-motion .reveal-target {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 560ms var(--ease-snap) var(--reveal-delay, 0ms),
+        transform 560ms var(--ease-snap) var(--reveal-delay, 0ms);
+}
+
+.js-motion .reveal-target.is-inview {
+    opacity: 1;
+    transform: none;
+}
+
+@media print {
+    .js-motion .reveal-target {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+/* Pointer spotlight: a soft highlight that follows the cursor (JS vars). */
+.card, .table-surface, .metric, .stat-card, .principle, .home-card, .status-column {
+    position: relative;
+}
+
+.card::before, .table-surface::before, .metric::before, .stat-card::before,
+.principle::before, .home-card::before, .status-column::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 184, 166, 0.14), transparent 65%);
+    opacity: 0;
+    transition: opacity 280ms var(--ease-snap);
+    pointer-events: none;
+}
+
+.card:hover::before, .table-surface:hover::before, .metric:hover::before,
+.stat-card:hover::before, .principle:hover::before, .home-card:hover::before,
+.status-column:hover::before {
+    opacity: 1;
+}
+
+/* JS-driven transforms: CSS transitions step aside while JS is steering. */
+.is-tilting, .is-magnetic {
+    transition: none !important;
+    will-change: transform;
+}
+
+/* Icon micro-motion. */
+.nav-link .icon, .quick-link .icon, .card__title .icon {
+    transition: transform var(--dur-hover) var(--ease-snap);
+}
+
+.nav-link:hover .icon {
+    transform: translateX(-3px) scale(1.1);
+}
+
+.quick-link:hover .icon:first-child {
+    transform: scale(1.12) rotate(-4deg);
+}
+
+.card:hover .card__title .icon {
+    transform: scale(1.12);
+}
+
+.stat-card__icon, .home-card__icon {
+    transition: transform var(--dur-hover) var(--ease-snap);
+}
+
+.stat-card:hover .stat-card__icon,
+.home-card:hover .home-card__icon {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+/* Topbar compacts and deepens once the page scrolls. */
+.topbar, .public-nav {
+    transition: box-shadow 350ms var(--ease-snap);
+}
+
+.topbar__inner, .public-nav__inner {
+    transition: min-block-size 350ms var(--ease-snap);
+}
+
+html.is-scrolled .topbar,
+html.is-scrolled .public-nav {
+    box-shadow: var(--shadow-float-lg);
+}
+
+html.is-scrolled .topbar__inner {
+    min-block-size: 52px;
+}
+
+html.is-scrolled .public-nav__inner {
+    min-block-size: 56px;
+}
+
+/* Progress bars grow from the inline-start edge (JS WAAPI scaleX). */
+.progress__bar {
+    transform-origin: 100% 50%;
+}
+
+/* --------------------------------------------------------------------------
+ * «نرمی» — v7 smoothness pass (ADR-023)
+ * Diagnosis: backdrop-filter on every card over the *moving* ambient orbs
+ * forced a full re-blur per frame; box-shadow transitions/pulses repainted
+ * per frame; pointermove did layout reads per event. Fixes: backdrop blur
+ * survives only on topbar/public-nav (1–2 layers), shadows no longer
+ * transition, pulses are transform-based, the spotlight is a pre-painted
+ * layer moved by transform, and JS batches pointer reads into rAF.
+ * New cheap motion: scroll-progress strip, smooth <details>, shared
+ * page-header morph, link underline sweeps, nav-active entrance.
+ * -------------------------------------------------------------------------- */
+
+/* 1. Backdrop blur: chrome only. Cards keep translucent glass tint. */
+.card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
+.status-column, .home-card, .alert, .page-header, .app-footer__inner,
+.public-footer__inner, .preview, .auth-panel, .btn--secondary,
+.icon-button, .workspace-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* 2. No box-shadow in transitions (paint per frame). */
+.card, .table-surface, .filter-bar, .empty-state, .metric, .principle,
+.status-column, .home-card, .stat-card, .quick-link, .btn, .icon-button,
+.nav-link {
+    transition: transform var(--dur-hover) var(--ease-snap), background-color var(--dur-hover) var(--ease-snap),
+        border-color var(--dur-hover) var(--ease-snap), color var(--dur-hover) var(--ease-snap),
+        opacity var(--dur-hover) var(--ease-snap);
+}
+
+/* 3. Pulses become transform/opacity (were box-shadow paints). */
+.status__dot, .env-pill__dot {
+    animation: kabin-dot-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes kabin-dot-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.7; }
+}
+
+.stepper__item.is-current .stepper__mark {
+    animation: none;
+}
+
+.stepper__mark {
+    position: relative;
+}
+
+.stepper__item.is-current .stepper__mark::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 2px solid rgba(13, 111, 120, 0.55);
+    animation: kabin-ring-expand 2.2s ease-out infinite;
+    pointer-events: none;
+}
+
+@keyframes kabin-ring-expand {
+    from { transform: scale(1); opacity: 0.85; }
+    to { transform: scale(1.55); opacity: 0; }
+}
+
+/* 4. Infinite floats: keep brand + preview, drop the rest. */
+.empty-state__icon {
+    animation: none;
+}
+
+.ambient__orb {
+    will-change: auto;
+}
+
+/* 5. Spotlight: one pre-painted layer moved by transform (JS --mxpx). */
+.card::before, .table-surface::before, .metric::before, .stat-card::before,
+.principle::before, .home-card::before, .status-column::before {
+    inset: auto;
+    inline-size: 480px;
+    block-size: 480px;
+    left: 0;
+    inset-block-start: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.15), transparent 65%);
+    transform: translate3d(calc(var(--mxpx, 240px) - 240px), calc(var(--mypx, 240px) - 240px), 0);
+}
+
+/* 6. Scroll-progress strip under the floating topbar (JS --scrollp). */
+.topbar {
+    --scrollp: 0;
+}
+
+.topbar::after {
+    content: "";
+    position: absolute;
+    inset-inline: 18px;
+    inset-block-end: 5px;
+    block-size: 3px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--action), #14b8a6, var(--success));
+    transform: scaleX(var(--scrollp, 0));
+    transform-origin: 100% 50%;
+    pointer-events: none;
+}
+
+/* 7. Smooth accordions (progressive: unsupported browsers stay instant). */
+details {
+    interpolate-size: allow-keywords;
+}
+
+details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size var(--dur-enter) var(--ease-snap), content-visibility var(--dur-enter) var(--ease-snap);
+    transition-behavior: allow-discrete;
+}
+
+details[open]::details-content {
+    block-size: auto;
+}
+
+/* 8. Shared-element header morph between pages (ADR-021 extension). */
+.page-header {
+    view-transition-name: kabin-pagehead;
+}
+
+::view-transition-group(kabin-pagehead) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-snap);
+}
+
+/* 9. Link underline sweep (transform) replacing text-decoration flash. */
+.text-link {
+    position: relative;
+}
+
+.text-link::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 12px;
+    inset-inline-end: 12px;
+    inset-block-end: 5px;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    transition: transform 260ms var(--ease-snap);
+    pointer-events: none;
+}
+
+.text-link:hover::after {
+    transform: scaleX(1);
+}
+
+.text-link:hover {
+    text-decoration: none;
+}
+
+/* 10. Active nav item settles in on each page load. */
+@keyframes kabin-nav-in {
+    from { opacity: 0.55; transform: translateX(10px) scale(0.97); }
+}
+
+html:not(.vt-active) .nav-link[aria-current="page"] {
+    animation: kabin-nav-in var(--dur-enter) var(--ease-snap) backwards;
+}
+

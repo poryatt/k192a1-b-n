@@ -1,0 +1,582 @@
+/* --------------------------------------------------------------------------
+ * «جانِ کابین» — v8 motion system (ADR-028)
+ * Shared motion tokens, the active-nav shared element with View Transitions,
+ * Alpine.js local transition classes, tactile press states, and a layered
+ * living ambient (aurora veil + breathing orbs + dashboard aura). Every
+ * perpetual path animates transform/opacity only; the global reduced-motion
+ * kill-switch above disables all of it, and reduced-transparency hides the
+ * ambient layer altogether.
+ * -------------------------------------------------------------------------- */
+
+:root {
+    --motion-enter: 320ms;
+    --motion-exit: 180ms;
+    --motion-fade-enter: 220ms;
+    --motion-fade-exit: 160ms;
+    --motion-swap: 150ms;
+    --motion-press: 120ms;
+    --motion-ambient-a: 19s;
+    --motion-ambient-b: 23s;
+    --motion-ambient-c: 27s;
+    --motion-aurora: 44s;
+    --motion-glow: 17s;
+    --motion-glow-a: 13s;
+    --motion-glow-b: 19s;
+    --motion-glow-c: 29s;
+    --motion-glow-delay-a: -4s;
+    --motion-glow-delay-b: -9s;
+    --motion-glow-delay-c: -15s;
+    --motion-aura: 18s;
+    --glass-alpha-lit: 0.76;
+    /* Final conservative motion tokens (ADR-029 F5); values match the
+     * literals they replace so computed styles are unchanged. */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-press: 120ms;
+    --dur-swap: 150ms;
+    --dur-fade: 160ms;
+    --dur-enter: 320ms;
+    --dur-exit: 180ms;
+    --dur-hover: 240ms;
+}
+
+/* 1. Sidebar active indicator — the shared element between pages.
+ * The gradient pill lives in its own isolated layer so it can carry a
+ * view-transition-name and glide from the old nav item to the new one
+ * instead of blinking out and reappearing. */
+.nav-link {
+    isolation: isolate;
+}
+
+.nav-link__indicator {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+        linear-gradient(110deg, rgba(255, 255, 255, 0.16), transparent 46%),
+        linear-gradient(135deg, #1a4d54, var(--action-hover));
+    box-shadow:
+        0 12px 26px -12px rgba(20, 184, 166, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-standard);
+}
+
+.nav-link.is-active > .nav-link__indicator,
+.nav-link[aria-current="page"] > .nav-link__indicator {
+    opacity: 1;
+    view-transition-name: none;
+}
+
+/* ADR-029 F1: the whole active link (pill + icon + label) is the shared
+ * element, so the moving snapshot always carries its own readable label
+ * instead of an opaque pill painting over the target link's text. */
+.nav-link[aria-current="page"] {
+    view-transition-name: kabin-nav-active;
+}
+
+.nav-link.is-active,
+.nav-link[aria-current="page"] {
+    background: transparent;
+    box-shadow: none;
+}
+
+::view-transition-group(kabin-nav-active) {
+    animation-duration: 360ms;
+    animation-timing-function: var(--ease-snap);
+}
+
+::view-transition-old(kabin-nav-active),
+::view-transition-new(kabin-nav-active) {
+    block-size: 100%;
+    object-fit: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(kabin-nav-active) {
+    animation: kabin-nav-vt-out var(--dur-fade) linear both;
+}
+
+::view-transition-new(kabin-nav-active) {
+    animation: kabin-nav-vt-in 240ms var(--ease-standard) both;
+}
+
+@keyframes kabin-nav-vt-out {
+    to { opacity: 0; }
+}
+
+@keyframes kabin-nav-vt-in {
+    from { opacity: 0; }
+}
+
+/* ADR-029 F1: the incoming sidebar snapshot has a transparent hole where
+ * the new active link's shared snapshot lives. Keep the outgoing sidebar
+ * snapshot opaque underneath while the incoming one fades in, so the
+ * destination label stays readable (through the hole) until the gliding
+ * active-link snapshot arrives carrying its own label. */
+::view-transition-old(kabin-sidebar),
+::view-transition-new(kabin-sidebar) {
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(kabin-sidebar) {
+    animation: none;
+    opacity: 1;
+}
+
+::view-transition-new(kabin-sidebar) {
+    animation: kabin-sidebar-vt-in 200ms linear both;
+}
+
+@keyframes kabin-sidebar-vt-in {
+    from { opacity: 0; }
+}
+
+/* 2. Alpine.js local transitions (class hooks passed to x-transition). */
+.motion-pop-enter {
+    transition:
+        opacity var(--motion-enter) var(--ease-snap),
+        transform var(--motion-enter) var(--ease-snap);
+}
+
+.motion-pop-enter-start {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+}
+
+.motion-pop-enter-end {
+    opacity: 1;
+    transform: none;
+}
+
+.motion-pop-leave {
+    transition:
+        opacity var(--motion-exit) var(--ease-standard),
+        transform var(--motion-exit) var(--ease-standard);
+}
+
+.motion-pop-leave-start {
+    opacity: 1;
+    transform: none;
+}
+
+.motion-pop-leave-end {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+}
+
+.motion-fade-enter {
+    transition: opacity var(--motion-fade-enter) var(--ease-snap);
+}
+
+.motion-fade-enter-start {
+    opacity: 0;
+}
+
+.motion-fade-enter-end {
+    opacity: 1;
+}
+
+.motion-fade-leave {
+    transition: opacity var(--motion-fade-exit) var(--ease-standard);
+}
+
+.motion-fade-leave-start {
+    opacity: 1;
+}
+
+.motion-fade-leave-end {
+    opacity: 0;
+}
+
+.motion-swap-enter {
+    transition: opacity var(--motion-swap) var(--ease-standard);
+}
+
+.motion-swap-enter-start {
+    opacity: 0;
+}
+
+.motion-swap-enter-end {
+    opacity: 1;
+}
+
+.motion-swap-leave {
+    transition: opacity var(--motion-press) linear;
+}
+
+.motion-swap-leave-start {
+    opacity: 1;
+}
+
+.motion-swap-leave-end {
+    opacity: 0;
+}
+
+/* These panels used one-shot CSS entrances before Alpine owned the toggle. */
+.notif__panel,
+.sidebar-overlay {
+    animation: none;
+}
+
+/* 3. Tactile press states: quick squeeze, silky release. */
+.btn:not(:disabled):active,
+.icon-button:not(:disabled):active {
+    transform: translateY(0) scale(0.96);
+    transition-duration: var(--motion-press);
+    transition-timing-function: var(--ease-standard);
+}
+
+/* 4. Ambient layer: slow aurora veil behind the orbs. */
+.ambient::before {
+    content: "";
+    position: absolute;
+    inset: -22%;
+    background:
+        radial-gradient(42% 38% at 22% 28%, rgba(20, 184, 166, 0.14), transparent 70%),
+        radial-gradient(36% 34% at 78% 62%, rgba(45, 212, 191, 0.1), transparent 72%),
+        radial-gradient(30% 30% at 55% 88%, rgba(245, 158, 11, 0.07), transparent 70%);
+    opacity: 0.8;
+    pointer-events: none;
+    animation: kabin-aurora-drift var(--motion-aurora) ease-in-out infinite alternate;
+}
+
+@keyframes kabin-aurora-drift {
+    0% {
+        transform: translate3d(-2.5%, -1.5%, 0) rotate(0deg) scale(1);
+        opacity: 0.7;
+    }
+    50% { opacity: 0.95; }
+    100% {
+        transform: translate3d(2.5%, 2%, 0) rotate(4deg) scale(1.08);
+        opacity: 0.8;
+    }
+}
+
+/* Orbs now breathe in opacity while still riding the JS parallax vars. */
+.ambient__orb {
+    --orb-alpha: 0.6;
+}
+
+@keyframes kabin-ambient-a {
+    0% {
+        transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1);
+        opacity: var(--orb-alpha, 0.6);
+    }
+    50% { opacity: calc(var(--orb-alpha, 0.6) + 0.12); }
+    100% {
+        transform: translate3d(calc(var(--orb-x, 0px) - 72px), calc(var(--orb-y, 0px) + 46px), 0) scale(1.14);
+        opacity: var(--orb-alpha, 0.6);
+    }
+}
+
+@keyframes kabin-ambient-b {
+    0% {
+        transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1.08);
+        opacity: var(--orb-alpha, 0.6);
+    }
+    50% { opacity: calc(var(--orb-alpha, 0.6) + 0.1); }
+    100% {
+        transform: translate3d(calc(var(--orb-x, 0px) + 56px), calc(var(--orb-y, 0px) - 50px), 0) scale(0.96);
+        opacity: var(--orb-alpha, 0.6);
+    }
+}
+
+.ambient__orb--jade {
+    animation: kabin-ambient-a var(--motion-ambient-a) ease-in-out infinite alternate;
+}
+
+.ambient__orb--amber {
+    animation: kabin-ambient-b var(--motion-ambient-b) ease-in-out infinite alternate;
+}
+
+.ambient__orb--teal {
+    animation: kabin-ambient-a var(--motion-ambient-c) ease-in-out infinite alternate-reverse;
+}
+
+html[data-theme="dark"] .ambient__orb {
+    --orb-alpha: 0.52;
+}
+
+/* Hero green glow breathes slowly inside the header clip. */
+.page-header::before {
+    animation: kabin-header-glow var(--motion-glow) ease-in-out infinite alternate;
+}
+
+@keyframes kabin-header-glow {
+    0% {
+        transform: translate3d(-12px, 10px, 0) scale(1);
+        opacity: 0.72;
+    }
+    100% {
+        transform: translate3d(16px, -6px, 0) scale(1.16);
+        opacity: 1;
+    }
+}
+
+/* Dashboard aura: a soft green light drifting behind the cards. */
+.dashboard-grid {
+    position: relative;
+    isolation: isolate;
+}
+
+.dashboard-grid::before {
+    content: "";
+    position: absolute;
+    inset: -24px -200px -16px;
+    z-index: -1;
+    border-radius: 34px;
+    background:
+        radial-gradient(22% 25% at 78% 30%, rgba(20, 184, 166, 0.34), transparent),
+        radial-gradient(25% 27% at 25% 32%, rgba(45, 212, 191, 0.24), transparent),
+        radial-gradient(45% 29% at 50% 34%, rgba(13, 111, 120, 0.12), transparent);
+    opacity: 0.9;
+    pointer-events: none;
+    animation: kabin-dashboard-aura var(--motion-aura) ease-in-out infinite alternate;
+}
+
+@keyframes kabin-dashboard-aura {
+    0% {
+        transform: translate3d(-36px, 24px, 0) scale(0.96);
+        opacity: 0.62;
+    }
+    50% {
+        transform: translate3d(0px, -24px, 0) scale(1.03);
+        opacity: 0.84;
+    }
+    100% {
+        transform: translate3d(36px, 24px, 0) scale(1.10);
+        opacity: 1;
+    }
+}
+
+/* 5. Hero glow field (ADR-029 F2): scoped to .page-header--glow heroes.
+ * Three out-of-phase organic blobs replace the single ping-pong ::before
+ * glow on those two pages; other pages keep the ::before glow unchanged.
+ * Only transform/opacity animate; no will-change, no blur animation. */
+.page-header--glow::before {
+    display: none;
+    animation: none;
+}
+
+.page-header--glow > .page-header__text,
+.page-header--glow > .page-header__actions {
+    position: relative;
+    z-index: 1;
+}
+
+.glow-field {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.glow-field__blob {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.glow-field__blob--a {
+    inline-size: 340px;
+    block-size: 340px;
+    inset-inline-start: 4%;
+    inset-block-start: -105px;
+    background: radial-gradient(circle closest-side, rgba(20, 184, 166, 0.38), transparent 100%);
+    animation: kabin-glow-a var(--motion-glow-a) ease-in-out var(--motion-glow-delay-a) infinite;
+}
+
+.glow-field__blob--b {
+    inline-size: 280px;
+    block-size: 280px;
+    inset-inline-end: 2%;
+    inset-block-end: -70px;
+    background: radial-gradient(circle closest-side, rgba(45, 212, 191, 0.3), transparent 100%);
+    animation: kabin-glow-b var(--motion-glow-b) ease-in-out var(--motion-glow-delay-b) infinite;
+}
+
+.glow-field__blob--c {
+    inline-size: 220px;
+    block-size: 220px;
+    inset-inline-start: 42%;
+    inset-block-start: -30px;
+    background: radial-gradient(circle closest-side, rgba(13, 111, 120, 0.22), transparent 100%);
+    animation: kabin-glow-c var(--motion-glow-c) ease-in-out var(--motion-glow-delay-c) infinite;
+}
+
+@keyframes kabin-glow-a {
+    0% {
+        transform: translate3d(-70px, 0px, 0) scale(0.96);
+        opacity: 0.78;
+    }
+    25% {
+        transform: translate3d(0px, -25px, 0) scale(1.04);
+        opacity: 0.88;
+    }
+    50% {
+        transform: translate3d(70px, 0px, 0) scale(1.10);
+        opacity: 0.96;
+    }
+    75% {
+        transform: translate3d(0px, 25px, 0) scale(1.02);
+        opacity: 0.86;
+    }
+    100% {
+        transform: translate3d(-70px, 0px, 0) scale(0.96);
+        opacity: 0.78;
+    }
+}
+
+@keyframes kabin-glow-b {
+    0% {
+        transform: translate3d(-84px, 0px, 0) scale(0.96);
+        opacity: 0.74;
+    }
+    25% {
+        transform: translate3d(0px, -30px, 0) scale(1.08);
+        opacity: 0.86;
+    }
+    50% {
+        transform: translate3d(84px, 0px, 0) scale(1.18);
+        opacity: 0.94;
+    }
+    75% {
+        transform: translate3d(0px, 30px, 0) scale(1.06);
+        opacity: 0.84;
+    }
+    100% {
+        transform: translate3d(-84px, 0px, 0) scale(0.96);
+        opacity: 0.74;
+    }
+}
+
+@keyframes kabin-glow-c {
+    0% {
+        transform: translate3d(-76px, 0px, 0) scale(0.94);
+        opacity: 0.72;
+    }
+    25% {
+        transform: translate3d(0px, -28px, 0) scale(1.06);
+        opacity: 0.88;
+    }
+    50% {
+        transform: translate3d(76px, 0px, 0) scale(1.16);
+        opacity: 0.94;
+    }
+    75% {
+        transform: translate3d(0px, 28px, 0) scale(1.04);
+        opacity: 0.80;
+    }
+    100% {
+        transform: translate3d(-76px, 0px, 0) scale(0.94);
+        opacity: 0.72;
+    }
+}
+
+/* Scoped translucency: only the dashboard grid cards and metric cards let
+ * the raised aura read through; --glass stays untouched globally. */
+.dashboard-grid .card,
+.metric-band .metric {
+    background: rgba(255, 255, 255, var(--glass-alpha-lit));
+}
+
+html[data-theme="dark"] .dashboard-grid .card,
+html[data-theme="dark"] .metric-band .metric {
+    background: rgba(16, 30, 35, var(--glass-alpha-lit));
+}
+
+/* Dark theme scales glow alphas by 0.8. */
+html[data-theme="dark"] .glow-field__blob--a {
+    background: radial-gradient(circle closest-side, rgba(20, 184, 166, 0.304), transparent 100%);
+}
+
+html[data-theme="dark"] .glow-field__blob--b {
+    background: radial-gradient(circle closest-side, rgba(45, 212, 191, 0.24), transparent 100%);
+}
+
+html[data-theme="dark"] .glow-field__blob--c {
+    background: radial-gradient(circle closest-side, rgba(13, 111, 120, 0.176), transparent 100%);
+}
+
+html[data-theme="dark"] .dashboard-grid::before {
+    background:
+        radial-gradient(22% 25% at 78% 30%, rgba(20, 184, 166, 0.272), transparent),
+        radial-gradient(25% 27% at 25% 32%, rgba(45, 212, 191, 0.192), transparent),
+        radial-gradient(45% 29% at 50% 34%, rgba(13, 111, 120, 0.096), transparent);
+}
+
+/* Reduced-motion notice (ADR-029 F4): fixed bottom-inline-start toast built
+ * on .alert + existing Alpine motion-pop-* hooks. Never affects layout. */
+.motion-notice {
+    position: fixed;
+    inset-inline-start: var(--space-4);
+    inset-block-end: var(--space-4);
+    z-index: 90;
+    align-items: center;
+    max-inline-size: min(460px, calc(100vw - 2 * var(--space-4)));
+    margin: 0;
+}
+
+.motion-notice .alert__body {
+    color: inherit;
+    opacity: 1;
+}
+
+.motion-notice__dismiss {
+    flex: none;
+}
+
+html[data-theme="dark"] .motion-notice {
+    border-color: rgba(109, 185, 232, 0.35);
+    background: var(--info-soft);
+    color: #cfe7f7;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .glow-field {
+        display: none;
+    }
+
+    .dashboard-grid .card,
+    .metric-band .metric,
+    html[data-theme="dark"] .dashboard-grid .card,
+    html[data-theme="dark"] .metric-band .metric {
+        background: var(--surface);
+    }
+
+    .motion-notice {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+@media print {
+    .glow-field,
+    .motion-notice {
+        display: none !important;
+    }
+
+    .dashboard-grid .card,
+    .metric-band .metric,
+    html[data-theme="dark"] .dashboard-grid .card,
+    html[data-theme="dark"] .metric-band .metric {
+        background: #ffffff;
+    }
+
+    .page-header::before,
+    .dashboard-grid::before {
+        animation: none !important;
+    }
+
+    .dashboard-grid::before {
+        display: none !important;
+    }
+}

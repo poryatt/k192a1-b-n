@@ -1,0 +1,307 @@
+/* --------------------------------------------------------------------------
+ * Collapsible sidebar: icon rail (ADR-024)
+ * Desktop-only (≥1024px); the mobile drawer always stays full-width and
+ * the toggle is hidden there. State lives on <html> so the --sidebar-width
+ * token drives both the rail and the frame margin, synced by one variable.
+ * Persisted in localStorage by layouts/app.blade.php (pre-paint restore).
+ * -------------------------------------------------------------------------- */
+
+html.sidebar-collapsed {
+    --sidebar-width: 88px;
+}
+
+.sidebar-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-block-size: 40px;
+    padding-inline: var(--space-3);
+    margin-block-end: var(--space-4);
+    border: 1px solid rgba(219, 233, 231, 0.16);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--rail-text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    transition: background var(--motion-base) var(--ease-spring),
+        transform var(--motion-base) var(--ease-spring);
+}
+
+.sidebar-toggle:hover {
+    background: var(--rail-soft);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.sidebar-toggle .icon {
+    transition: transform 280ms var(--ease-snap);
+}
+
+.nav-link {
+    position: relative;
+}
+
+@media (max-width: 1023px) {
+    .sidebar-toggle {
+        display: none;
+    }
+
+    html.sidebar-collapsed {
+        --sidebar-width: 272px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .sidebar {
+        overflow-x: hidden;
+        transition: width 280ms var(--ease-snap);
+    }
+
+    .app-frame {
+        transition: margin-inline-start 280ms var(--ease-snap);
+    }
+
+    html.sidebar-collapsed .sidebar {
+        padding-inline: 12px;
+    }
+
+    html.sidebar-collapsed .sidebar__brand {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    html.sidebar-collapsed .brand-copy {
+        display: none;
+    }
+
+    html.sidebar-collapsed .nav-group__label {
+        display: none;
+    }
+
+    html.sidebar-collapsed .nav-group {
+        border-block-start: 1px solid rgba(219, 233, 231, 0.12);
+        padding-block-start: var(--space-3);
+    }
+
+    html.sidebar-collapsed .sidebar__nav .nav-group:first-child {
+        border-block-start: 0;
+        padding-block-start: 0;
+    }
+
+    html.sidebar-collapsed .nav-link {
+        justify-content: center;
+        inline-size: 52px;
+        block-size: 52px;
+        min-block-size: 52px;
+        padding: 0;
+        margin-inline: auto;
+    }
+
+    /* Label leaves the layout but keeps its accessible name. */
+    html.sidebar-collapsed .nav-link > .nav-link__label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    html.sidebar-collapsed .workspace-card {
+        display: none;
+    }
+
+    html.sidebar-collapsed .user-card {
+        flex-direction: column;
+        gap: var(--space-2);
+        padding-inline: 0;
+    }
+
+    html.sidebar-collapsed .user-card__meta {
+        display: none;
+    }
+
+    html.sidebar-collapsed .sidebar-toggle {
+        justify-content: center;
+        inline-size: 52px;
+        padding: 0;
+        margin-inline: auto;
+    }
+
+    html.sidebar-collapsed .sidebar-toggle__label {
+        display: none;
+    }
+
+    html.sidebar-collapsed .sidebar-toggle .icon {
+        transform: rotate(180deg);
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * Sidebar spring choreography (ADR-024 extension)
+ * Container: one shared overshoot curve drives rail width + frame margin
+ * together, so content and rail move as a single surface. Labels use
+ * asymmetric destination-state transitions: fast ease-in exit when
+ * collapsing, delayed spring entrance when expanding. Interruptible by
+ * construction (CSS transitions retarget from the current value).
+ * -------------------------------------------------------------------------- */
+
+:root {
+    --ease-outback-soft: cubic-bezier(0.3, 1.18, 0.4, 1);
+    --ease-outback: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+@media (min-width: 1024px) {
+    .sidebar {
+        transition: width 480ms var(--ease-outback-soft);
+    }
+
+    .app-frame {
+        transition: margin-inline-start 480ms var(--ease-outback-soft);
+    }
+
+    /* Brand copy: shrinks away on collapse, springs back on expand. */
+    .brand-copy {
+        overflow: hidden;
+        max-inline-size: 11rem;
+        transition: opacity 260ms ease-out 150ms,
+            transform 380ms var(--ease-spring) 120ms,
+            max-inline-size 440ms var(--ease-outback-soft) 40ms;
+    }
+
+    html.sidebar-collapsed .brand-copy {
+        display: grid;
+        opacity: 0;
+        transform: translateX(8px);
+        max-inline-size: 0;
+        transition: opacity 130ms ease-in, transform 170ms ease-in,
+            max-inline-size 240ms ease-in;
+    }
+
+    /* Nav labels: flex-space collapse (no display pop, name stays readable). */
+    .nav-link > .nav-link__label {
+        position: static;
+        clip-path: none;
+        inline-size: auto;
+        block-size: auto;
+        min-inline-size: 0;
+        max-inline-size: 10rem;
+        overflow: hidden;
+        white-space: nowrap;
+        opacity: 1;
+        transition: opacity 280ms ease-out 170ms,
+            transform 340ms var(--ease-spring) 140ms,
+            max-inline-size 440ms var(--ease-outback-soft) 50ms;
+    }
+
+    html.sidebar-collapsed .nav-link > .nav-link__label {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        clip-path: none;
+        opacity: 0;
+        transform: translateX(-8px);
+        max-inline-size: 0;
+        transition: opacity 120ms ease-in, transform 150ms ease-in,
+            max-inline-size 220ms ease-in;
+    }
+
+    /* Group labels + group spacing collapse together. */
+    .nav-group {
+        transition: padding-block-start 440ms var(--ease-outback-soft);
+    }
+
+    .nav-group__label {
+        display: block;
+        overflow: hidden;
+        max-block-size: 2rem;
+        transition: opacity 240ms ease-out 160ms,
+            max-block-size 380ms var(--ease-outback-soft) 60ms,
+            margin-block-end 380ms var(--ease-outback-soft) 60ms;
+    }
+
+    html.sidebar-collapsed .nav-group__label {
+        display: block;
+        opacity: 0;
+        max-block-size: 0;
+        margin-block-end: 0;
+        transition: opacity 120ms ease-in, max-block-size 200ms ease-in,
+            margin-block-end 200ms ease-in;
+    }
+
+    /* Workspace card melts away / springs back. */
+    .workspace-card {
+        overflow: hidden;
+        max-block-size: 12rem;
+        transition: opacity 280ms ease-out 150ms,
+            transform 380ms var(--ease-spring) 120ms,
+            max-block-size 460ms var(--ease-outback-soft) 30ms,
+            padding-block 460ms var(--ease-outback-soft) 30ms;
+    }
+
+    html.sidebar-collapsed .workspace-card {
+        display: block;
+        opacity: 0;
+        transform: translateY(8px);
+        max-block-size: 0;
+        padding-block: 0;
+        border-width: 0;
+        pointer-events: none;
+        transition: opacity 130ms ease-in, transform 170ms ease-in,
+            max-block-size 240ms ease-in, padding-block 240ms ease-in;
+    }
+
+    /* User meta collapses like a nav label. */
+    .user-card__meta {
+        overflow: hidden;
+        white-space: nowrap;
+        max-inline-size: 8rem;
+        transition: opacity 260ms ease-out 170ms,
+            max-inline-size 420ms var(--ease-outback-soft) 50ms;
+    }
+
+    html.sidebar-collapsed .user-card__meta {
+        display: grid;
+        opacity: 0;
+        max-inline-size: 0;
+        transition: opacity 120ms ease-in, max-inline-size 220ms ease-in;
+    }
+
+    /* Toggle label + chevron spring. */
+    .sidebar-toggle__label {
+        overflow: hidden;
+        white-space: nowrap;
+        max-inline-size: 6rem;
+        transition: opacity 240ms ease-out 150ms,
+            max-inline-size 400ms var(--ease-outback-soft) 40ms;
+    }
+
+    html.sidebar-collapsed .sidebar-toggle__label {
+        display: block;
+        opacity: 0;
+        max-inline-size: 0;
+        transition: opacity 110ms ease-in, max-inline-size 200ms ease-in;
+    }
+
+    .sidebar-toggle .icon {
+        transition: transform 520ms var(--ease-outback);
+    }
+
+    /* Icons cascade in on expand (animation replays when the class lifts). */
+    html:not(.sidebar-collapsed) .nav-link .icon {
+        animation: kabin-icon-in 380ms var(--ease-spring) backwards;
+    }
+
+    .sidebar__nav .nav-link:nth-child(3) .icon { animation-delay: 35ms; }
+    .sidebar__nav .nav-link:nth-child(4) .icon { animation-delay: 70ms; }
+    .sidebar__nav .nav-link:nth-child(5) .icon { animation-delay: 105ms; }
+    .sidebar__nav .nav-link:nth-child(6) .icon { animation-delay: 140ms; }
+    .sidebar__nav .nav-link:nth-child(n + 7) .icon { animation-delay: 175ms; }
+}
+
+@keyframes kabin-icon-in {
+    from { opacity: 0.35; transform: scale(0.6); }
+}
+
