@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-15
 - **Status:** Accepted (implemented) — owner-directed follow-up to ADR-020
-- **Related:** ADR-020 (floaty overhaul), [`DESIGN.md`](../../DESIGN.md) §7
+- **Related:** ADR-020 (floaty overhaul), [`DESIGN.md`](../DESIGN.md) §7
 
 ## Context
 

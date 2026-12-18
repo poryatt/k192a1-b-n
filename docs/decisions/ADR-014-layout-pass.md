@@ -3,7 +3,7 @@
 - **Date:** 2026-12-13
 - **Status:** Accepted (implemented)
 - **Supersedes:** nothing
-- **Related:** ADR-005 (Blade + Bootstrap RTL), ADR-013 (typography foundation), [`DESIGN.md`](../../DESIGN.md), [`docs/testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)
+- **Related:** ADR-005 (Blade + Bootstrap RTL), ADR-013 (typography foundation), [`DESIGN.md`](../DESIGN.md), [`docs/testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)
 
 ## 1. Context
 

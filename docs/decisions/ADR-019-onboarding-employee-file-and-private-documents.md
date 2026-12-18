@@ -4,7 +4,7 @@
 - **Status:** Implemented for the non-production prototype on `lane/W1-PEOPLE-01` (F01/F02 completion); owner review pending; MySQL 8.4 run **not performed, not claimed**
 - **Supersedes:** nothing
 - **Extends:** ADR-003 (database), ADR-004 (effective-dated rules and immutability), ADR-006 (security/tenancy/audit), ADR-007 (environment claims), ADR-016 (identity hardening)
-- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F01/F02, [`docs/handoff/CURRENT_STATE.md`](../handoff/CURRENT_STATE.md), [`docs/handoff/KNOWN_ISSUES.md`](../handoff/KNOWN_ISSUES.md), [`docs/validation/RULE_SOURCE_REGISTER.md`](../validation/RULE_SOURCE_REGISTER.md) R-1405-017
+- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F01/F02, [`docs/archive/handoff/CURRENT_STATE.md`](../archive/handoff/CURRENT_STATE.md), [`docs/archive/handoff/KNOWN_ISSUES.md`](../archive/handoff/KNOWN_ISSUES.md), [`docs/validation/RULE_SOURCE_REGISTER.md`](../validation/RULE_SOURCE_REGISTER.md) R-1405-017
 
 ## 1. Context
 

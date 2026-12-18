@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-15
 - **Status:** Accepted (implemented) — owner-directed follow-up to ADR-020/021 ("more motion and smoothness")
-- **Related:** ADR-020, ADR-021, [`DESIGN.md`](../../DESIGN.md) §7, `public/js/motion.js`
+- **Related:** ADR-020, ADR-021, [`DESIGN.md`](../DESIGN.md) §7, `public/js/motion.js`
 
 ## Context
 

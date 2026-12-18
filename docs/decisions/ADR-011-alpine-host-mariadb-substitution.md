@@ -90,4 +90,4 @@ A read-only inspection corrected the earlier assumption that this was a containe
 - `/home/project`, `/var/lib/mysql`, `.env`, Apache/MariaDB configs, and all packages are therefore in RAM and do not survive a reboot.
 - Network: `eth0 192.168.184.131/24`, gateway `192.168.184.2` (VMware NAT); Apache listens on ports 80 and 8080; MariaDB on loopback only; no guest firewall.
 
-The persistence plan (install Alpine to `/dev/sda`, optional second disk for backups, Windows access) is in [`../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../INFRASTRUCTURE_ASSESSMENT_2026-12-13.md). **No disk change has been executed; it awaits owner approval.**
+The persistence plan (install Alpine to `/dev/sda`, optional second disk for backups, Windows access) is in [`../archive/misc/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md`](../archive/misc/INFRASTRUCTURE_ASSESSMENT_2026-12-13.md). **No disk change has been executed; it awaits owner approval.**

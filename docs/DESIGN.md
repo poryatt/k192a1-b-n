@@ -70,7 +70,7 @@ Weight tokens: `400` regular, `500` medium labels/navigation, `600` semibold but
 - Numbers use tabular figures (`font-variant-numeric: tabular-nums`) in tables, monetary values, dates and stats.
 - Body copy never below 16px outside table meta, labels and hints.
 - Latin digits remain in inputs, identifiers and codes; do not force Persian digits into technical values.
-- Source, hash, licence and update steps: [`docs/TYPOGRAPHY.md`](docs/TYPOGRAPHY.md) and `public/fonts/vazirmatn/SOURCE.md`.
+- Source, hash, licence and update steps: [`docs/TYPOGRAPHY.md`](TYPOGRAPHY.md) and `public/fonts/vazirmatn/SOURCE.md`.
 
 ## 3. Spacing and layout
 

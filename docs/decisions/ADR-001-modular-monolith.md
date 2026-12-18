@@ -1,3 +1,5 @@
+> Superseded in part by ADR-029 (folder structure). Rewritten in cleanup Part 7.
+
 # ADR-001: Modular Monolith and Module Boundaries
 
 - **Status:** Proposed

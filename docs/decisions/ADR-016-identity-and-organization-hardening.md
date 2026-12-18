@@ -4,7 +4,7 @@
 - **Status:** Implemented for the non-production prototype; MySQL 8.4 acceptance run **blocked, not claimed**
 - **Supersedes:** nothing
 - **Extends:** ADR-006 (security/tenancy/audit), ADR-012 (prototype slice)
-- **Related:** [`docs/SECURITY.md`](../SECURITY.md), [`docs/plans/IMPLEMENTATION_PLAN.md`](../plans/IMPLEMENTATION_PLAN.md) P2-02b, [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md)
+- **Related:** [`docs/SECURITY.md`](../SECURITY.md), [`docs/archive/plans/IMPLEMENTATION_PLAN.md`](../archive/plans/IMPLEMENTATION_PLAN.md) P2-02b, [`docs/validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md)
 
 ## 1. Context
 

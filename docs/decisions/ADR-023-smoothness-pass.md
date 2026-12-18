@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-15
 - **Status:** Accepted (implemented) — owner follow-up: "more smoother, more animation, still really janky"
-- **Related:** ADR-020/021/022, [`DESIGN.md`](../../DESIGN.md) §7
+- **Related:** ADR-020/021/022, [`DESIGN.md`](../DESIGN.md) §7
 
 ## Diagnosis (measured, not guessed)
 

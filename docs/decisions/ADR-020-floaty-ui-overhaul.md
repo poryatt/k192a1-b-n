@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-15
 - **Status:** Accepted (implemented) — owner-directed
-- **Related:** ADR-005 (Blade + Bootstrap RTL), ADR-013 (typography), ADR-014 (layout pass), [`DESIGN.md`](../../DESIGN.md)
+- **Related:** ADR-005 (Blade + Bootstrap RTL), ADR-013 (typography), ADR-014 (layout pass), [`DESIGN.md`](../DESIGN.md)
 
 ## 1. Context
 

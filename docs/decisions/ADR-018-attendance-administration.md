@@ -4,7 +4,7 @@
 - **Status:** Implemented for the non-production prototype (P2-04a slice; extends F04/F05/F06/F07); MySQL 8.4 acceptance run **blocked, not claimed**
 - **Supersedes:** nothing
 - **Extends:** ADR-004 (effective-dated rules and immutability), ADR-006 (security/tenancy/audit), ADR-007 (environment claims), ADR-016 (identity hardening), ADR-017 (attendance import, periods and preflight)
-- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F04–F07, [`docs/plans/IMPLEMENTATION_PLAN.md`](../plans/IMPLEMENTATION_PLAN.md) P2-04a, [`docs/validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md)
+- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F04–F07, [`docs/archive/plans/IMPLEMENTATION_PLAN.md`](../archive/plans/IMPLEMENTATION_PLAN.md) P2-04a, [`docs/validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md)
 
 ## 1. Context
 

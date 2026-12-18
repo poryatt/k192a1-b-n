@@ -4,7 +4,7 @@
 - **Status:** Implemented for the non-production prototype (P2-04 slice; F04/F05/F06/F07 partial); MySQL 8.4 acceptance run **blocked, not claimed**. **Later extended by ADR-018 (P2-04a)**, which added period close/reopen, batch void, accepted-day correction, overnight shifts, day pagination and write throttling; the gaps listed below reflect the P2-04 state at the time.
 - **Supersedes:** nothing
 - **Extends:** ADR-004 (effective-dated rules and immutability), ADR-006 (security/tenancy/audit), ADR-012 (prototype slice), ADR-015 (effective-dated pay), ADR-016 (identity hardening)
-- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F04–F07, [`docs/plans/IMPLEMENTATION_PLAN.md`](../plans/IMPLEMENTATION_PLAN.md) P2-04, [`docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md), ADR-018
+- **Related:** [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) F04–F07, [`docs/archive/plans/IMPLEMENTATION_PLAN.md`](../archive/plans/IMPLEMENTATION_PLAN.md) P2-04, [`docs/validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md`](../validation/P2-04_ATTENDANCE_EVIDENCE_2026-12-14.md), ADR-018
 
 ## 1. Context
 
