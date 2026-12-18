@@ -6279,6 +6279,13 @@ html[data-theme="dark"] .home-card:hover {
 .nav-link.is-active > .nav-link__indicator,
 .nav-link[aria-current="page"] > .nav-link__indicator {
     opacity: 1;
+    view-transition-name: none;
+}
+
+/* ADR-029 F1: the whole active link (pill + icon + label) is the shared
+ * element, so the moving snapshot always carries its own readable label
+ * instead of an opaque pill painting over the target link's text. */
+.nav-link[aria-current="page"] {
     view-transition-name: kabin-nav-active;
 }
 
@@ -6293,12 +6300,19 @@ html[data-theme="dark"] .home-card:hover {
     animation-timing-function: var(--ease-snap);
 }
 
+::view-transition-old(kabin-nav-active),
+::view-transition-new(kabin-nav-active) {
+    block-size: 100%;
+    object-fit: none;
+    mix-blend-mode: normal;
+}
+
 ::view-transition-old(kabin-nav-active) {
-    animation: kabin-nav-vt-out 150ms linear both;
+    animation: kabin-nav-vt-out 160ms linear both;
 }
 
 ::view-transition-new(kabin-nav-active) {
-    animation: kabin-nav-vt-in 260ms var(--ease-standard) both;
+    animation: kabin-nav-vt-in 240ms var(--ease-standard) both;
 }
 
 @keyframes kabin-nav-vt-out {
