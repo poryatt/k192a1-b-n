@@ -16,15 +16,17 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - Run tests: `php artisan test` (SQLite `:memory:` configured in `phpunit.xml`).
 - Check style: `vendor/bin/pint --test`; format a file: `vendor/bin/pint <path>`.
 - Local server: `php artisan serve`.
+- Build CSS: `php artisan assets:css` (concatenates `resources/css/*.css` in filename order into `public/css/app.css`); check freshness with `php artisan assets:css --check`.
 - Route snapshot: `php scripts/refactor/route-snapshot.php <output-file>`; compare with `docs/refactor/baseline/routes.txt`.
 
 ## Structure map
 
 - `app/Http/Controllers/` — root controllers plus `{Attendance,Auth,Leave,Organization,Settings,Time}/` domain sub-folders.
 - `app/Services/` — domain logic in `Payroll/Calculation`, `People`, `Rules`, and `Time` (e.g. `PayrollCalculator`, `ContractService`, `AttendanceImportService`, `AttendancePreflight`, `LeaveService`, `RulePackResolver`).
-- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`).
+- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `Audit/AuditMap` + `Audit/Map/*.php`), `app/View/Composers/ShellComposer.php`, `app/Console/Commands/BuildCss.php`.
 - `routes/web.php` and `routes/modules/{attendance,leave,onboarding,organization,people,time}.php`.
-- `resources/views/` — Blade templates. Served assets live in `public/{css,js,fonts,vendor,images}/`; main CSS is `public/css/app.css`.
+- `resources/css/` — ordered CSS source parts (`010-…` … `100-…`); build with `php artisan assets:css`; edit `resources/css/*`, never `public/css/app.css` by hand.
+- `resources/views/` — Blade templates (boot partial `partials/head-boot.blade.php`). Served assets live in `public/{css,js,fonts,vendor,images}/`; main CSS is the built `public/css/app.css`; layout scripts are `public/js/ui-common.js` (shared), `public/js/app-shell.js` (app shell), and `public/js/motion.js` (motion layer).
 - `database/{migrations,factories,seeders}/`; seeders include `DatabaseSeeder`, `DemoDataSeeder`, `RolesAndPermissionsSeeder`, `SyntheticRulePackSeeder`, `PerformanceSeeder`.
 - `tests/Feature/`, `tests/Unit/Payroll/`, fixtures in `tests/Fixtures/Payroll/`.
 - `scripts/{refactor,qa}/`; `docs/` (see docs map).
