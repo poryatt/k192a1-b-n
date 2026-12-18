@@ -252,6 +252,7 @@ pre,
 code {
     font-family: var(--font-mono);
     font-size: 0.875em;
+    color: var(--ink);
     background: var(--surface-sunken);
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
@@ -3136,6 +3137,12 @@ pre {
     font-size: var(--text-sm);
 }
 
+/* Metric cards now sit on translucent lit glass over the raised aura;
+ * ink-soft keeps meta text AA in both themes. */
+.metric-band .metric .metric__meta {
+    color: var(--ink-soft);
+}
+
 /* Readiness stepper: ledger rows, no connector drawing errors. */
 .stepper {
     display: grid;
@@ -4904,7 +4911,8 @@ html:not(.vt-active) .status-verdict li:nth-child(n + 8), html:not(.vt-active) .
         -webkit-backdrop-filter: none;
     }
 
-    .ambient {
+    .ambient,
+    .glow-field {
         display: none;
     }
 }
@@ -6174,6 +6182,34 @@ html[data-theme="dark"] .btn--secondary {
     color: var(--ink);
 }
 
+/* Dark primary actions and text links: white ink on the light-theme teal
+ * gradient / link teal falls below 4.5:1 on dark surfaces (ADR-029 A3). */
+html[data-theme="dark"] .btn--primary {
+    background: linear-gradient(135deg, #0f6d76, #0b5a62 58%, #08464c);
+}
+
+html[data-theme="dark"] .btn--primary:hover {
+    background: linear-gradient(135deg, #10757e, #0b5f66 58%, #07464c);
+}
+
+html[data-theme="dark"] .text-link {
+    color: #58c9d2;
+}
+
+html[data-theme="dark"] .text-link:hover {
+    color: #7bdfe6;
+}
+
+/* Next-step callout: the light-theme near-white gradient must not sit under
+ * light ink in dark theme. */
+html[data-theme="dark"] .next-step {
+    background: linear-gradient(120deg, rgba(23, 54, 60, 0.92), rgba(18, 39, 44, 0.78));
+}
+
+html[data-theme="dark"] .next-step__label {
+    color: #58c9d2;
+}
+
 html[data-theme="dark"] .icon-button {
     background: rgba(255, 255, 255, 0.07);
     color: var(--ink-soft);
@@ -6256,7 +6292,14 @@ html[data-theme="dark"] .home-card:hover {
     --motion-ambient-c: 27s;
     --motion-aurora: 44s;
     --motion-glow: 17s;
+    --motion-glow-a: 13s;
+    --motion-glow-b: 19s;
+    --motion-glow-c: 29s;
+    --motion-glow-delay-a: -4s;
+    --motion-glow-delay-b: -9s;
+    --motion-glow-delay-c: -15s;
     --motion-aura: 18s;
+    --glass-alpha-lit: 0.76;
 }
 
 /* 1. Sidebar active indicator — the shared element between pages.
@@ -6548,27 +6591,214 @@ html[data-theme="dark"] .ambient__orb {
     z-index: -1;
     border-radius: 34px;
     background:
-        radial-gradient(42% 46% at 82% 6%, rgba(20, 184, 166, 0.2), transparent 70%),
-        radial-gradient(36% 42% at 14% 96%, rgba(45, 212, 191, 0.14), transparent 72%),
-        radial-gradient(30% 34% at 55% 50%, rgba(13, 111, 120, 0.08), transparent 74%);
-    opacity: 0.85;
+        radial-gradient(60% 66% at 80% 6%, rgba(20, 184, 166, 0.34), transparent),
+        radial-gradient(56% 62% at 16% 28%, rgba(45, 212, 191, 0.24), transparent),
+        radial-gradient(48% 56% at 48% 18%, rgba(13, 111, 120, 0.12), transparent);
+    opacity: 0.9;
     pointer-events: none;
     animation: kabin-dashboard-aura var(--motion-aura) ease-in-out infinite alternate;
 }
 
 @keyframes kabin-dashboard-aura {
     0% {
-        transform: translate3d(-10px, -6px, 0) scale(1);
-        opacity: 0.65;
+        transform: translate3d(-36px, -24px, 0) scale(1);
+        opacity: 0.7;
     }
-    50% { opacity: 0.95; }
+    50% {
+        transform: translate3d(36px, 24px, 0) scale(1.08);
+        opacity: 1;
+    }
     100% {
-        transform: translate3d(12px, 8px, 0) scale(1.05);
+        transform: translate3d(8px, 24px, 0) scale(1.02);
+        opacity: 0.86;
+    }
+}
+
+/* 5. Hero glow field (ADR-029 F2): scoped to .page-header--glow heroes.
+ * Three out-of-phase organic blobs replace the single ping-pong ::before
+ * glow on those two pages; other pages keep the ::before glow unchanged.
+ * Only transform/opacity animate; no will-change, no blur animation. */
+.page-header--glow::before {
+    display: none;
+    animation: none;
+}
+
+.page-header--glow > .page-header__text,
+.page-header--glow > .page-header__actions {
+    position: relative;
+    z-index: 1;
+}
+
+.glow-field {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.glow-field__blob {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.glow-field__blob--a {
+    inline-size: 340px;
+    block-size: 340px;
+    inset-inline-start: 4%;
+    inset-block-start: -105px;
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.38), transparent 76%);
+    animation: kabin-glow-a var(--motion-glow-a) ease-in-out var(--motion-glow-delay-a) infinite;
+}
+
+.glow-field__blob--b {
+    inline-size: 280px;
+    block-size: 280px;
+    inset-inline-end: 2%;
+    inset-block-end: -70px;
+    background: radial-gradient(circle, rgba(45, 212, 191, 0.3), transparent 76%);
+    animation: kabin-glow-b var(--motion-glow-b) ease-in-out var(--motion-glow-delay-b) infinite;
+}
+
+.glow-field__blob--c {
+    inline-size: 220px;
+    block-size: 220px;
+    inset-inline-start: 42%;
+    inset-block-start: -30px;
+    background: radial-gradient(circle, rgba(13, 111, 120, 0.22), transparent 76%);
+    animation: kabin-glow-c var(--motion-glow-c) ease-in-out var(--motion-glow-delay-c) infinite;
+}
+
+@keyframes kabin-glow-a {
+    0% {
+        transform: translate3d(-96px, 32px, 0) scale(0.9);
+        opacity: 0.6;
+    }
+    25% {
+        transform: translate3d(-22px, -34px, 0) scale(1.1);
+        opacity: 0.94;
+    }
+    50% {
+        transform: translate3d(96px, 24px, 0) scale(1.24);
+        opacity: 0.74;
+    }
+    75% {
+        transform: translate3d(28px, -32px, 0) scale(1.04);
+        opacity: 1;
+    }
+    100% {
+        transform: translate3d(-96px, 32px, 0) scale(0.9);
+        opacity: 0.6;
+    }
+}
+
+@keyframes kabin-glow-b {
+    0% {
+        transform: translate3d(84px, -26px, 0) scale(1.02);
+        opacity: 0.7;
+    }
+    25% {
+        transform: translate3d(-36px, -38px, 0) scale(0.9);
+        opacity: 0.58;
+    }
+    50% {
+        transform: translate3d(-100px, 12px, 0) scale(1.18);
+        opacity: 0.96;
+    }
+    75% {
+        transform: translate3d(42px, 38px, 0) scale(1.25);
         opacity: 0.8;
+    }
+    100% {
+        transform: translate3d(84px, -26px, 0) scale(1.02);
+        opacity: 0.7;
+    }
+}
+
+@keyframes kabin-glow-c {
+    0% {
+        transform: translate3d(-86px, -30px, 0) scale(0.92);
+        opacity: 0.55;
+    }
+    25% {
+        transform: translate3d(18px, 30px, 0) scale(1.12);
+        opacity: 0.88;
+    }
+    50% {
+        transform: translate3d(86px, -24px, 0) scale(1.2);
+        opacity: 0.98;
+    }
+    75% {
+        transform: translate3d(-12px, 30px, 0) scale(1.02);
+        opacity: 0.72;
+    }
+    100% {
+        transform: translate3d(-86px, -30px, 0) scale(0.92);
+        opacity: 0.55;
+    }
+}
+
+/* Scoped translucency: only the dashboard grid cards and metric cards let
+ * the raised aura read through; --glass stays untouched globally. */
+.dashboard-grid .card,
+.metric-band .metric {
+    background: rgba(255, 255, 255, var(--glass-alpha-lit));
+}
+
+html[data-theme="dark"] .dashboard-grid .card,
+html[data-theme="dark"] .metric-band .metric {
+    background: rgba(16, 30, 35, var(--glass-alpha-lit));
+}
+
+/* Dark theme scales glow alphas by 0.8. */
+html[data-theme="dark"] .glow-field__blob--a {
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.304), transparent 76%);
+}
+
+html[data-theme="dark"] .glow-field__blob--b {
+    background: radial-gradient(circle, rgba(45, 212, 191, 0.24), transparent 76%);
+}
+
+html[data-theme="dark"] .glow-field__blob--c {
+    background: radial-gradient(circle, rgba(13, 111, 120, 0.176), transparent 76%);
+}
+
+html[data-theme="dark"] .dashboard-grid::before {
+    background:
+        radial-gradient(60% 66% at 80% 6%, rgba(20, 184, 166, 0.272), transparent),
+        radial-gradient(56% 62% at 16% 28%, rgba(45, 212, 191, 0.192), transparent),
+        radial-gradient(48% 56% at 48% 18%, rgba(13, 111, 120, 0.096), transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .glow-field {
+        display: none;
+    }
+
+    .dashboard-grid .card,
+    .metric-band .metric,
+    html[data-theme="dark"] .dashboard-grid .card,
+    html[data-theme="dark"] .metric-band .metric {
+        background: var(--surface);
     }
 }
 
 @media print {
+    .glow-field {
+        display: none !important;
+    }
+
+    .dashboard-grid .card,
+    .metric-band .metric,
+    html[data-theme="dark"] .dashboard-grid .card,
+    html[data-theme="dark"] .metric-band .metric {
+        background: #ffffff;
+    }
+
     .page-header::before,
     .dashboard-grid::before {
         animation: none !important;

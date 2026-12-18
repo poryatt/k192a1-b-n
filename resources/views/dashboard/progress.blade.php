@@ -24,7 +24,8 @@
         ];
     @endphp
 
-    <div class="page-header">
+    <div class="page-header page-header--glow">
+        <x-ambient-glow />
         <div class="page-header__text">
             <h1>پیشرفت پروژه</h1>
             <p class="page-context">
