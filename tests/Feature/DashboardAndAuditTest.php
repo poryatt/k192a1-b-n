@@ -30,7 +30,7 @@ class DashboardAndAuditTest extends TestCase
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('شرکت داشبورد')
-            ->assertSee('دورهٔ حقوق تعریف نشده است')
+            ->assertDontSee('دورهٔ حقوق تعریف نشده است')
             ->assertSee('کارمندان فعال')
             ->assertDontSee('محاسبه شد');
     }

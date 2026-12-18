@@ -1,0 +1,118 @@
+# Motion Design Engineering — Architecture-Aware Implementation
+
+I want you to significantly improve the motion design and perceived liveliness of the entire application.
+
+Before implementing anything, understand the existing architecture and work within its established technology stack.
+
+## 1. Existing Technology Constraints
+
+The application currently uses:
+
+- Laravel for the backend.
+- Blade for server-rendered HTML.
+- Bootstrap RTL 5.3.9.
+- Alpine.js 3.17.6 for lightweight frontend interactions.
+- A centralized stylesheet at `public/css/app.css`.
+- Locally hosted frontend assets.
+- No React, Vue, Node.js, or Vite build pipeline.
+
+This is a server-rendered, multi-page application, not an SPA.
+
+Do not introduce a new frontend framework, replace Blade, migrate the application to an SPA, or introduce an unnecessary build system.
+
+Preserve compatibility with the existing XAMPP/PHP development environment.
+
+## 2. Recommended Animation Technologies
+
+Use the following implementation strategy:
+
+**Primary: Native CSS Animations and Transitions**
+- Use CSS transitions for hover effects, buttons, cards, and interactive states.
+- Use CSS keyframes and pseudo-elements for ambient lighting and animated green glow effects.
+- Use CSS custom properties for reusable animation durations and easing curves.
+- Prefer transform and opacity animations for rendering performance.
+
+**Existing Alpine.js**
+- Use the existing Alpine.js installation for local interaction states.
+- Use Alpine transitions for expanding, collapsing, and switching local UI elements.
+- Do not introduce another state-management framework.
+
+**View Transition API**
+- Use the native CSS View Transition API for smooth transitions between server-rendered Blade pages.
+- Pay particular attention to the sidebar's active navigation indicator.
+- Where appropriate, give the active indicator a shared `view-transition-name` so it can smoothly move between its previous and newly selected positions during same-origin page navigation.
+- Keep the existing Laravel route-based navigation and permission checks intact.
+- Treat this as progressive enhancement and provide a normal navigation fallback for unsupported browsers.
+
+**Optional: GSAP**
+- Do not install GSAP by default.
+- Consider it only if a particular animation genuinely requires complex timelines, interactive motion, or advanced control that cannot be implemented cleanly with CSS and Alpine.js.
+
+## 3. Motion Design Goals
+
+Create a unified motion system across the entire application.
+
+All interactive elements should have natural acceleration and deceleration, smooth easing, and consistent transitions.
+
+Avoid snapping, abrupt position changes, mechanical movement, and excessive animation.
+
+Use subtle but noticeable motion that makes the application feel polished and alive.
+
+## 4. Dynamic Ambient Lighting
+
+Use CSS-based ambient lighting for the existing green glow effects.
+
+The lighting should:
+- Move slowly and organically.
+- Gently change position, opacity, and intensity.
+- Use layered gradients and pseudo-elements.
+- Create subtle depth behind white cards and dashboard containers.
+- Avoid distracting or excessive brightness.
+- Have different animation durations so the entire interface does not move synchronously.
+
+Pay special attention to this dashboard section:
+
+" داشبورد
+شرکت نمونهٔ آفتاب
+دورهٔ حقوق: تعریف‌نشده
+
+وضعیت پایهٔ سازمان و افراد. محاسبهٔ حقوق در این نسخه وجود ندارد.
+"
+
+Make its existing green ambient glow softly move and evolve over time.
+
+## 5. Navigation Motion
+
+Distinguish between actual page navigation and local tabs.
+
+For navigation between Blade pages, use View Transition API where supported.
+
+For tabs that switch content within the current page, use Alpine.js and CSS.
+
+The selected indicator should smoothly travel between selected items rather than disappearing and appearing abruptly.
+
+## 6. Performance and Accessibility
+
+- Avoid unnecessary JavaScript animation loops.
+- Avoid continuously animating expensive paint properties.
+- Use `transform` and `opacity` wherever practical.
+- Avoid unnecessary `will-change` declarations.
+- Preserve the existing `prefers-reduced-motion` implementation.
+- Keep the animations responsive across desktop and mobile layouts.
+- Test the animations using browser developer tools.
+
+## 7. Implementation Workflow
+
+Before coding:
+
+1. Inspect the existing Blade layouts and navigation markup.
+2. Inspect `public/css/app.css` and existing design tokens.
+3. Inspect the existing Alpine.js components and initialization.
+4. Identify which elements are local interactions and which involve full-page navigation.
+5. Determine the smallest implementation changes necessary.
+
+Then implement the motion system using the existing architecture.
+
+Do not unnecessarily modify business logic, backend services, authorization, routing, database structures, or existing application behavior.
+
+The objective is to achieve a premium, fluid, sophisticated interface without compromising the simplicity, performance, maintainability, or architectural integrity of the application.

@@ -117,6 +117,12 @@
                     id="branch-add-panel"
                     x-show="add"
                     x-cloak
+                    x-transition:enter="motion-pop-enter"
+                    x-transition:enter-start="motion-pop-enter-start"
+                    x-transition:enter-end="motion-pop-enter-end"
+                    x-transition:leave="motion-pop-leave"
+                    x-transition:leave-start="motion-pop-leave-start"
+                    x-transition:leave-end="motion-pop-leave-end"
                     x-ref="addPanel"
                     @keydown.escape.stop="closeAdd()"
                 >
@@ -246,7 +252,18 @@
                                         @endif
                                     </tr>
                                     @if ($canManage)
-                                        <tr x-show="edit === {{ $branch->id }}" x-cloak id="branch-editor-{{ $branch->id }}" role="row">
+                                        <tr
+                                            x-show="edit === {{ $branch->id }}"
+                                            x-cloak
+                                            x-transition:enter="motion-fade-enter"
+                                            x-transition:enter-start="motion-fade-enter-start"
+                                            x-transition:enter-end="motion-fade-enter-end"
+                                            x-transition:leave="motion-fade-leave"
+                                            x-transition:leave-start="motion-fade-leave-start"
+                                            x-transition:leave-end="motion-fade-leave-end"
+                                            id="branch-editor-{{ $branch->id }}"
+                                            role="row"
+                                        >
                                             <td colspan="5" role="cell">
                                                 <div
                                                     class="record-editor"
@@ -362,6 +379,12 @@
                     id="department-add-panel"
                     x-show="add"
                     x-cloak
+                    x-transition:enter="motion-pop-enter"
+                    x-transition:enter-start="motion-pop-enter-start"
+                    x-transition:enter-end="motion-pop-enter-end"
+                    x-transition:leave="motion-pop-leave"
+                    x-transition:leave-start="motion-pop-leave-start"
+                    x-transition:leave-end="motion-pop-leave-end"
                     x-ref="addPanel"
                     @keydown.escape.stop="closeAdd()"
                 >
@@ -460,7 +483,18 @@
                                         @endif
                                     </tr>
                                     @if ($canManage)
-                                        <tr x-show="edit === {{ $department->id }}" x-cloak id="department-editor-{{ $department->id }}" role="row">
+                                        <tr
+                                            x-show="edit === {{ $department->id }}"
+                                            x-cloak
+                                            x-transition:enter="motion-fade-enter"
+                                            x-transition:enter-start="motion-fade-enter-start"
+                                            x-transition:enter-end="motion-fade-enter-end"
+                                            x-transition:leave="motion-fade-leave"
+                                            x-transition:leave-start="motion-fade-leave-start"
+                                            x-transition:leave-end="motion-fade-leave-end"
+                                            id="department-editor-{{ $department->id }}"
+                                            role="row"
+                                        >
                                             <td colspan="3" role="cell">
                                                 <div
                                                     class="record-editor"
@@ -550,6 +584,12 @@
                     id="position-add-panel"
                     x-show="add"
                     x-cloak
+                    x-transition:enter="motion-pop-enter"
+                    x-transition:enter-start="motion-pop-enter-start"
+                    x-transition:enter-end="motion-pop-enter-end"
+                    x-transition:leave="motion-pop-leave"
+                    x-transition:leave-start="motion-pop-leave-start"
+                    x-transition:leave-end="motion-pop-leave-end"
                     x-ref="addPanel"
                     @keydown.escape.stop="closeAdd()"
                 >
@@ -649,7 +689,18 @@
                                         @endif
                                     </tr>
                                     @if ($canManage)
-                                        <tr x-show="edit === {{ $position->id }}" x-cloak id="position-editor-{{ $position->id }}" role="row">
+                                        <tr
+                                            x-show="edit === {{ $position->id }}"
+                                            x-cloak
+                                            x-transition:enter="motion-fade-enter"
+                                            x-transition:enter-start="motion-fade-enter-start"
+                                            x-transition:enter-end="motion-fade-enter-end"
+                                            x-transition:leave="motion-fade-leave"
+                                            x-transition:leave-start="motion-fade-leave-start"
+                                            x-transition:leave-end="motion-fade-leave-end"
+                                            id="position-editor-{{ $position->id }}"
+                                            role="row"
+                                        >
                                             <td colspan="3" role="cell">
                                                 <div
                                                     class="record-editor"

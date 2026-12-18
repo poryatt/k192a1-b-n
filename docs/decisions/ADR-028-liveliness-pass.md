@@ -1,0 +1,40 @@
+# ADR-028 — Liveliness pass: motion tokens, shared nav indicator, ambient depth
+
+- **Date:** 2026-12-17
+- **Status:** Accepted (implemented, prototype) — owner-directed liveliness pass following `Motion Design Engineering .txt`
+- **Related:** ADR-020 (floaty shell), ADR-021 (view transitions), ADR-022 (rich motion), ADR-023 (smoothness), ADR-025 (dashboard), ADR-026 (dark mode/notifications), ADR-027 (silk hover/bubbles/line glow), `DESIGN.md` §7
+- **Scope guard:** Presentation-only. No backend logic, routes, permissions, database, dependencies or stack changed. Prototype only; validation gates G1–G6 remain open and no production/payroll claim is made.
+
+## Context
+
+Motion had accumulated across ADR-020–027 as page-specific CSS animations, an app-wide View Transition shell, and Alpine panels that still opened/closed instantly. The owner asked for a cohesive, visibly livelier product using the existing Laravel + Blade + Bootstrap RTL + Alpine.js stack while keeping RTL, accessibility, reduced-motion behaviour, and the no-new-build-tooling constraint.
+
+## Decision
+
+1. **One motion-token layer.** Appended a v8 layer to `public/css/app.css` with shared tokens (`--motion-enter: 320ms`, `--motion-exit: 180ms`, `--motion-fade-enter: 220ms`, `--motion-fade-exit: 160ms`, `--motion-swap: 150ms`, `--motion-press: 120ms`, ambient/aurora/glow/aura durations), the spring ease `cubic-bezier(0.22, 1, 0.36, 1)`, and reusable `motion-pop-*`, `motion-fade-*`, `motion-swap-*` transition classes. Motion composes transform/opacity only; no new dependency or asset pipeline.
+2. **Shared-element active navigation indicator.** Every sidebar link now owns a `.nav-link__indicator` plus `.nav-link__label`. The active indicator carries `view-transition-name: kabin-nav-active`, sits in an isolated stacking context behind the label, and replaces the old active background/shadow snap. Cross-document navigations therefore morph one continuous active pill between menu items (observed 360ms group plus old/new nav morph animations) while the shell still pins `kabin-sidebar`, `kabin-topbar`, `kabin-pagehead`, and `kabin-main`. Collapsed-rail CSS selectors moved from a generic `span` to `.nav-link__label`, so the indicator remains visible over the icon rail at 52px width and labels remain accessible names + tooltips.
+3. **Alpine.js local choreography.** Added transition classes to the sidebar overlay, notification panel, flash alerts, login eye/eye-off swap, allowance-types add/editor rows, organization add/editor panels, contract allowance add/editor panels, audit detail row, and dashboard progress search/filter rows, cards, and empty state. Alpine remains the state owner; no timers or duplication of `x-show`. Login icons share one grid cell (`display: grid; place-items: center`, `.icon { grid-area: 1 / 1 }`) so the swap cross-fades in place instead of laying both icons side by side.
+4. **Layered ambient depth.** Added a slow aurora pseudo-layer, breathing orb opacity, header glow, and dashboard aura alongside the existing ADR-027 bubbles/orbs. Dark mode keeps the motion but dims orbs through `--orb-alpha: 0.52`; layers stay `pointer-events: none` behind glass surfaces and avoid card `backdrop-filter` to protect frame cost.
+5. **Lively progress board with stable navigation.** `dashboard/progress` now has a persistent `.pp-sections-indicator` positioned from the active link's offset/size (physical `left/top 0` + `translate3d`, `ResizeObserver` retained on the nav), with a 360ms glide on click and instant placement under reduced motion. `goTo()` locks the sticky SectionObserver while scrolling (released on `scrollend`, wheel, touchmove, or fallback timeout) so stale intersection callbacks cannot pull the active state back to the previous section. Filter changes fade rows and update counts/tooltip/empty states without layout jumps.
+6. **Accessibility and reduced motion remain authoritative.** The existing `prefers-reduced-motion: reduce` kill-switch disables ambient/pseudo animations, View Transitions, JS physics, and transition durations; content stays at full opacity and the progress indicator jumps immediately. Hover/focus/press feedback, focus restoration in editors, `aria-expanded` sync, Escape handling, and 44px targets are preserved.
+
+## Verification fixes discovered in-browser
+
+1. **Password-toggle icons cross-fading side-by-side:** fixed with grid-cell stacking in `public/css/app.css`; verified both icons report grid cell `1/1`, intersect the button centre, and the Alpine swap leaves/enters correctly.
+2. **Scroll-spy overriding a clicked progress section:** `goTo()` set the target active, but observer callbacks fired during the smooth scroll and reverted it to the old section. Added `scrollSpyLocked` + release listeners in `resources/views/dashboard/partials/progress-scripts.blade.php`; verified the target stays active through the scroll and manual scrolling resumes sticky tracking/alignment afterward.
+3. **Headless verification harness timing:** `--disable-gpu` in headless Chrome throttled frames and made CSS transition assertions appear stuck; verification used normal GPU with background-throttling disabled, explicit `prefers-reduced-motion: no-preference`, pre-registered load listeners, and polling assertions. No product change was needed for the fixed-wait test flakes.
+
+## Evidence
+
+- **Chromium CDP pass** (`verify-motion.mjs`, 2026-12-17): **34/34 checks passed, 0 console errors/uncaught exceptions**. Coverage: login grid/swap, login→dashboard, 10 nav links/10 indicators/10 labels, active indicator opacity/name/background/isolation, ambient animations and orb breathing, notification enter/leave, collapsed sidebar indicator/label restore, dark-theme orbs/alpha, cross-document View Transition with 360ms `kabin-nav-active` group and old/new morphs, progress indicator initial position, click glide, scroll-spy lock, manual-scroll resume, search fade/counts/empty state, clear filter restoring 18 features, reduced-motion disabling ambient/VT/JS while keeping content/indicator visible and Alpine panels usable, allowance-types add/editor rows, organization three add panels + editor, audit detail row, contract 1 allowance add panel + editor row, mobile dashboard/progress overflow at 390px, desktop progress at 1440px.
+- **Visual review:** screenshots captured during the pass (`kabin-progress-desktop.png`, `kabin-progress-mobile.png`, `kabin-dashboard-dark.png`) show aligned active navigation, ambient depth without text-contrast loss, and no horizontal overflow.
+- **Smoke harness:** `node scripts/qa/smoke.mjs` on `/dashboard` (`20261217T190950Z-13324`, 4/4 assertions) and `/dashboard/progress` (`20261217T191006Z-12744`, 4/4 assertions) — both passed with 0 browser errors.
+- **Automated tests:** `C:\tools\php84\php.exe vendor\bin\phpunit --colors=never` completed in 82.9s: 219 tests, **218 passed**, 1 failed, 1,592 assertions. The single failure is pre-existing/cross-feature and unrelated to this motion delta: `Tests\Feature\LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only` line 506 asserts the accountant leave page does not contain «ثبت درخواست مرخصی», but the notification bell now legitimately lists the `leave.entry_created` audit label «ثبت درخواست مرخصی» for that user. It needs a test scoped to the leave main content or an explicit copy decision; it was not suppressed or changed in this pass.
+- **Lint:** `C:\tools\php84\php.exe vendor\bin\pint --test` passed.
+
+## Consequences and limits
+
+- Motion is richer but still transform/opacity-only, reversible under reduced motion, and free of new runtime dependencies.
+- The active nav pill animation depends on browser support for cross-document View Transitions; unsupported browsers fall back to the static active indicator.
+- The notification/leave test conflict above remains visible until its owning slice decides whether to narrow the assertion or change the notification label.
+- No payroll rule, legal value, performance claim, validation gate, or production readiness is affected.

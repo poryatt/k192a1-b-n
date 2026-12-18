@@ -148,6 +148,12 @@
                                 <tr
                                     x-show="open === {{ $log->id }}"
                                     x-cloak
+                                    x-transition:enter="motion-fade-enter"
+                                    x-transition:enter-start="motion-fade-enter-start"
+                                    x-transition:enter-end="motion-fade-enter-end"
+                                    x-transition:leave="motion-fade-leave"
+                                    x-transition:leave-start="motion-fade-leave-start"
+                                    x-transition:leave-end="motion-fade-leave-end"
                                     id="audit-detail-{{ $log->id }}"
                                     role="row"
                                 >

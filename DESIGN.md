@@ -1,6 +1,6 @@
 # Design System
 
-**Direction:** «دقتِ آرام» — a calm payroll control room. The surface is quiet, dense and precise; trust comes from clarity, not decoration.
+**Direction:** «دقتِ شناور» — a floating payroll control cabin (ADR-020, owner-directed 2026-12-15): inset glass shell panels over a slow ambient aurora, layered soft shadows and purposeful motion. Trust still comes from clarity and explainability, not decoration for its own sake.
 **Mode:** Operate (authenticated product), with a small Persuade surface for the public home page.
 **Platform:** Web, Persian-first RTL, light theme.
 
@@ -36,7 +36,7 @@ The interface is predominantly neutral with a deep pine rail and one jade action
 | `--info` | `#205f85` | Informational |
 | `--info-soft` | `#e6f1f7` | Informational tint |
 
-Rules: body text ≥ 4.5:1, large text ≥ 3:1, controls and focus ≥ 3:1. Never communicate status by color alone: every status includes a text label and a dot or icon. No gradients, glass, neon, violet or decorative color.
+Rules: body text ≥ 4.5:1, large text ≥ 3:1, controls and focus ≥ 3:1. Never communicate status by color alone: every status includes a text label and a dot or icon. Gradients and glass are confined to the v4 floaty layer (ADR-020): pine/jade/teal tints only, never neon or violet, and never behind body text at reduced contrast.
 
 ## 2. Typography
 
@@ -75,7 +75,7 @@ Weight tokens: `400` regular, `500` medium labels/navigation, `600` semibold but
 ## 3. Spacing and layout
 
 4-based scale: `4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
-- Sidebar width: 268px; topbar height: 64px; content max-width: 1280px.
+- Sidebar width: 272px (floating inset panel, ADR-020), collapsible to an 88px icon rail via the sidebar toggle (ADR-024, persisted per device; spring overshoot choreography with asymmetric label enter/exit); topbar height: ~62px floating pill; content max-width: 1360px.
 - Page padding: 32px desktop, 20px tablet, 16px mobile.
 - Group related items tightly; separate sections with 32–40px, blocks inside a section with 24px.
 - `.topbar__inner`, `.app-footer__inner` and `.app-main` share the same max-width + inline padding, so their text edges align at every width.
@@ -89,9 +89,9 @@ Breakpoint contract: `1399` stats 4→2 · `1280` tighter table padding · `1180
 
 ## 4. Shape and depth
 
-- Radius: `6px` controls, `10px` inputs/buttons, `14px` cards, `20px` page panels, `999px` pills.
-- Depth: one hairline border for structure; one soft shadow only for overlays and the open drawer. No nested cards, no hard offset shadows, no one-sided accent bars.
-- Elevation is declared once: border or shadow, not both.
+- Radius: `14px` controls/inputs, `22px` cards, `28px` page panels (hero headers, preview, auth panes), `999px` pill buttons, `26px` floating sidebar.
+- Depth (ADR-020): translucent glass surfaces (`backdrop-filter` blur/saturate) over the ambient aurora canvas, a `--glass-border` hairline **plus** one layered soft shadow (`--shadow-float` / `--shadow-float-lg`). Discrete cards lift on hover; form/table containers only deepen their shadow. No nested cards, no hard offset shadows, no one-sided accent bars.
+- The sidebar is an inset floating panel (16px), the topbar/public nav are sticky floating pills, and metric/principle bands render as separate floating cards instead of one divided surface.
 
 ## 5. Components
 
@@ -113,9 +113,12 @@ Breakpoint contract: `1399` stats 4→2 · `1280` tighter table padding · `1180
 
 ## 7. Motion
 
-- 150–220ms, standard ease-out. Motion communicates state only: drawer, hover, focus, success.
-- No page-load choreography, scroll reveals or decorative loops.
-- `prefers-reduced-motion: reduce` removes transforms and transitions.
+- Micro-interactions 150–360ms with the spring ease `cubic-bezier(0.22, 1, 0.36, 1)`: drawer, hover lift, button press/shine, focus elevation, nav slide.
+- Entrances (ADR-020/021): staggered 340ms snap-ease rise (`cubic-bezier(0.16, 1, 0.3, 1)`, 30ms steps) of the main columns **and** everything nested inside them (table rows, lists, metrics, cards). The auth panel deliberately has no entrance animation — the login form is never gated on motion.
+- Page switching (ADR-021): cross-document View Transitions pin the sidebar/topbar chrome (`view-transition-name`) while the main column exits in 160ms and enters in 240ms; the active navigation pill shares `kabin-nav-active` and morphs between items (ADR-028). Reduced motion disables navigation transitions entirely.
+- Rich motion (ADR-022): IntersectionObserver scroll reveals, pointer spotlight/tilt/magnetic primary buttons, ambient-orb parallax, animated counters and progress growth, and a topbar that compacts on scroll — all in `public/js/motion.js` (single rAF loop, transform/opacity only). Under `prefers-reduced-motion` none of it instantiates: no `js-motion` class, no parallax/tilt, content fully visible.
+- Smoothness budget (ADR-023): `backdrop-filter` lives only on the topbar/public-nav (never on cards over the moving ambient), `box-shadow` never appears in a transition list, pulses are transform-based, the spotlight is a pre-painted layer translated by transform, and pointer reads are batched per frame. Additional composited motion: scroll-progress strip, smooth `<details>` accordions, shared page-header View Transition, link underline sweeps.
+- Liveliness pass (ADR-028): shared motion tokens drive Alpine pop/fade/swap transitions for overlays, notifications, alerts, the login eye swap, inline add/edit panels and editor rows, audit details, and progress filter rows/cards/empty states. Layered aurora, breathing-orbs, header glow, and dashboard aura add slow ambient depth (dark mode dims orbs to `--orb-alpha: 0.52`). The progress board's section indicator glides between links and scroll-spy is locked during smooth scrolling so stale observer callbacks cannot revert a clicked section. Reduced motion disables these loops/transitions and makes the progress indicator jump instantly.
 
 ## 8. Content voice
 

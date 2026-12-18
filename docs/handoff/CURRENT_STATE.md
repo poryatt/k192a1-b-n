@@ -1,9 +1,9 @@
 # Current State
 
-**Last updated:** 2026-12-15  
-**Session type:** Non-production Phase 2 prototype — W0 evidence and W1 mechanism wave (250-employee performance baseline, Chromium CDP smoke harness and leave entries merged; W2 payroll-mechanism branches in review; CSV preview/rule-pack admin next)
+**Last updated:** 2026-12-17  
+**Session type:** Non-production Phase 2 prototype — W0 evidence and W1 mechanism wave (250-employee performance baseline, Chromium CDP smoke harness, leave entries and CSV import preview/commit merged; W2 payroll-mechanism branches in review; rule-pack admin next)
 
-**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, guest onboarding with a default branch and owner user, encrypted employee bank/Sheba details, dependents, private authorized document storage, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, a company holiday/workweek calendar with a working-day service, a repeatable 250-employee synthetic performance fixture with a recorded pre-optimization performance baseline, a committed zero-dependency Chromium CDP smoke harness, and company leave types/entries with working-day counts and approval flow; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
+**Overall status:** Phase 0 local scaffold plus a working **non-production** organization/employee/contract/time slice (F01/F02/F03/F04/F05/F06/F07/F08/F16 partial), identity hardening, guest onboarding with a default branch and owner user, encrypted employee bank/Sheba details, dependents, private authorized document storage, a documented Persian design/typography system, a browser-verified layout contract, effective-dated rule packs with synthetic seeds, a company holiday/workweek calendar with a working-day service, a repeatable 250-employee synthetic performance fixture with a recorded pre-optimization performance baseline, a committed zero-dependency Chromium CDP smoke harness, company leave types/entries with working-day counts and approval flow, and attendance CSV mapping/preview with transactional commit; **MySQL 8.4, PHP-FPM, TLS parity and the fresh-machine rehearsal are not done**; all gates open; **no payroll logic**
 
 ---
 
@@ -54,7 +54,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | Company, branches, departments, positions | F01 | **Partial** (prototype, 2026-12-15) | Migrations, tenant-scoped models, org screen, create/update, tests; guest `/onboarding` creates company + default `HQ` branch + owner in one transaction with `company.onboarded`; unique `national_id` and `registration_no`; branch/department/position deletes guarded in application code (referenced employees/children block with Persian errors; audited before snapshot) because FKs are `nullOnDelete`; no company delete route. See ADR-019 |
 | Employee file | F02 | **Partial** (prototype, 2026-12-15) | Encrypted national ID + HMAC blind index + last4 (10-digit structural checksum, Persian errors, per-company duplicate and insurance-number uniqueness), encrypted bank account/Sheba with domain-separated blind indexes and last4, optional encrypted dependent national IDs, private `local`-disk documents (content-detected MIME, ≤5 MB, authorized download, no delete), audited status transitions and allowlisted audit payloads; no raw PII in lists/audit. See ADR-019 |
 | Contracts, allowances, salary changes | F03 | **Partial** (prototype, 2026-12-14) | Contracts create/edit/show; overlap blocked per employee; allowance types/values with effective date + required source; owner-approved effective-dated salary changes; effective resolution; policies/audit. Payslips do not exist yet, so payslip immutability is not end-to-end testable; backdated corrections deferred. See ADR-015 |
-| Attendance CSV import | F04 | **Partial** (prototype, 2026-12-14) | Strict CSV (`employee_no,work_date,check_in,check_out`), UTF-8/BOM, 2 MB/5,000 rows, Jalali dates + Persian/Latin digits, row-level Persian errors, all-or-nothing rows, exact-file and punch semantic dedupe, 250-row test, unknown employees pending, overnight shifts (`check_out < check_in` → next local day), per-user import throttle; Excel/mapping/preview and formula-injection preview/export cases not done. See ADR-017/018 |
+| Attendance CSV import | F04 | **Partial** (prototype, 2026-12-15) | Strict CSV (`employee_no,work_date,check_in,check_out`), UTF-8/BOM, 2 MB/5,000 rows, Jalali dates + Persian/Latin digits, row-level Persian errors, all-or-nothing rows, exact-file and punch semantic dedupe, 250-row test, unknown employees pending, overnight shifts (`check_out < check_in` → next local day), per-user import throttle; W1-IMPORT-01 adds CSV mapping/preview (own-company `open` periods, ≤50 sample rows, data-row errors/duplicate signatures, private `local` storage, 24h expiry → 410, `attendance.view` view / `attendance.manage` upload+commit) and transactional commit through the existing import service. XLSX/Excel, formula-injection preview/export cases and scheduled preview purge not done. See ADR-017/018 and `spliter/notes/W1-IMPORT-01.md` |
 | Attendance records and exceptions | F05 | **Partial** (prototype, 2026-12-15) | Derived `attendance_days` with complete/incomplete, first-in/last-out, rebuild after import/resolve/void; pending queue visible; human day corrections preserve corrected times through later imports; basic `leave_types`/`leave_entries` exist (W1-LEAVE-01) with working-day count from the company calendar, per-employee overlap block and pending/approved/rejected/cancelled flow, but leave is **not yet coupled to attendance punches or payroll**; imported-vs-manual distinction not done. See ADR-018 |
 | Attendance correction | F06 | **Partial** (prototype, 2026-12-14) | Pending punch assign/exclude with mandatory reason, duplicate check, day rebuild, append-only audit; append-only accepted-day correction with reason, before/after audit, closed-period refusal; audited batch void (no delete) rebuilds affected days; bulk resolution, correction reversal, batch restore/supersede and payroll-lock enforcement not done. See ADR-018 |
 | Jalali pay period | F07 | **Partial** (prototype, 2026-12-15) | Company-scoped Jalali year/month, Gregorian bounds from Verta, correct Esfand/leap length, unique period, audited close (preflight-guarded) and reasoned reopen; company holidays, seven-day workweek and `WorkingDayCalculator` exist (W1-HOLIDAY-01) but are not yet wired into attendance/payroll totals and have no effective dating. See ADR-018 |
@@ -69,7 +69,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | F19–F24 | — | Deferred (V2) | — |
 | Database | — | Partial | 38 tables across 24 migrations on fresh SQLite: companies, branches, departments, positions, employees (incl. encrypted bank/Sheba columns), dependents, documents, contracts, allowance types/values, salary changes, pay periods, attendance batches/punches/days, attendance import previews, attendance day corrections, rule packs/values, holidays/workweek days, leave types/entries, users scope, audit logs, spatie/framework tables; rest design-only. W1-PEOPLE-01 migrations (`000800`–`000840`) have not been rerun on MariaDB |
 | API | — | No public API (ADR-009) | — |
-| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, guest onboarding, dashboard, employees (incl. bank/Sheba, dependents, documents partials), organization (incl. guarded delete forms), contracts, allowance types, attendance periods/import/correction/preflight, period administration (close/reopen), batch void, day correction, paginated day table, 429 page, holiday list/create/delete, workweek editor, leave list/edit (type + entry forms, approve/reject/cancel), audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
+| UI | — | Prototype | Persian RTL shell («دقتِ آرام» design system), login/forgot/reset password, guest onboarding, dashboard, employees (incl. bank/Sheba, dependents, documents partials), organization (incl. guarded delete forms), contracts, allowance types, attendance periods/import/correction/preflight, attendance CSV import preview/mapping/expired views, period administration (close/reopen), batch void, day correction, paginated day table, 429 page, holiday list/create/delete, workweek editor, leave list/edit (type + entry forms, approve/reject/cancel), audit, company settings, user administration, error pages; Vazirmatn 33.003 local variable font with a tokenised type scale |
 | Layout system | supporting | **Implemented, browser-verified 2026-12-14** | One shell contract (aligned topbar/footer/main), drawer semantics, full-width `:target` row editors, add panels, named spacing modifiers, 9-step breakpoint contract; see [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md) and ADR-014 |
 | Typography | supporting | **Implemented, loads over HTTP (Chromium pass 2026-12-14)** | One local `@font-face`, preload in three layouts, `font-display: swap`, 12px floor, tabular numerics, Bootstrap token alignment; see [`../TYPOGRAPHY.md`](../TYPOGRAPHY.md) |
 | Leave types and entries | F05 (leave) | **Partial** (prototype, 2026-12-15) | Company leave types default `paid_status = unspecified`; entries calculate stored `working_days` from the workweek/holidays, block pending/approved overlap per employee, reject zero-working-day/reversed ranges, move `pending → approved/rejected/cancelled` with `decided_by/decided_at`, and record redacted audit (`leave.*`); `leave.view`/`leave.manage`/`leave.approve` (owner all, HR view/manage, accountant view); Persian RTL list/edit screens with Jalali dates. Not coupled to attendance/payroll; no balances/entitlements; audit reason column for cancel. See W1-LEAVE-01 |
@@ -226,7 +226,7 @@ Full plan: [`../validation/VALIDATION_PLAN.md`](../validation/VALIDATION_PLAN.md
 | `docs/TECH_STACK.md` | Verified versions and environment |
 | `docs/UI_UX_GUIDELINES.md` | RTL, accessibility, print |
 | `docs/SECURITY.md` | Threat model and controls |
-| `docs/database/DATABASE_SCHEMA.md` | 37-table design model + implemented prototype status (contracts, time/attendance administration) |
+| `docs/database/DATABASE_SCHEMA.md` | 37-domain-table design model + implemented prototype status (identity, contracts, attendance/import previews, leave, calendar, rule packs) |
 | `docs/api/API_REFERENCE.md` | Internal contracts including prototype attendance services; no public API |
 | `docs/testing/TEST_STRATEGY.md` | Pyramid, golden cases, evidence |
 | `docs/testing/LAYOUT_VERIFICATION.md` | Layout evidence: static checks plus the 2026-12-14 browser pass (overflow, drawer, `:target`, print, zoom) |
@@ -282,6 +282,7 @@ The Alpine VM is the **owner-directed local runtime**, not production parity. Th
 | W1-RULES-01 tests | **12 tests / 27 assertions** in `tests/Feature/RulePackTest.php`; resolver company-over-global, overlap/missing/synthetic guards, checksum; full suite 122/723 at merge |
 | W1-HOLIDAY-01 tests | **14 tests / 50 assertions** in `tests/Feature/HolidayTest.php`; working-day count excludes Friday/holiday, non-working holiday no-op, range guards, Jalali input, duplicate block, tenant isolation, 403, Persian weekday message, audit snapshots |
 | W1-LEAVE-01 tests | **13 tests / 226 assertions** in `tests/Feature/LeaveTest.php`; leave type defaults, entry working-day calculation, overlap block per employee, adjacent/other-employee/cancelled-rejected non-blocking, edit/approve/reject/cancel rules, permissions/tenant scope, inline throttle, RTL views and Jalali digits, empty states, redacted audit |
+| W1-IMPORT-01 tests | **15 tests / 175 assertions** in `tests/Feature/AttendancePreviewTest.php`; own-company `open` periods, CSV size/row/header validation and alias mapping, ≤50 sample rows, row errors/duplicate signatures with line numbers, private `local` storage, 24h expiry 410 Persian message, transactional commit reuse/cleanup, permissions (accountant view-only), tenant 404 and `attendance.import_previewed` audit; RED 13 failures/errors then duplicate-row RED `Failed asserting that 0 is identical to 2.` MariaDB 11.8.10 full suite **164/1,174**; Chromium CDP smoke `/attendance/import` 5/5 assertions, run `20261215T070816Z-125944` (form page only) |
 | W1-PEOPLE-01 tests | **48 tests / 344 assertions** across `CompanyOnboardingTest` (5), `OrganizationDeletionTest` (7), `EmployeeValidationTest` (9), `EmployeeBankTest` (5), `DependentTest` (10), `DocumentTest` (10), `SupportValidationTest` (2); RED-first for onboarding/restricted deletes then targeted GREEN **12 tests / 123 assertions**; fresh SQLite schema **38 tables / 24 migrations**; latest full working-tree suite **218 tests / 1,581 assertions** (includes 6 uncommitted dashboard-progress tests; earlier run 216/1,536); Pint passed; `sh scripts/verify` passed tests/Pint/local checks but failed at `composer audit` (E23); **not rerun on MariaDB** for these 5 migrations |
 | W0-A-01 performance fixture | **Passed 2026-12-15** on MariaDB 11.8.10 `kabin_payroll`: `php artisan db:seed --class=PerformanceSeeder --force` twice — 10.21 s and 19.04 s; all 12 table counts identical via `diff`; 30 days/employee, 2 punches/day, 15,000 distinct `source_hash`, 250 distinct national-ID hashes. `APP_ENV=staging` guard exited 1 with zero rows written. `migrate:fresh` was not run (demo data in use). Merged `f9c7530`; **not a throughput benchmark and not MySQL 8.4** |
 | W0-E-04 CDP smoke harness | **Passed 2026-12-15** — `node --check scripts/qa/smoke.mjs`; healthy demo `/dashboard` and `/employees` exit 0 (4/4 assertions, screenshot + `summary.json`); console-error, uncaught-exception, missing-text, HTTP 404, wrong-password, unauthenticated-redirect and held-lock cases exit 1; `--help` exit 0; lock released; no live Chromium after reaping. Post-merge on `main` (`7d0a04e` + `a35f1ea`): `/dashboard` smoke exit 0 (4/4, 5.69 s) and `sh scripts/verify` passed (136 tests / 773 assertions, Pint, audit clean). No PHPUnit tests added (command-level harness). See `docs/testing/BROWSER_SMOKE.md` |
@@ -351,9 +352,9 @@ No payroll feature is claimed working. SQLite/MariaDB results are not MySQL 8.4 
 - **Other prototype gaps:** Jalali dates are displayed but forms accept Gregorian ISO dates; no session listing; auth routes and attendance write routes are throttled, but other application write routes (except dependents/documents) are not.
 - **Identity hardening gaps (P2-02b):** no user edit, role change, delete, or admin-initiated password reset; real email delivery of reset links is unverified (array mailer in tests only); no time-boxed support access. Local/testing may still fall back to `APP_KEY` for the national-ID hash key; production/staging fail closed without `NATIONAL_ID_HASH_KEY`. See ADR-016.
 - **F03 prototype gaps:** overlap checking is service-level (transaction locks the employee and contract rows; no database exclusion constraint, and no MySQL 8.4 concurrency test); backdated salary corrections are rejected pending a dedicated correction workflow; allowance `formula` types are rejected; no payslips/payroll runs exist, so “historical payslips do not change” is not yet end-to-end testable; approval is owner-only (segregation of duties L14 unresolved); no legal allowance type/amount is seeded. See ADR-015.
-- **Attendance prototype gaps (P2-04a):** batch void is not restore/supersede, and re-uploading the exact voided file bytes or an identical punch is still refused; preflight blocks only on the latest active batch's rejected rows (P12); no leave entries (F05), bulk resolution, individual-punch correction, correction reversal or export; only first-in/last-out are correctable; a corrected day can remain with `punch_count = 0` after its source batch is voided; no maximum shift length, break, overtime or night-pay rule is inferred; overnight shifts are accepted for any `check_out < check_in`; CSV only (no Excel/mapping/preview); no formula-injection preview/export surface yet; preflight is attendance-completeness only and has no payroll run/lock to gate; throttling is per user with no monitoring/alerting. See ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
+- **Attendance prototype gaps (P2-04a/W1-IMPORT-01):** batch void is not restore/supersede, and re-uploading the exact voided file bytes or an identical punch is still refused; preflight blocks only on the latest active batch's rejected rows (P12); no bulk resolution, individual-punch correction, correction reversal or export; only first-in/last-out are correctable; a corrected day can remain with `punch_count = 0` after its source batch is voided; no maximum shift length, break, overtime or night-pay rule is inferred; overnight shifts are accepted for any `check_out < check_in`; CSV mapping/preview/commit exists (W1-IMPORT-01) on private local storage, but XLSX/Excel is not supported and there is no scheduled purge of expired preview rows/files (expiry is enforced on show/commit; raw CSV remains on disk up to 24 h or until cleanup); no formula-injection preview/export surface yet (previews do not evaluate formulas); preflight is attendance-completeness only and has no payroll run/lock to gate; throttling is per user with no monitoring/alerting. See ADR-018 and [`../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md`](../validation/P2-04A_ATTENDANCE_ADMIN_EVIDENCE_2026-12-14.md).
 - **Leave gaps (W1-LEAVE-01):** leave entries are records only — they do not mutate attendance punches or flow into payroll totals; no balances/entitlements/accrual or carry-over rules exist, and `paid_status` (`paid`/`unpaid`/`unspecified`) is company configuration, not a legal rule; overlap is checked per employee only (no company-wide staffing cap, no multi-level approval); there is no leave-type deactivate/delete UI; the company calendar is not effective-dated, so editing a pending entry after a calendar change can recompute different working days; D-04/D-05 defaults remain pending owner/accountant confirmation. See `spliter/notes/W1-LEAVE-01.md`.
-- **Calendar/rule-pack gaps (W1):** the company calendar (`holidays`, `workweek_days`) is not effective-dated, so payroll replay must snapshot its inputs or use versioned calendars (P19); `WorkingDayCalculator` is used by leave entries but is not yet wired into attendance or payroll totals; rule packs have a resolver but no admin/approval flow and no legal value — only synthetic seeds (P20); XLSX import stays blocked until the owner approves `W1-ENV-01` (`zip`/`gd` absent).
+- **Calendar/rule-pack gaps (W1):** the company calendar (`holidays`, `workweek_days`) is not effective-dated, so payroll replay must snapshot its inputs or use versioned calendars (P19); `WorkingDayCalculator` is used by leave entries but is not yet wired into attendance or payroll totals; rule packs have a resolver but no admin/approval flow and no legal value — only synthetic seeds (P20), with W1-RULES-02 next; XLSX import stays blocked until the owner approves `W1-ENV-01` (`zip`/`gd` absent).
 - **Performance fixture limits (W0-A-01):** the 250-employee fixture writes attendance in bulk and has all 30 days `complete` with no holidays/weekends/leave; it is synthetic volume for W0-E-03/W4-QA-04 measurement, not a benchmark of `AttendanceImportService`. `migrate:fresh` was not run on `kabin_payroll`; no MySQL 8.4 run.
 - **Authorization gap:** accountant now has read-only audit access; time-boxed support access is still absent, and segregation of duties (L14) is unresolved.
 - Browser layout pass is done (2026-12-14), but a formal keyboard tab-order audit, screen-reader announcement check, and measured contrast pass are still not run.
@@ -379,9 +380,9 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - Fresh-machine handoff rehearsal and final `PHASE0_COMPLETION.md` sign-off.
 - Phase 1 consent fields, protocol lock, and 15 interviews; G1.
 - Paid pilots (G2), accountant engagement/approval (G3/G4), support drill (G5), pricing (G6).
-- Phase 2 prototype continuation: attendance/leave (F04–F05) is **partially done** (attendance import/correction/preflight; basic leave types/entries and approval flow); rule-pack draft (P2-03) and preflight/calculation (P2-05) remain blocked on authoritative rule sources/accountant review.
+- Phase 2 prototype continuation: attendance/leave (F04–F05) is **partially done** (attendance import/correction/preflight, CSV mapping/preview/commit; basic leave types/entries and approval flow); rule-pack admin (W1-RULES-02), rule-pack draft (P2-03) and preflight/calculation (P2-05) remain blocked on the UI slice and authoritative rule sources/accountant review.
 - P2-02b acceptance: **MySQL 8.4 test run only** (application scope, tests, browser checks, and ADR-016 are done). Explicit owner decision needed to continue prototype work while this acceptance item is blocked.
-- P2-04/P2-04a acceptance: application scope (import, correction queue, administration, close/reopen, void, day correction, overnight, pagination, throttling) is done as a prototype, and W1-LEAVE-01 adds leave types/entries on the company calendar; **MySQL 8.4 parity, leave-to-attendance/payroll coupling, Excel preview, batch restore/supersede, correction reversal and payroll-lock integration remain open**.
+- P2-04/P2-04a acceptance: application scope (import, correction queue, administration, close/reopen, void, day correction, overnight, pagination, throttling) is done as a prototype, W1-LEAVE-01 adds leave types/entries on the company calendar, and W1-IMPORT-01 adds CSV mapping/preview/commit; **MySQL 8.4 parity, leave-to-attendance/payroll coupling, XLSX preview, scheduled preview cleanup, batch restore/supersede, correction reversal and payroll-lock integration remain open**.
 - Payroll features F08–F15 and F17–F18; domain tables beyond the current implemented set; no payroll calculation exists.
 - F01/F02 prototype completion: owner review of ADR-019; rerun the W1-PEOPLE-01 migrations and suite on MariaDB 11.8.10/MySQL 8.4 when available; formal national-ID/insurance legal rules (R-1405-017) remain unresolved.
 - User edit/role-change/delete/admin password reset, real email delivery verification, and time-boxed support access.
@@ -508,6 +509,15 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 - **Evidence:** fixture counts unchanged after the probe transactions; `sh scripts/verify` on the merged branch passed (149 tests / 999 assertions, Pint, `composer audit` clean, local assets/typography/dev-services checks). Merged as `1b9cc67` (task commit `5102d07`, note SHA `6cb2f86`).
 - **Limits / next:** in-process kernel on CLI without OPcache, not Apache/PHP-FPM; single sample for the 5,000-row import; MariaDB 11.8.10 only, **not MySQL 8.4 evidence**. Draft budgets (D-10) remain unconfirmed: the 5,000-row import exceeds the draft ≤60 s target by ~2× and the attendance-period page max exceeded the draft ≤800 ms while medians stayed below. Baseline feeds `W4-QA-04`; no MySQL 8.4, concurrency/throughput, page-memory or payroll-calculation measurements were made.
 
+### 12.11 Session record — CSV import preview and commit (W1-IMPORT-01, 2026-12-15)
+
+- **Scope:** non-production prototype. Added `attendance_import_previews` migration/model/policy, `AttendancePreviewService`, FormRequests, `ImportPreviewController`, routes, three Persian RTL Blade views, audit labels and 15 feature tests. No payroll logic, legal value, XLSX/PhpSpreadsheet dependency or scheduled purge was added.
+- **Flow:** `GET /attendance/import` lists own-company `open` periods; `POST /attendance/import/preview` accepts UTF-8 CSV ≤2 MB/≤5,000 rows, parses arbitrary unique headers, suggests alias mappings for `employee_no`/`work_date`/`check_in`/`check_out`, flags invalid/out-of-period rows and duplicate punch signatures with data-row line numbers, stores ≤50 sample rows and raw CSV on the private `local` disk (`storage/app/private/import-previews/`), records `attendance.import_previewed`, and expires after 24 h (HTTP 410 with `مهلت این پیش‌نمایش به پایان رسیده است.`). `POST /attendance/import/preview/{preview}/commit` validates a complete unique mapping, locks preview/period, regenerates canonical CSV and reuses `AttendanceImportService::importContents()` inside a transaction, deleting the preview/file only after commit succeeds. Unknown employees remain pending at commit rather than preview errors.
+- **Permissions and audit:** `attendance.view` can view a preview (accountant read-only); `attendance.manage` is required to upload/commit; foreign previews return 404; preview POSTs use inline `throttle:10,1`; direct import remains unchanged. Audit map changes are labels only.
+- **Evidence:** `tests/Feature/AttendancePreviewTest.php` **15 tests / 175 assertions**; RED captured first (13 failures/errors, plus separate duplicate-row RED `Failed asserting that 0 is identical to 2.`); full suite **164 tests / 1,174 assertions** on in-memory SQLite and on MariaDB 11.8.10 `kabin_payroll_test` after `migrate:fresh --seed --force` (single-writer lock; 19 migrations / 36 tables; **non-parity, not MySQL 8.4**); `vendor/bin/pint --test`; `sh scripts/verify`; Chromium CDP smoke `/attendance/import` passed 5/5 assertions (run `20261215T070816Z-125944`, port 8081, `kabin_ui_check`; upload form page only). Merged `9051e6b` (task `bc17b16`, note `26d7b80`).
+- **Not done / limits:** no scheduled purge of expired preview rows/files (cleanup only on show/commit; raw CSV is stored privately for up to 24 h); XLSX/Excel remains owner-gated (`W1-ENV-01`/`W1-IMPORT-02`); no formula-injection surface in preview (formulas are never evaluated) and no export yet; interactive upload/commit/accountant browser flows are covered by feature tests rather than browser smoke.
+- **Status:** merged non-production prototype; **W1-RULES-02 is next**; all gates remain open, no G4 claim.
+
 ### 12.12 Session record — onboarding, employee-file completion and private documents (W1-PEOPLE-01, F01/F02, 2026-12-15)
 
 - **Scope:** non-production prototype. Added guest onboarding (company + default `HQ` branch + owner in one transaction), unique company `registration_no`, restricted organization deletes, digit/national-ID/Sheba helpers, national-ID structural checksum and per-company unique insurance number, encrypted bank account/Sheba with blind indexes and last4, dependents with optional encrypted national ID, and private content-detected employee documents with authorized download. No payroll logic, F03 changes, legal rate/value or production claim was added.
@@ -521,7 +531,7 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 1. **Owner review of W1-LEAVE-01 leave defaults (D-04/D-05), P2-04a / ADR-018, P2-04 / ADR-017, P2-02b / ADR-016, and the layout/F03 decisions** (ADR-014, ADR-015, `DESIGN.md` §3/§5, [`../testing/LAYOUT_VERIFICATION.md`](../testing/LAYOUT_VERIFICATION.md)). Confirm or change the F03 prototype defaults (per-employee overlap, owner-only salary approval, no legal allowance seed, forward-only salary changes), the leave defaults (new types default to `paid_status = unspecified`, per-employee overlap only) and attendance trade-offs (latest-active-batch preflight blocking, no-delete void without re-upload of identical evidence, first-in/last-out-only correction, overnight rule).
 2. **Close the P2-02b MySQL 8.4 acceptance item:** provide a MySQL 8.4 host, or explicitly accept continuing the prototype with the item blocked and recorded as such; follow the steps in [`../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md`](../validation/P2-02B_DATABASE_EVIDENCE_2026-12-14.md). Re-run the full suite (including P2-04a) there too.
 3. Run a focused accessibility pass (keyboard tab order, screen-reader text, contrast) — the remaining P8 items; this now includes the forgot/reset, user-administration and attendance administration screens.
-4. Continue the prototype only within approved scope: integrate/review the W2 payroll-mechanism branches (`W2-PAY-01`, `W2-PAY-04`, `W2-PAY-08` are implemented on `lane/w2-pay-*` and awaiting L0 sync), finish the W1 mechanism wave next (`W1-IMPORT-01` CSV preview/commit and `W1-RULES-02` rule-pack admin; `W1-LEAVE-01` is merged), and run the remaining read-only W0 audits (`W0-E-01`, `W0-E-02`, `W0-D-01`, `W0-F-01`, `W0-G-01`) plus the `W0-G-02` backup/restore drill. `W0-E-03` performance baseline is merged (`1b9cc67`) with `docs/testing/PERFORMANCE_BASELINE.md`; `W0-E-04` CDP smoke harness is merged (`7d0a04e`). `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
+4. Continue the prototype only within approved scope: integrate/review the W2 payroll-mechanism branches (`W2-PAY-01`, `W2-PAY-04`, `W2-PAY-08` are implemented on `lane/w2-pay-*` and awaiting L0 sync), finish the W1 mechanism wave next (`W1-RULES-02` rule-pack admin is next; `W1-LEAVE-01` is merged `8b8f096` and `W1-IMPORT-01` CSV preview/commit is merged `9051e6b`), and run the remaining read-only W0 audits (`W0-E-01`, `W0-E-02`, `W0-D-01`, `W0-F-01`, `W0-G-01`) plus the `W0-G-02` backup/restore drill. `W0-E-03` performance baseline is merged (`1b9cc67`) with `docs/testing/PERFORMANCE_BASELINE.md`; `W0-E-04` CDP smoke harness is merged (`7d0a04e`). `W1-ENV-01` (XLSX dependency approval) needs explicit owner approval before `W1-IMPORT-02`. Do **not** invent 1405/1406 legal values; remaining time items (batch supersede/restore, correction reversal) may be proposed as separate approved slices.
 5. Verify a full reboot on persistent `/dev/sda1`, set up off-host backups, and complete the fresh-machine rehearsal (N4a) and remaining `PHASE0_COMPLETION.md` fields.
 6. Complete the Phase 1 consent fields and protocol lock, then start the 15 interviews (N5).
 7. Continue Phase 2 prototype work only; production payroll remains blocked until G1, G2 and G4.
@@ -529,3 +539,128 @@ Full list: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 See [`NEXT_STEPS.md`](NEXT_STEPS.md) and [`../validation/OWNER_DECISION_2026-12-13.md`](../validation/OWNER_DECISION_2026-12-13.md).
 
 **Do not start production implementation before G1, G2 and G4, or a documented override.**
+
+---
+
+## 14. UI overhaul — floaty shell (2026-12-15, ADR-020)
+
+Owner-directed overhaul; the earlier low-end performance note was explicitly
+set aside by the owner for this pass. CSS-only v4 layer at the end of
+`public/css/app.css` plus the ambient orb layer in `layouts/app|guest|auth`;
+`DESIGN.md` §1/§3/§4/§7 updated. Floating inset sidebar, pill topbar/public
+nav, glass cards, page-header hero panels, staggered rise entrances (auth
+panel excluded so login is never gated on animation), ambient drift,
+progress shine, pill buttons. Verified: full suite 218 tests passed;
+Chromium browser pass on the local stack at 1440/900/390 px (0 overflow,
+0 console errors, drawer open/Escape close confirmed). Gates G1–G6 remain
+open; no payroll/production claim changes.
+
+**Follow-up (same day, ADR-021):** snappy switching — cross-document View
+Transitions pin sidebar/topbar while main content swaps (160ms out / 240ms
+in), entrances retimed to 340ms/30ms cascade extended to table rows and
+nested lists/cards, progress-board `pp-rise` capped the same way, glass
+lit-edge + `prefers-reduced-transparency` fallback, shine sweeps moved to
+`transform`. Verified in Chromium: `kabin-vt-in` observed live during a
+sidebar switch; targeted feature tests pass.
+
+**Rich-motion follow-up (ADR-022):** `public/js/motion.js` adds scroll
+reveals, cursor spotlight + lerped card tilt + magnetic primary buttons +
+orb parallax (single rAF loop, fine pointers only), count-up metrics,
+WAAPI progress growth, and topbar compaction on scroll. Fully gated by
+`prefers-reduced-motion` (head inline `js-motion` class + JS early-exit +
+live-change teardown). Verified in Chromium incl. emulated reduced-motion
+path; targeted tests pass.
+
+**Smoothness pass (ADR-023):** owner reported remaining jank. Root causes
+fixed — `backdrop-filter` removed from all cards/tables/alerts/panels
+(kept only on topbar/public-nav) so the moving ambient no longer forces
+per-frame re-blur; `box-shadow` removed from transitions and pulse
+animations replaced with transform rings; spotlight converted to a
+pre-painted transform layer; `motion.js` pointer reads batched into the
+rAF loop. Added scroll-progress strip, smooth `<details>` accordions
+(`interpolate-size`/`::details-content`), shared page-header VT morph,
+link underline sweeps. Verified computed styles + live values in
+Chromium; targeted tests pass.
+
+**Collapsible sidebar (ADR-024):** minimize toggle under the brand
+collapses the desktop rail to 88px icons-only (labels kept as accessible
+names + `title` tooltips, chevron rotates, `aria-expanded` synced),
+persisted in `localStorage` with pre-paint restore. Mobile drawer
+unchanged (toggle hidden, full 272px). Verified in Chromium at
+1440/900px incl. persistence across reload. Toggle motion upgraded to a
+spring system (shared overshoot curve on rail+frame, asymmetric label
+collapse/entrance, icon cascade, spring chevron; interruptible,
+instant under reduced-motion).
+
+**Dashboard layout fill (ADR-025):** metrics are compact icon cards, the
+dashboard grid is height-balanced (readiness card stretches to match the
+shortcuts+activity side column instead of leaving a void), quick links are
+2×2 tiles, the stepper gained a rail + a pinned "next step" callout, and
+the hero header carries a dot-grid texture. Verified at 1440/1024/390px
+(0 overflow, 0 errors, columns measured equal-height).
+
+**Dark mode + notifications + header polish (ADR-026):** full token-based
+dark theme (toggle in app topbar + public nav, `localStorage` persisted,
+pre-paint restore, system-preference first visit, print forces light),
+notification bell listing the company's latest real audit events with a
+today-count badge, workspace icon tile, date pill with live Persian
+clock, title accent bar and context chips. Verified in Chromium in both
+themes incl. guest home; targeted tests pass.
+
+**Silk hover + bubbles + line glow (ADR-027):** owner reported hover felt
+snappy/hard. Pointer physics now trails the cursor with exponential
+damping (spotlight tau 180ms from card centre, tilt 130ms, magnetic
+170ms, orbs 600ms), CSS hovers moved to 420ms silk ease with smaller
+travels, five always-on slow aquarium bubble glows drift behind the
+glass, and progress lines (dashboard + progress board) carry a soft
+glow travelling along them via animated `@property --glow-x`. Verified
+live in Chromium (trail convergence, bubble opacities, glow travel).
+
+**Motion audit follow-up (2026-12-15, ADR-027):** owner reported the new
+animations/physics "don't run". Served assets were current and motion ran
+in Chromium (`js-motion` true, 5 bubbles + orbs + line glow animating,
+spotlight/tilt/magnetic trailing, 0 console/page/network errors). Likely
+client-side cause if nothing is seen on Windows: OS/browser
+`prefers-reduced-motion: reduce` (Windows Animation effects off) and/or
+`prefers-reduced-transparency: reduce` (Transparency effects off) — the UI
+honours both by design (no JS motion, no ambient/bubbles, opaque surfaces).
+Four real defects fixed: reduced-motion entrance elements could remain at
+`opacity: 0` due to leftover `animation-delay` + `backwards` fill (now
+`animation: none !important`, delays 0); RTL spotlight was mirrored
+against a left-anchored layer (CSS `left: 0` + physical JS offsets);
+dark-mode hover used the near-white light wash under light ink (dark frost
+override added); reduced-transparency white fallback broke dark mode (now
+`var(--surface)`). Verified in Chromium incl. emulated reduced-motion,
+reduced-transparency and dark combinations; targeted tests `RtlShellTest`,
+`DashboardAndAuditTest`, `DashboardProgressTest` 15 passed / 114 assertions.
+
+**Motion-test page follow-up (2026-12-15):** `/motion-test` (sidebar tab
+«تست حرکت») now animates its ball with a page-scoped dependency-free
+`requestAnimationFrame` loop writing `transform: translate3d(...)` from
+`track.clientWidth` instead of CSS keyframes/container units. Four real
+PNG frames captured from the running page are embedded in the tab as
+visual proof (`public/images/motion-test/frame-1..4.png`, ball at ~81,
+360, 638, 926px from left). Chromium verification: ball moved (x 379 →
+886), all 4 frames loaded (1072×220), reduced-motion stops ball and shows
+notice, 0 console/network errors. `MotionTestPageTest` + `RtlShellTest`:
+5 passed / 40 assertions.
+
+**Liveliness pass (2026-12-17, ADR-028):** shared motion-token layer in
+`public/css/app.css` v8 (enter/exit/fade/swap/press/ambient durations and
+spring easing), shared-element `kabin-nav-active` pill on every sidebar link,
+Alpine pop/fade/swap transitions across overlays/notifications/alerts/login
+eye swap/allowance-types/organization/contracts/audit/progress filters,
+slow aurora/breathing-orbs/header-glow/dashboard-aura depth, and a persistent
+gliding progress-board section indicator with scroll-spy locking during smooth
+scroll. Fixed the login eye/eye-off grid stacking and stale IntersectionObserver
+override discovered in browser verification. Evidence: `verify-motion.mjs`
+34/34 checks passed with 0 console/uncaught errors; smoke `/dashboard`
+(4/4, `20261217T190950Z-13324`) and `/dashboard/progress` (4/4,
+`20261217T191006Z-12744`); screenshots reviewed for desktop/mobile progress and
+dashboard dark. `vendor/bin/phpunit`: 219 tests, 218 passed, 1 failed,
+1,592 assertions (82.9s). The one failure is pre-existing/cross-feature, not a
+motion regression: `LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only`
+line 506 (`assertDontSee('ثبت درخواست مرخصی')` also matches the real
+`leave.entry_created` notification-bell label); needs an owning-slice decision
+to scope the test or change the label. `vendor/bin/pint --test` passed.
+No backend/routing/database/dependency changes; gates G1–G6 remain open.

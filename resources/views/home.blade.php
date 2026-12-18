@@ -1,14 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'کابین حقوق و بیمه ۱۴۰۵ — نمونهٔ غیرتولیدی')
+@section('title', 'کابین حقوق و بیمه ۱۴۰۵')
 
 @section('content')
     <section class="home-hero" aria-labelledby="hero-title">
         <div class="home-hero__copy">
-            <span class="env-pill env-pill--start">
-                <span class="env-pill__dot" aria-hidden="true"></span>
-                نمونهٔ فنی، نه محصول آمادهٔ بهره‌برداری
-            </span>
             <h1 id="hero-title">حقوق را محاسبه نکن؛ قابل اثبات کن.</h1>
             <p class="home-hero__lead">
                 کابین برای کسب‌وکارهای ۱۰ تا ۸۰ نفره ساخته می‌شود: پروندهٔ سازمان و کارمند،

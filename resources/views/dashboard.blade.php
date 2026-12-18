@@ -21,6 +21,7 @@
         ];
         $doneSteps = collect($steps)->where('done', true)->count();
         $progress = (int) round($doneSteps / count($steps) * 100);
+        $nextStep = collect($steps)->first(fn ($step) => ! $step['done']);
     @endphp
 
     <div class="page-header">
@@ -41,6 +42,10 @@
             </p>
         </div>
         <div class="page-header__actions">
+            <a class="btn btn--secondary" href="{{ route('dashboard.progress') }}">
+                <x-icon name="activity" :size="18" />
+                پیشرفت پروژه
+            </a>
             @if (auth()->user()->can('organization.view'))
                 <a class="btn btn--secondary" href="{{ route('organization.index') }}">
                     <x-icon name="building" :size="18" />
@@ -56,37 +61,38 @@
         </div>
     </div>
 
-    <div class="alert alert--warning" role="status">
-        <span class="alert__icon"><x-icon name="clock" :size="18" /></span>
-        <span class="alert__content">
-            <span class="alert__title">دورهٔ حقوق تعریف نشده است.</span>
-            <span class="alert__body">
-                تا وقتی بستهٔ قواعد تأییدشده و دورهٔ باز وجود نداشته باشد، هیچ محاسبه‌ای انجام نمی‌شود.
-                گام بعدی: تکمیل ساختار سازمانی و پرونده‌های کارمندان.
-            </span>
-        </span>
-    </div>
-
     <div class="metric-band" role="group" aria-label="شمارش پایهٔ سازمان">
         <div class="metric">
-            <span class="metric__label">کارمندان فعال</span>
-            <span class="metric__value"><x-fa-num :value="$activeEmployees" /></span>
-            <span class="metric__meta">از <x-fa-num :value="$employeeCounts->sum()" /> پروندهٔ ثبت‌شده</span>
+            <span class="metric__icon" aria-hidden="true"><x-icon name="users" :size="22" /></span>
+            <span class="metric__body">
+                <span class="metric__value"><x-fa-num :value="$activeEmployees" /></span>
+                <span class="metric__label">کارمندان فعال</span>
+                <span class="metric__meta">از <x-fa-num :value="$employeeCounts->sum()" /> پروندهٔ ثبت‌شده</span>
+            </span>
         </div>
         <div class="metric">
-            <span class="metric__label">شعبه‌ها</span>
-            <span class="metric__value"><x-fa-num :value="$branchCount" /></span>
-            <span class="metric__meta">شعبهٔ ثبت‌شده در این شرکت</span>
+            <span class="metric__icon" aria-hidden="true"><x-icon name="building" :size="22" /></span>
+            <span class="metric__body">
+                <span class="metric__value"><x-fa-num :value="$branchCount" /></span>
+                <span class="metric__label">شعبه‌ها</span>
+                <span class="metric__meta">شعبهٔ ثبت‌شده در این شرکت</span>
+            </span>
         </div>
         <div class="metric">
-            <span class="metric__label">واحدهای سازمانی</span>
-            <span class="metric__value"><x-fa-num :value="$departmentCount" /></span>
-            <span class="metric__meta">واحد ثبت‌شده</span>
+            <span class="metric__icon" aria-hidden="true"><x-icon name="dashboard" :size="22" /></span>
+            <span class="metric__body">
+                <span class="metric__value"><x-fa-num :value="$departmentCount" /></span>
+                <span class="metric__label">واحدهای سازمانی</span>
+                <span class="metric__meta">واحد ثبت‌شده</span>
+            </span>
         </div>
         <div class="metric">
-            <span class="metric__label">عناوین شغلی</span>
-            <span class="metric__value"><x-fa-num :value="$positionCount" /></span>
-            <span class="metric__meta">عنوان تعریف‌شده</span>
+            <span class="metric__icon" aria-hidden="true"><x-icon name="briefcase" :size="22" /></span>
+            <span class="metric__body">
+                <span class="metric__value"><x-fa-num :value="$positionCount" /></span>
+                <span class="metric__label">عناوین شغلی</span>
+                <span class="metric__meta">عنوان تعریف‌شده</span>
+            </span>
         </div>
     </div>
 
@@ -138,9 +144,27 @@
                         </li>
                     @endforeach
                 </ol>
+
+                @if ($nextStep)
+                    <div class="next-step">
+                        <span class="next-step__icon" aria-hidden="true"><x-icon name="activity" :size="20" /></span>
+                        <span class="next-step__text">
+                            <span class="next-step__label">گام بعدی</span>
+                            <span class="next-step__title">{{ $nextStep['title'] }}</span>
+                            <span class="next-step__hint">{{ $nextStep['hint'] }}</span>
+                        </span>
+                        @if ($nextStep['url'])
+                            <a class="btn btn--secondary btn--sm" href="{{ $nextStep['url'] }}">
+                                مشاهده
+                                <x-icon name="chevron-left" :size="14" />
+                            </a>
+                        @endif
+                    </div>
+                @endif
             </div>
         </section>
 
+        <div class="dashboard-side">
         <section class="card" aria-labelledby="shortcuts-title">
             <div class="card__header">
                 <h2 class="card__title" id="shortcuts-title">
@@ -149,7 +173,12 @@
                 </h2>
             </div>
             <div class="card__body">
-                <div class="quick-links quick-links--list">
+                <div class="quick-links quick-links--tiles">
+                    <a class="quick-link" href="{{ route('dashboard.progress') }}">
+                        <x-icon name="activity" :size="18" />
+                        <span>پیشرفت پروژه</span>
+                        <x-icon name="chevron-left" :size="16" />
+                    </a>
                     @can('viewAny', App\Models\Employee::class)
                         <a class="quick-link" href="{{ route('employees.index') }}">
                             <x-icon name="search" :size="18" />
@@ -190,9 +219,8 @@
                 @endif
             </div>
         </section>
-    </div>
 
-    <section class="card dashboard-section" aria-labelledby="activity-title">
+        <section class="card" aria-labelledby="activity-title">
         <div class="card__header">
             <h2 class="card__title" id="activity-title">
                 <x-icon name="activity" :size="18" />
@@ -231,5 +259,7 @@
                 <p>با ایجاد یا ویرایش پرونده، رویدادها به‌صورت خودکار ثبت می‌شوند.</p>
             </div>
         @endif
-    </section>
+        </section>
+        </div>
+    </div>
 @endsection

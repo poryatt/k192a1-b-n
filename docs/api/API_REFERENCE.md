@@ -22,13 +22,17 @@
 | GET | `/attendance/template` | `attendance.view` | Static CSV template download |
 | GET | `/attendance/periods/{period}` | `attendance.view` | Preflight, batches, pending queue, correction forms, paginated day table |
 | POST | `/attendance/periods/{period}/import` | `attendance.manage` | Import the strict attendance CSV (10/min per user) |
+| GET | `/attendance/import` | `attendance.import.create` | Upload form for CSV preview; lists own-company `open` periods (`attendance.manage` required) |
+| POST | `/attendance/import/preview` | `attendance.import.preview.store` | Store a CSV preview with suggested mapping and row errors (10/min per user) |
+| GET | `/attendance/import/preview/{preview}` | `attendance.import.preview.show` | Preview form/mapping/samples/errors; viewable with `attendance.view` (accountant read-only); expired returns 410 |
+| POST | `/attendance/import/preview/{preview}/commit` | `attendance.import.preview.commit` | Validate mapping and transactionally import via the existing CSV service (10/min per user); expired returns 410 |
 | POST | `/attendance/periods/{period}/close` | `attendance.manage` | Close the period after a ready attendance preflight |
 | POST | `/attendance/periods/{period}/reopen` | `attendance.manage` | Reopen a closed period with a 5–200 character reason |
 | POST | `/attendance/periods/{period}/days/{day}/correct` | `attendance.manage` | Append an accepted-day first-in/last-out correction with a reason |
 | POST | `/attendance/batches/{batch}/void` | `attendance.manage` | Void an import batch without deleting it, with a reason |
 | POST | `/attendance/punches/{punch}/resolve` | `attendance.manage` | Assign or exclude a pending punch with a reason (30/min per user) |
 
-All routes are session-authenticated, CSRF-protected, and company-scoped by policy. Period create/close/reopen, batch void and day correction share the `attendance-admin` limiter (20/min per user). Exceeding a limiter returns a Persian 429 page. They are not an external API and have no versioning promise.
+All routes are session-authenticated, CSRF-protected, and company-scoped by policy. Period create/close/reopen, batch void and day correction share the `attendance-admin` limiter (20/min per user); import preview POSTs use route-level `throttle:10,1` per user. Exceeding a limiter returns a Persian 429 page. Preview uploads validate period ownership, extension/MIME and size (≤2048 KB); previews are stored on the private `local` disk and expire after 24 hours (HTTP 410 with a Persian message, deleted on access). `attendance.view` can view a preview (accountant read-only); `attendance.manage` is required to upload or commit. Foreign previews/periods return 404; a committed preview is deleted and a repeat commit returns 404. Direct import remains available unchanged. They are not an external API and have no versioning promise.
 
 ### 1.2 Prototype calendar routes (web, not public API)
 

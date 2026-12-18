@@ -71,8 +71,20 @@
                     :aria-pressed="show ? 'true' : 'false'"
                     aria-label="نمایش یا پنهان‌کردن رمز عبور"
                 >
-                    <x-icon name="eye" :size="18" x-show="!show" />
-                    <x-icon name="eye-off" :size="18" x-show="show" x-cloak />
+                    <x-icon name="eye" :size="18" x-show="!show"
+                        x-transition:enter="motion-swap-enter"
+                        x-transition:enter-start="motion-swap-enter-start"
+                        x-transition:enter-end="motion-swap-enter-end"
+                        x-transition:leave="motion-swap-leave"
+                        x-transition:leave-start="motion-swap-leave-start"
+                        x-transition:leave-end="motion-swap-leave-end" />
+                    <x-icon name="eye-off" :size="18" x-show="show" x-cloak
+                        x-transition:enter="motion-swap-enter"
+                        x-transition:enter-start="motion-swap-enter-start"
+                        x-transition:enter-end="motion-swap-enter-end"
+                        x-transition:leave="motion-swap-leave"
+                        x-transition:leave-start="motion-swap-leave-start"
+                        x-transition:leave-end="motion-swap-leave-end" />
                 </button>
             </div>
             @error('password')

@@ -2,8 +2,8 @@
 
 - **Lane:** L1
 - **Branch:** `lane/W1-IMPORT-01`
-- **Commit:** pending
-- **Status:** review
+- **Commit:** `bc17b16` (merged in `9051e6b`)
+- **Status:** merged
 - **Started / finished:** 2026-12-15 / 2026-12-15
 
 ## What changed
@@ -125,7 +125,7 @@ Results:
 - MariaDB 11.8.10 (`kabin_payroll_test`, single-writer lock
   `storage/framework/locks/mariadb-test.lock` held and removed):
   - `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan migrate:fresh --seed --force`
-    applied all 20 migrations including
+    applied all 19 migrations including
     `2026_12_15_000730_create_attendance_import_previews_table`.
   - `DB_CONNECTION=mysql DB_DATABASE=kabin_payroll_test php artisan test --compact`
     **164 tests / 1,174 assertions passed**.
