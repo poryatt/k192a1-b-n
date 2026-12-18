@@ -22,8 +22,8 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 
 - `app/Http/Controllers/` — root controllers plus `{Attendance,Auth,Leave,Organization,Settings,Time}/` domain sub-folders.
 - `app/Services/` — domain logic in `Payroll/Calculation`, `People`, `Rules`, and `Time` (e.g. `PayrollCalculator`, `ContractService`, `AttendanceImportService`, `AttendancePreflight`, `LeaveService`, `RulePackResolver`).
-- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `PrototypeProgress`).
-- `routes/web.php` and `routes/modules/{attendance,dashboard,leave,motion-test,onboarding,organization,people,time}.php`.
+- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`).
+- `routes/web.php` and `routes/modules/{attendance,leave,onboarding,organization,people,time}.php`.
 - `resources/views/` — Blade templates. Served assets live in `public/{css,js,fonts,vendor,images}/`; main CSS is `public/css/app.css`.
 - `database/{migrations,factories,seeders}/`; seeders include `DatabaseSeeder`, `DemoDataSeeder`, `RolesAndPermissionsSeeder`, `SyntheticRulePackSeeder`, `PerformanceSeeder`.
 - `tests/Feature/`, `tests/Unit/Payroll/`, fixtures in `tests/Fixtures/Payroll/`.

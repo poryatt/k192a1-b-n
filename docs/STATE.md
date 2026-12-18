@@ -48,6 +48,10 @@ Every row below is derived from `routes/`, `app/`, `database/migrations/`, `reso
 | A5 | Leave | tested | Routes `leave.index`, `leave.entries.*`, `leave.types.store`; `LeaveController`, `LeaveService`, `LeaveEntryPolicy`; `LeaveTest.php` (one known failure, line 506) |
 | A6 | Payroll mechanism (merged in Part 1, not wired) | service | `PayrollCalculator`, `PayrollRun`/`PayrollItem`/`PayrollItemLine`/`PayrollPreflightIssue`, payroll migrations; `GoldenTest.php`, `PayrollSchemaTest.php`; no route/controller/view |
 
+## Removed in cleanup
+
+- Part 3 removed the hard-coded project-progress dashboard (`dashboard.progress`; `App\Support\PrototypeProgress*`, `DashboardProgressController`, route module, views, test) and the `/motion-test` lab page (route, view, frames, test) because they were development leftovers duplicating this status and lab assets; restore any removed path with `git checkout pre-cleanup -- <path>`.
+
 ## Known open gaps
 
 1. Payroll run lifecycle service is absent (`PayrollRunService`, W2-PAY-05): no draft → preflight → calculated → reviewed → approved → locked transitions.
