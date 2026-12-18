@@ -18,18 +18,20 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - Local server: `php artisan serve`.
 - Build CSS: `php artisan assets:css` (concatenates `resources/css/*.css` in filename order into `public/css/app.css`); check freshness with `php artisan assets:css --check`.
 - Route snapshot: `php scripts/refactor/route-snapshot.php <output-file>`; compare with `docs/refactor/baseline/routes.txt`.
+- Route verification: `php scripts/refactor/route-verify.php`; fails if a route points to a missing controller class or method.
 
 ## Structure map
 
-- `app/Http/Controllers/` — root controllers plus `{Attendance,Auth,Leave,Organization,Settings,Time}/` domain sub-folders.
+- `app/Http/Controllers/` — root `Controller.php` and `DashboardController.php`, plus domain sub-folders `{Attendance,Audit,Auth,Leave,Organization,People,Settings,Time}/`.
+- `app/Http/Requests/` — `Concerns/NormalizesCanonicalDates.php`, plus domain sub-folders `{Attendance,Auth,Leave,People,Time}/`.
 - `app/Services/` — domain logic in `Payroll/Calculation`, `People`, `Rules`, and `Time` (e.g. `PayrollCalculator`, `ContractService`, `AttendanceImportService`, `AttendancePreflight`, `LeaveService`, `RulePackResolver`).
 - `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `Audit/AuditMap` + `Audit/Map/*.php`), `app/View/Composers/ShellComposer.php`, `app/Console/Commands/BuildCss.php`.
-- `routes/web.php` and `routes/modules/{attendance,leave,onboarding,organization,people,time}.php`.
+- `routes/web.php` — auth shell only (home, guest auth routes, logout, dashboard, explicit sorted module loader). Feature routes live only in `routes/modules/<domain>.php` (`attendance`, `audit`, `leave`, `onboarding`, `organization`, `people`, `settings`, `time`).
 - `resources/css/` — ordered CSS source parts (`010-…` … `100-…`); build with `php artisan assets:css`; edit `resources/css/*`, never `public/css/app.css` by hand.
 - `resources/views/` — Blade templates (boot partial `partials/head-boot.blade.php`). Served assets live in `public/{css,js,fonts,vendor,images}/`; main CSS is the built `public/css/app.css`; layout scripts are `public/js/ui-common.js` (shared), `public/js/app-shell.js` (app shell), and `public/js/motion.js` (motion layer).
 - `database/{migrations,factories,seeders}/`; seeders include `DatabaseSeeder`, `DemoDataSeeder`, `RolesAndPermissionsSeeder`, `SyntheticRulePackSeeder`, `PerformanceSeeder`.
 - `tests/Feature/`, `tests/Unit/Payroll/`, fixtures in `tests/Fixtures/Payroll/`.
-- `scripts/{refactor,qa}/`; `docs/` (see docs map).
+- `scripts/{refactor,qa}/` (including `scripts/refactor/route-verify.php`); `docs/` (see docs map).
 
 ## Conventions
 

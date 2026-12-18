@@ -19,7 +19,7 @@ Every row below is derived from `routes/`, `app/`, `database/migrations/`, `reso
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
 | F01 | Organization setup | tested | Routes `organization.index`, `organization.branches.store`; `App\Http\Controllers\Organization\OrganizationController`; `tests/Feature/OrganizationTest.php`, `CompanyOnboardingTest.php` |
-| F02 | Employee file | tested | Routes `employees.index`, `employees.store`, `documents.store`; `Organization\EmployeeController`, `DocumentController`; `EmployeeTest.php`, `EmployeeValidationTest.php`, `DependentTest.php`, `DocumentTest.php` |
+| F02 | Employee file | tested | Routes `employees.index`, `employees.store`, `documents.store`; `People\EmployeeController`, `People\DocumentController`; `EmployeeTest.php`, `EmployeeValidationTest.php`, `DependentTest.php`, `DocumentTest.php` |
 | F03 | Contracts, allowances, salary changes | tested | Routes `contracts.store`, `contracts.allowances.store`, `contracts.salary-changes.store`, `settings.allowance-types.*`; `App\Services\People\ContractService`; `tests/Feature/ContractTest.php` |
 | F04 | Attendance import | tested | Routes `attendance.import.create`, `attendance.import.preview.store`, `attendance.periods.import`; `AttendanceImportService`, `AttendancePreviewService`; `AttendancePreviewTest.php` |
 | F05 | Attendance records and exceptions | tested | Routes `attendance.periods.show`, `attendance.punches.resolve`, `attendance.batches.void`; `AttendanceDay`, `AttendancePunch`; `AttendanceTest.php`, `AttendanceAdministrationTest.php` |
@@ -43,7 +43,7 @@ Every row below is derived from `routes/`, `app/`, `database/migrations/`, `reso
 |---|---|---|---|
 | A1 | Authentication | tested | Routes `login`, `login.store`, `logout`, `password.*`; `Auth\LoginController`, `ForgotPasswordController`, `ResetPasswordController`; `AuthenticationTest.php`, `PasswordResetTest.php` |
 | A2 | User admin | tested | Routes `settings.users.index/store/activate/deactivate`; `Settings\UserController`, `UserPolicy`; `UserManagementTest.php` |
-| A3 | Audit log | tested | Route `audit.index`; `AuditLogController`, `App\Models\AuditLog`; `DashboardAndAuditTest.php` |
+| A3 | Audit log | tested | Route `audit.index`; `Audit\AuditLogController`, `App\Models\AuditLog`; `DashboardAndAuditTest.php` |
 | A4 | Company calendar | tested | Routes `time.holidays.*`, `time.workweek.*`; `HolidayController`, `WorkweekController`, `App\Services\Time\WorkingDayCalculator`; `HolidayTest.php` |
 | A5 | Leave | tested | Routes `leave.index`, `leave.entries.*`, `leave.types.store`; `LeaveController`, `LeaveService`, `LeaveEntryPolicy`; `LeaveTest.php` (one known failure, line 506) |
 | A6 | Payroll mechanism (merged in Part 1, not wired) | service | `PayrollCalculator`, `PayrollRun`/`PayrollItem`/`PayrollItemLine`/`PayrollPreflightIssue`, payroll migrations; `GoldenTest.php`, `PayrollSchemaTest.php`; no route/controller/view |
