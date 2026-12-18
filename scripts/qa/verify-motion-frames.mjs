@@ -1918,13 +1918,39 @@ const GLOW_STEP_DIFF_JS = `((ids, regions) => {
   return { width, height, sx, sy, diffs: out };
 })`;
 
+// A real cursor moving over the headed QA window fires :hover transitions and
+// motion.js pointer physics (tilt/magnetic/spotlight/orb parallax) mid-capture,
+// adding large non-glow pixel steps. Quiesce hit-testing and pointer events for
+// the glow capture, reset pointer-driven inline transforms, and wait for their
+// transitions to finish before measuring.
+async function quiescePointerForCapture(session) {
+  await evaluate(session.client, `(() => {
+    if (!document.getElementById('qa-pointer-quiet')) {
+      const style = document.createElement('style');
+      style.id = 'qa-pointer-quiet';
+      style.textContent = 'html, html * { pointer-events: none !important; }';
+      document.head.appendChild(style);
+    }
+    const swallow = (e) => { try { e.stopImmediatePropagation(); } catch (err) {} };
+    if (!window.__qaPointerQuiet) {
+      window.__qaPointerQuiet = swallow;
+      window.addEventListener('pointermove', swallow, true);
+      window.addEventListener('pointerdown', swallow, true);
+      window.addEventListener('mouseover', swallow, true);
+    }
+    try { window.dispatchEvent(new Event('blur')); } catch (err) {}
+    return true;
+  })()`);
+  await delay(2600);
+}
+
 // Deterministic 100 ms sampling: pause every infinite animation, keep the
 // glow/ambient choreography, and seek its currentTime in exact 100 ms steps.
 // This removes headed-compositor frame-rate jitter from the <=3/255 step test;
 // screenshots are lossless PNG at the full 1440x900 capture size.
 async function sampleGlowStepsBySeek(session, regions, glowDir, steps = 14, stepMs = 100) {
   const control = await evaluate(session.client, `(() => {
-    const keep = /^kabin-(glow-blob-|header-glow|dashboard-aura|aurora-drift|ambient-[ab])/;
+    const keep = /^kabin-(glow-[abc]$|header-glow|dashboard-aura|aurora-drift|ambient-[ab])/;
     const keepList = [];
     const paused = [];
     const seek = [];
@@ -2032,6 +2058,7 @@ async function phaseGlow(session, opts, outDir, assertions) {
     await bringToFront(session.client);
     const visibility = await ensurePageVisible(session, `glow ${pagePath}`, { throwOnHidden: true });
     await evaluate(session.client, 'window.scrollTo(0, 0)');
+    await quiescePointerForCapture(session);
     await delay(120);
     const regions = await findGlowRegions(session);
     if (!regions.header) throw new Error(`glow phase: .page-header missing on ${pagePath}`);
