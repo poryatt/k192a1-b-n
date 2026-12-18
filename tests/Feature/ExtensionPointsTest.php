@@ -49,6 +49,18 @@ class ExtensionPointsTest extends TestCase
         foreach (['attendance.periods.index', 'attendance.periods.show', 'attendance.template'] as $name) {
             $this->assertContains($name, $names, "Expected route [{$name}] to be registered.");
         }
+
+        $this->assertFileExists(base_path('routes/modules/people.php'));
+        $this->assertContains('employees.index', $names, 'Expected route [employees.index] to be registered.');
+
+        $this->assertFileExists(base_path('routes/modules/organization.php'));
+        $this->assertContains('organization.index', $names, 'Expected route [organization.index] to be registered.');
+
+        $this->assertFileExists(base_path('routes/modules/settings.php'));
+        $this->assertContains('settings.users.index', $names, 'Expected route [settings.users.index] to be registered.');
+
+        $this->assertFileExists(base_path('routes/modules/audit.php'));
+        $this->assertContains('audit.index', $names, 'Expected route [audit.index] to be registered.');
     }
 
     public function test_audit_map_is_merged_from_domain_files_with_all_four_sections(): void
