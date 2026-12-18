@@ -1,22 +1,19 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Leave;
 
 use App\Http\Requests\Concerns\NormalizesCanonicalDates;
 use App\Models\LeaveEntry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateLeaveEntryRequest extends FormRequest
+class StoreLeaveEntryRequest extends FormRequest
 {
     use NormalizesCanonicalDates;
 
     public function authorize(): bool
     {
-        $entry = $this->route('leaveEntry');
-
-        return $entry instanceof LeaveEntry
-            && $this->user()?->can('update', $entry);
+        return $this->user()?->can('create', LeaveEntry::class) ?? false;
     }
 
     protected function prepareForValidation(): void
@@ -33,6 +30,13 @@ class UpdateLeaveEntryRequest extends FormRequest
         $companyId = $this->user()?->company_id;
 
         return [
+            'employee_id' => [
+                'required',
+                'integer',
+                Rule::exists('employees', 'id')->where(
+                    static fn ($query) => $query->where('company_id', $companyId)
+                ),
+            ],
             'leave_type_id' => [
                 'required',
                 'integer',
@@ -52,6 +56,9 @@ class UpdateLeaveEntryRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'employee_id.required' => 'انتخاب کارمند الزامی است.',
+            'employee_id.integer' => 'شناسهٔ کارمند نامعتبر است.',
+            'employee_id.exists' => 'کارمند انتخاب‌شده در همین شرکت ثبت نشده است.',
             'leave_type_id.required' => 'انتخاب نوع مرخصی الزامی است.',
             'leave_type_id.integer' => 'شناسهٔ نوع مرخصی نامعتبر است.',
             'leave_type_id.exists' => 'نوع مرخصی انتخاب‌شده در همین شرکت ثبت نشده است.',

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\People;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreDependentRequest;
-use App\Http\Requests\UpdateDependentRequest;
+use App\Http\Requests\People\StoreDependentRequest;
+use App\Http\Requests\People\UpdateDependentRequest;
 use App\Models\AuditLog;
 use App\Models\Dependent;
 use App\Models\Employee;

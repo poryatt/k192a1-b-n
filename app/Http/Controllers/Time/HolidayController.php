@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Time;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreHolidayRequest;
+use App\Http\Requests\Time\StoreHolidayRequest;
 use App\Models\AuditLog;
 use App\Models\Holiday;
 use Illuminate\Database\UniqueConstraintViolationException;

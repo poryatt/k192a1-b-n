@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ResolveAttendancePunchRequest;
+use App\Http\Requests\Attendance\ResolveAttendancePunchRequest;
 use App\Models\AttendancePunch;
 use App\Services\Time\AttendanceImportService;
 use App\Support\Jalali;

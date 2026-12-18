@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Leave;
 
 use App\Models\LeaveType;
 use Closure;

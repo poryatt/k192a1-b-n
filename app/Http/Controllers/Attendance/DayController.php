@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CorrectAttendanceDayRequest;
+use App\Http\Requests\Attendance\CorrectAttendanceDayRequest;
 use App\Models\AttendanceDay;
 use App\Models\PayPeriod;
 use App\Services\Time\AttendanceImportService;

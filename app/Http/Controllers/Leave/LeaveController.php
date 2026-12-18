@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Leave;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Concerns\NormalizesCanonicalDates;
-use App\Http\Requests\StoreLeaveEntryRequest;
-use App\Http\Requests\StoreLeaveTypeRequest;
-use App\Http\Requests\UpdateLeaveEntryRequest;
+use App\Http\Requests\Leave\StoreLeaveEntryRequest;
+use App\Http\Requests\Leave\StoreLeaveTypeRequest;
+use App\Http\Requests\Leave\UpdateLeaveEntryRequest;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\LeaveEntry;

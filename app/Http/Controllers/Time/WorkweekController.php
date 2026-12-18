@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Time;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\UpdateWorkweekRequest;
+use App\Http\Requests\Time\UpdateWorkweekRequest;
 use App\Models\AuditLog;
 use App\Models\WorkweekDay;
 use Illuminate\Http\RedirectResponse;

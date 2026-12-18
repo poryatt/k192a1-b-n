@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ImportAttendanceRequest;
-use App\Http\Requests\VoidAttendanceBatchRequest;
+use App\Http\Requests\Attendance\ImportAttendanceRequest;
+use App\Http\Requests\Attendance\VoidAttendanceBatchRequest;
 use App\Models\AttendanceImportBatch;
 use App\Models\PayPeriod;
 use App\Services\Time\AttendanceImportService;

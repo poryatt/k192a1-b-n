@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\People;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreSalaryChangeRequest;
+use App\Http\Requests\People\StoreSalaryChangeRequest;
 use App\Models\Contract;
 use App\Services\People\ContractService;
 use Illuminate\Http\RedirectResponse;

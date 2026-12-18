@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Attendance;
 
 use App\Models\AttendanceImportPreview;
 use Illuminate\Foundation\Http\FormRequest;

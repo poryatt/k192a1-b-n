@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\People;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreDocumentRequest;
+use App\Http\Requests\People\StoreDocumentRequest;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\Employee;

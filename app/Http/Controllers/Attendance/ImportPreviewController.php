@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CommitAttendanceImportPreviewRequest;
-use App\Http\Requests\StoreAttendanceImportPreviewRequest;
+use App\Http\Requests\Attendance\CommitAttendanceImportPreviewRequest;
+use App\Http\Requests\Attendance\StoreAttendanceImportPreviewRequest;
 use App\Models\AttendanceImportPreview;
 use App\Models\PayPeriod;
 use App\Services\Time\AttendancePreviewService;

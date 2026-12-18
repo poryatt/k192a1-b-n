@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\People;
 
 use App\Models\Contract;
 use Illuminate\Validation\Rule;

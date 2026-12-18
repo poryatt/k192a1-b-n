@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\People;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreContractAllowanceRequest;
-use App\Http\Requests\StoreContractRequest;
-use App\Http\Requests\UpdateContractRequest;
+use App\Http\Requests\People\StoreContractAllowanceRequest;
+use App\Http\Requests\People\StoreContractRequest;
+use App\Http\Requests\People\UpdateContractRequest;
 use App\Models\AllowanceType;
 use App\Models\Contract;
 use App\Models\ContractAllowance;

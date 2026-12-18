@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Time;
 
 use App\Models\WorkweekDay;
 use Illuminate\Foundation\Http\FormRequest;

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ReopenPayPeriodRequest;
-use App\Http\Requests\StorePayPeriodRequest;
+use App\Http\Requests\Attendance\ReopenPayPeriodRequest;
+use App\Http\Requests\Attendance\StorePayPeriodRequest;
 use App\Models\AttendanceDay;
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Time;
 
 use App\Models\Holiday;
 use App\Support\Jalali;
