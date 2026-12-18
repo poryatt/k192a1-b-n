@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\AllowanceType;
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Contract;
 use App\Models\ContractAllowance;
 use App\Models\Employee;
 use App\Models\SalaryChange;
+use App\Services\People\ContractService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithTenancy;
@@ -142,6 +144,97 @@ class ContractTest extends TestCase
             ->assertSessionDoesntHaveErrors();
 
         $this->assertSame(2, Contract::withoutGlobalScopes()->where('employee_id', $employee->id)->count());
+    }
+
+    public function test_cancelled_contract_rejects_new_salary_changes_and_allowance_edits(): void
+    {
+        $company = $this->makeCompany();
+        $employee = $this->makeEmployee($company);
+        $owner = $this->makeUser($company, 'owner');
+        $contract = $this->makeContract($company, $employee, [
+            'contract_no' => 'CT-CANCELLED-PAY',
+            'status' => 'cancelled',
+            'start_date' => '2024-01-01',
+            'end_date' => null,
+        ]);
+        $type = $this->makeAllowanceType($company);
+        $existingAllowance = ContractAllowance::factory()->create([
+            'company_id' => $company->id,
+            'contract_id' => $contract->id,
+            'allowance_type_id' => $type->id,
+            'amount_rial' => 10_000_000,
+            'effective_from' => '2024-02-01',
+            'source' => 'بند نمونه',
+        ]);
+
+        $this->actingAs($owner)
+            ->post("/contracts/{$contract->id}/salary-changes", [
+                'new_base_rial' => 120_000_000,
+                'effective_date' => '2025-01-01',
+                'reason' => 'تغییر روی قرارداد لغوشده',
+            ])
+            ->assertSessionHasErrors('effective_date');
+
+        $this->actingAs($owner)
+            ->post("/contracts/{$contract->id}/allowances", [
+                'allowance_type_id' => $type->id,
+                'amount_rial' => 12_000_000,
+                'effective_from' => '2025-01-01',
+                'source' => 'بند جدید',
+            ])
+            ->assertSessionHasErrors('effective_from');
+
+        $this->actingAs($owner)
+            ->put("/contracts/{$contract->id}/allowances/{$existingAllowance->id}", [
+                'allowance_type_id' => $type->id,
+                'amount_rial' => 11_000_000,
+                'effective_from' => '2024-02-01',
+                'source' => 'اصلاح روی قرارداد لغوشده',
+            ])
+            ->assertSessionHasErrors('effective_from');
+
+        $this->assertSame(0, SalaryChange::withoutGlobalScopes()->where('contract_id', $contract->id)->count());
+        $this->assertSame(1, ContractAllowance::withoutGlobalScopes()->where('contract_id', $contract->id)->count());
+        $this->assertSame(10_000_000, $existingAllowance->refresh()->amount_rial);
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'salary_change.recorded',
+            'company_id' => $company->id,
+        ]);
+    }
+
+    public function test_contract_update_refreshes_locked_state_before_auditing(): void
+    {
+        $company = $this->makeCompany();
+        $employee = $this->makeEmployee($company);
+        $contract = $this->makeContract($company, $employee, [
+            'contract_no' => 'CT-STALE',
+            'start_date' => '2024-01-01',
+            'end_date' => null,
+        ]);
+        $stale = Contract::withoutGlobalScopes()->findOrFail($contract->id);
+
+        // Simulate another committed writer between route binding and the update transaction.
+        Contract::withoutGlobalScopes()
+            ->whereKey($contract->id)
+            ->update(['start_date' => '2024-03-01']);
+
+        app(ContractService::class)->update($stale, [
+            'contract_no' => 'CT-STALE',
+            'type' => 'permanent',
+            'start_date' => '2024-04-01',
+            'end_date' => null,
+            'status' => 'active',
+            'signed_at' => null,
+        ]);
+
+        $audit = AuditLog::withoutGlobalScopes()
+            ->where('action', 'contract.updated')
+            ->where('entity_id', $contract->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertSame('2024-03-01', $audit->before_json['start_date'] ?? null);
+        $this->assertSame('2024-04-01', $audit->after_json['start_date'] ?? null);
     }
 
     public function test_a_contract_cannot_end_before_it_starts(): void
