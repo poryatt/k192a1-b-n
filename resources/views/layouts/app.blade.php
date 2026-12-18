@@ -45,20 +45,6 @@
         <span class="ambient__bubble ambient__bubble--5"></span>
     </div>
 
-    @php
-        $shellUser = auth()->user();
-        $shellCompany = $shellUser?->company;
-        $shellRole = \App\Models\User::ROLE_LABELS[$shellUser?->getRoleNames()->first()] ?? 'کاربر';
-        $initial = $shellUser ? mb_substr($shellUser->name, 0, 1) : 'ک';
-        $shellNotifications = $shellCompany
-            ? \App\Models\AuditLog::where('company_id', $shellCompany->id)->latest()->limit(6)->get()
-            : collect();
-        $shellTodayCount = $shellCompany
-            ? \App\Models\AuditLog::where('company_id', $shellCompany->id)->where('created_at', '>=', now()->startOfDay())->count()
-            : 0;
-        $shellAuditMap = require resource_path('views/partials/audit-map.php');
-    @endphp
-
     <div class="app-shell">
         <div
             class="sidebar-overlay"
