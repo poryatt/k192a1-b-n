@@ -72,6 +72,83 @@
             </div>
         </div>
 
+        @if ($duplicateFilePeriod !== null)
+            <div
+                class="alert alert--warning"
+                role="status"
+                data-preview-warning="duplicate-file"
+                aria-labelledby="preview-duplicate-file-title"
+            >
+                <span class="alert__icon"><x-icon name="alert" :size="18" /></span>
+                <span class="alert__content">
+                    <span class="alert__title" id="preview-duplicate-file-title">فایل تکراری</span>
+                    <span class="alert__body">این فایل عیناً قبلاً در دورهٔ {{ $duplicateFilePeriod }} وارد شده است.</span>
+                    <span class="alert__body">ثبت دوبارهٔ همین فایل توسط سرویس ورود رد می‌شود؛ برای ادامه فایل دیگری وارد کنید.</span>
+                </span>
+            </div>
+        @endif
+
+        @if ($duplicateRows !== [])
+            <section class="card" aria-labelledby="preview-duplicate-punches-title" data-preview-check="existing-duplicates">
+                <div class="card__header">
+                    <h2 class="card__title" id="preview-duplicate-punches-title">
+                        <x-icon name="alert" :size="18" />
+                        ترددهای تکراری با ثبت‌های قبلی
+                    </h2>
+                    <span class="status status--warning">
+                        <span class="status__dot" aria-hidden="true"></span>
+                        <x-fa-num :value="count($duplicateRows)" /> ردیف
+                    </span>
+                </div>
+                <div class="card__body">
+                    <p class="card__meta">
+                        این ردیف‌ها هنگام ثبت رد می‌شوند، چون تردد مشابهی از قبل برای همان کارمند در همان تاریخ و ساعت
+                        ثبت شده است. پیش از تأیید، فایل را اصلاح کنید.
+                    </p>
+                    <ul class="status-list" role="list">
+                        @foreach ($duplicateRows as $duplicate)
+                            <li data-duplicate-row="{{ $duplicate['row'] }}">
+                                <x-icon name="alert" :size="16" />
+                                <span>
+                                    <strong>ردیف <x-fa-num :value="$duplicate['row']" />:</strong>
+                                    {{ $duplicate['message'] }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        @endif
+
+        @if ($unmatchedEmployees !== [])
+            <section class="card" aria-labelledby="preview-unmatched-title" data-preview-check="unmatched-employees">
+                <div class="card__header">
+                    <h2 class="card__title" id="preview-unmatched-title">
+                        <x-icon name="alert" :size="18" />
+                        کارمندهای شناسایی‌نشده
+                    </h2>
+                    <span class="status status--warning">
+                        <span class="status__dot" aria-hidden="true"></span>
+                        <x-fa-num :value="count($unmatchedEmployees)" /> مورد
+                    </span>
+                </div>
+                <div class="card__body">
+                    <p class="card__meta">
+                        این شماره‌های کارمندی در فهرست کارکنان این شرکت پیدا نشدند. ردیف‌های آن‌ها حذف نمی‌شوند؛ پس از
+                        ثبت در صف اصلاح باقی می‌مانند تا برای هر مورد تصمیم بگیرید.
+                    </p>
+                    <ul class="status-list" role="list">
+                        @foreach ($unmatchedEmployees as $employeeNo)
+                            <li data-unmatched-employee="{{ $employeeNo }}">
+                                <x-icon name="info" :size="16" />
+                                <strong>{{ $employeeNo }}</strong>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        @endif
+
         <section class="card" aria-labelledby="preview-headers-title">
             <div class="card__header">
                 <h2 class="card__title" id="preview-headers-title">

@@ -76,11 +76,15 @@ class ImportPreviewController extends Controller
         }
 
         $preview->load('period');
+        $analysis = $previews->analyzePreview($preview);
 
         return view('attendance.import.show', [
             'preview' => $preview,
             'canCommit' => request()->user()->can('commit', $preview),
             'fieldLabels' => AttendancePreviewService::FIELD_LABELS,
+            'duplicateFilePeriod' => $analysis['duplicate_file_period'],
+            'duplicateRows' => $analysis['duplicate_rows'],
+            'unmatchedEmployees' => $analysis['unmatched_employees'],
         ]);
     }
 
