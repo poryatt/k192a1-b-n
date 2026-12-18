@@ -6774,6 +6774,33 @@ html[data-theme="dark"] .dashboard-grid::before {
         radial-gradient(48% 56% at 48% 18%, rgba(13, 111, 120, 0.096), transparent);
 }
 
+/* Reduced-motion notice (ADR-029 F4): fixed bottom-inline-start toast built
+ * on .alert + existing Alpine motion-pop-* hooks. Never affects layout. */
+.motion-notice {
+    position: fixed;
+    inset-inline-start: var(--space-4);
+    inset-block-end: var(--space-4);
+    z-index: 90;
+    align-items: center;
+    max-inline-size: min(460px, calc(100vw - 2 * var(--space-4)));
+    margin: 0;
+}
+
+.motion-notice .alert__body {
+    color: inherit;
+    opacity: 1;
+}
+
+.motion-notice__dismiss {
+    flex: none;
+}
+
+html[data-theme="dark"] .motion-notice {
+    border-color: rgba(109, 185, 232, 0.35);
+    background: var(--info-soft);
+    color: #cfe7f7;
+}
+
 @media (prefers-reduced-transparency: reduce) {
     .glow-field {
         display: none;
@@ -6785,10 +6812,16 @@ html[data-theme="dark"] .dashboard-grid::before {
     html[data-theme="dark"] .metric-band .metric {
         background: var(--surface);
     }
+
+    .motion-notice {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
 }
 
 @media print {
-    .glow-field {
+    .glow-field,
+    .motion-notice {
         display: none !important;
     }
 

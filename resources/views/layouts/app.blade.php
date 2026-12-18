@@ -394,6 +394,36 @@
         </div>
     </div>
 
+    {{-- ADR-029 F4: only under OS reduced motion, explain why nothing moves. --}}
+    <div
+        class="alert alert--info motion-notice"
+        data-motion-notice
+        role="status"
+        aria-live="polite"
+        x-data="{
+            reduced: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false,
+            dismissed: (() => { try { return sessionStorage.getItem('kabin-motion-notice-dismissed') === '1'; } catch (e) { return false; } })(),
+            dismissNotice() {
+                this.dismissed = true;
+                try { sessionStorage.setItem('kabin-motion-notice-dismissed', '1'); } catch (e) {}
+            }
+        }"
+        x-show="reduced && !dismissed"
+        x-cloak
+        x-transition:enter="motion-pop-enter"
+        x-transition:enter-start="motion-pop-enter-start"
+        x-transition:enter-end="motion-pop-enter-end"
+        x-transition:leave="motion-pop-leave"
+        x-transition:leave-start="motion-pop-leave-start"
+        x-transition:leave-end="motion-pop-leave-end"
+    >
+        <span class="alert__icon" aria-hidden="true"><x-icon name="alert" :size="18" /></span>
+        <span class="alert__content">
+            <span class="alert__body">کاهش حرکت در سیستم‌عامل شما فعال است؛ بنابراین انیمیشن‌های برنامه غیرفعال شده‌اند.</span>
+        </span>
+        <button type="button" class="btn btn--secondary btn--sm motion-notice__dismiss" @click="dismissNotice()">متوجه شدم</button>
+    </div>
+
     <script src="{{ asset('vendor/alpinejs/alpine.min.js') }}?v=3.17.6" defer></script>
     <script src="{{ asset('js/motion.js') }}?v={{ filemtime(public_path('js/motion.js')) }}" defer></script>
     <script>
