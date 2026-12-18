@@ -2085,10 +2085,16 @@ async function phaseGlow(session, opts, outDir, assertions) {
       const darkBg = darkRes.blobs[i]?.bg ?? '';
       const lightAlphas = parseAlphaList(lightBlob.bg);
       const darkAlphas = parseAlphaList(darkBg);
-      const ratios = lightAlphas.map((a, j) => (darkAlphas[j] !== undefined && a > 0 ? round(darkAlphas[j] / a, 3) : null));
-      return { lightBg: lightBlob.bg, darkBg, lightAlphas, darkAlphas, ratios };
+      const lightVisible = lightAlphas.filter((a) => a > 0).length;
+      const darkVisible = darkAlphas.filter((a) => a > 0).length;
+      // Transparent fade stops stay alpha 0 in both themes; compare only the
+      // visible (non-zero alpha) stops so the x0.8 scale is unambiguous.
+      const ratios = lightAlphas
+        .map((a, j) => (a > 0 && darkAlphas[j] !== undefined ? round(darkAlphas[j] / a, 3) : null))
+        .filter((r) => r !== null);
+      return { lightBg: lightBlob.bg, darkBg, lightAlphas, darkAlphas, ratios, lightVisible, darkVisible };
     });
-    const darkScaleOk = darkBlobs.length === 3 && darkBlobs.every((b) => b.ratios.length > 0 && b.ratios.every((r) => r !== null && Math.abs(r - 0.8) <= 0.015));
+    const darkScaleOk = darkBlobs.length === 3 && darkBlobs.every((b) => b.ratios.length > 0 && b.ratios.length === b.lightVisible && b.darkVisible === b.lightVisible && b.ratios.every((r) => r !== null && Math.abs(r - 0.8) <= 0.015));
     await evaluate(session.client, `(() => {
       try { localStorage.removeItem('kabin-theme'); } catch (e) {}
       delete document.documentElement.dataset.theme;
