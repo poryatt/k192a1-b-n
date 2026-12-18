@@ -7,17 +7,20 @@ Restore point: tag `pre-cleanup` = 6ba36c56baf80d7ad2de8ed3fdd17ed9cc2b162c
 - Laravel (`php artisan --version`): Laravel Framework 13.46.0.
 - Test DB driver: sqlite `:memory:` (`phpunit.xml`: `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`). The `.env` database was not touched.
 - Platform: Windows, repo `C:\Users\porya\Desktop\coding\kabin`. Current branch **`main`**; work lives directly on `main` per the owner's instruction (temporary branches `cleanup` and `wip/pre-cleanup-motion` were removed). `main` is ahead of `origin/main`; nothing was pushed.
-- History on `main`: `6ba36c5` (tag `pre-cleanup`, main as found) → `6e77ee4` (owner's WIP committed on request: CSS motion/glow tuning, motion QA script, `MotionShellTest`, three temp `_diag*` files) → `1645769` (Part 0 commit `refactor(part0): record baseline and route snapshot`) → `22fc9ec` (merge `W1-CONTRACTS-02`) → `49955df` (merge `W1-IMPORT-03`) → `4fb7e98` (merge `W2-PAY-01/04/08`). Part 1 ran on `main` per the owner's instruction (no `cleanup` branch).
+- History on `main`: `6ba36c5` (tag `pre-cleanup`, main as found) → `6e77ee4` (owner's WIP committed on request: CSS motion/glow tuning, motion QA script, `MotionShellTest`, three temp `_diag*` files) → `1645769` (Part 0 commit `refactor(part0): record baseline and route snapshot`) → `22fc9ec` (merge `W1-CONTRACTS-02`) → `49955df` (merge `W1-IMPORT-03`) → `4fb7e98` (merge `W2-PAY-01/04/08`) → `28b3544` (Part 1 checkpoint B record) → `7cc68b7` (Part 2 archive moves) → `28bb9c3` → `6f3e8d2` → `9b31a41` → `014205f` → `5f4b3f9` → `480557e` (Part 2 docs diet; docs only, code unchanged since `4fb7e98`). Part 1 and Part 2 ran on `main` per the owner's instruction (no `cleanup` branch).
 
 ## Checkpoints
 | ID | After | Commit | Tests | Assertions | Failures | Routes | Pint |
 |---|---|---|---|---|---|---|---|
 | A  | Part 0 (main as found) | 6ba36c5 | 219 | 1592 | 1 | 83 | pass |
 | B  | Part 1 (after merges) | 4fb7e98 | 276 | 1901 | 1 | 83 | fail |
+| C  | Part 2 (docs diet) | 480557e | 276 | 1901 | 1 | 83 | fail |
 
 Checkpoint A was measured on `6ba36c5` (code without the owner WIP). After the WIP commit `6e77ee4` was placed on `main`, a full `php artisan test` on the new `main` HEAD gave 222 tests / 1615 assertions / 1 failure (the 3 extra tests / 23 extra assertions are `MotionShellTest`; the same `LeaveTest` failure remains). Pint and the 83-route snapshot were measured on `6ba36c5`.
 
 Checkpoint B (Part 1, code state `4fb7e98` after merging `W1-CONTRACTS-02`, `W1-IMPORT-03` and `W2-PAY-01/04/08`): 276 tests = 274 passed + 1 failure (the same known `LeaveTest` baseline failure) + 1 skipped (`PayrollSchemaTest::test_duplicate_active_run_for_the_same_period_is_refused`, deferred in the lane to W2-PAY-05); 1901 assertions. Routes still 83 (snapshot identical to Part 0: payroll mechanism is merged, not wired to HTTP/UI). `vendor/bin/pint --test` on B exits 1 on 1 file: `scripts/refactor/route-snapshot.php` (`blank_line_after_opening_tag`); not fixed here (Part 1 Step 7 says record only).
+
+Checkpoint C (Part 2, docs-only on code state `480557e`; no PHP/Blade/JS/CSS/test files touched): tests equal B — 276 tests = 274 passed + 1 known failure (the same `LeaveTest` baseline failure) + 1 skipped (the same `PayrollSchemaTest` case); 1901 assertions. Routes still 83 (snapshot identical to Part 0 baseline). `vendor/bin/pint --test` still exits 1 on the same 1 file `scripts/refactor/route-snapshot.php` (`blank_line_after_opening_tag`); recorded only, not fixed in Part 2.
 
 ## Known baseline failures
 - `Tests\Feature\LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only` (`tests/Feature/LeaveTest.php:506`) — `assertSee` failed: response does not contain «ثبت درخواست مرخصی». Present before any Part 0 change; intentionally not fixed here.
