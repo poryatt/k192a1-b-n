@@ -53,6 +53,10 @@ pnpm-debug.log*
 /storage/app/private/exports/
 /storage/app/private/backups/
 /storage/app/backups/
+/storage/backups/
+
+# Local agent tooling (machine-local skills/node_modules)
+/.opencode/
 
 # Local tooling and editor state
 /.idea

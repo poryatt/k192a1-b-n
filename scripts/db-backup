@@ -1,0 +1,86 @@
+#!/bin/sh
+# Create a compressed logical backup of a local Kabin payroll database.
+# Refuses databases other than kabin_payroll / kabin_payroll_test.
+# Writes storage/backups/<db>-<UTC timestamp>.sql.gz and .sha256.
+set -eu
+
+usage() {
+    echo "usage: $0 {kabin_payroll|kabin_payroll_test}" >&2
+    exit 2
+}
+
+[ "$#" -eq 1 ] || usage
+DB=$1
+
+case "$DB" in
+    kabin_payroll|kabin_payroll_test) ;;
+    *)
+        echo "refuse: database must be kabin_payroll or kabin_payroll_test (got: $DB)" >&2
+        exit 2
+        ;;
+esac
+
+cd "$(dirname "$0")/.."
+
+OUT_DIR=storage/backups
+mkdir -p "$OUT_DIR"
+
+TMP_CNF=$(mktemp "${TMPDIR:-/tmp}/kabin-db.XXXXXX")
+TMP_SQL=$(mktemp "${TMPDIR:-/tmp}/kabin-dump.XXXXXX")
+cleanup() {
+    rm -f "$TMP_CNF" "$TMP_SQL"
+}
+trap cleanup EXIT HUP INT TERM
+
+chmod 600 "$TMP_CNF"
+
+# Read the configured application database credentials without echoing them.
+php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$connection = config("database.default");
+$c = config("database.connections.".$connection);
+if (! in_array($c["driver"] ?? "", ["mysql", "mariadb"], true)) {
+    fwrite(STDERR, "refuse: configured database driver is not mysql/mariadb\n");
+    exit(2);
+}
+$esc = static function ($value): string {
+    return "\"".str_replace(["\\", "\"", "\n", "\r"], ["\\\\", "\\\"", "\\n", "\\r"], (string) $value)."\"";
+};
+echo "[client]\n";
+echo "user=".$esc($c["username"] ?? "")."\n";
+echo "password=".$esc($c["password"] ?? "")."\n";
+if (! empty($c["socket"])) {
+    echo "socket=".$esc($c["socket"])."\n";
+} else {
+    echo "host=".$esc($c["host"] ?? "127.0.0.1")."\n";
+    echo "port=".$esc($c["port"] ?? "3306")."\n";
+}
+' > "$TMP_CNF"
+
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+OUT="$OUT_DIR/${DB}-${TS}.sql.gz"
+START=$(date +%s)
+
+if ! mariadb-dump --defaults-extra-file="$TMP_CNF" \
+    --single-transaction --routines --triggers "$DB" > "$TMP_SQL"; then
+    echo "backup failed: mariadb-dump returned an error" >&2
+    exit 1
+fi
+
+gzip -c "$TMP_SQL" > "$OUT"
+
+(
+    cd "$OUT_DIR"
+    sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256"
+)
+
+END=$(date +%s)
+DURATION=$((END - START))
+SIZE=$(wc -c < "$OUT" | tr -d ' ')
+
+echo "backup: $OUT"
+echo "size: $SIZE bytes"
+echo "duration: ${DURATION}s"
+echo "sha256: $(awk '{print $1}' "$OUT.sha256")"

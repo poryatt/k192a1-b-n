@@ -1,0 +1,110 @@
+#!/bin/sh
+# Restore a compressed backup into the scratch database kabin_restore_check,
+# then compare table and key row counts with the source database.
+# Never restores into kabin_payroll or kabin_payroll_test.
+set -eu
+
+usage() {
+    echo "usage: $0 <kabin_payroll-*.sql.gz|kabin_payroll_test-*.sql.gz> [kabin_restore_check]" >&2
+    exit 2
+}
+
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
+DUMP=$1
+TARGET=${2:-kabin_restore_check}
+
+if [ "$TARGET" != "kabin_restore_check" ]; then
+    echo "refuse: restore target must be kabin_restore_check (got: $TARGET)" >&2
+    exit 2
+fi
+
+if [ ! -f "$DUMP" ]; then
+    echo "refuse: dump not found: $DUMP" >&2
+    exit 2
+fi
+
+DUMP_DIR=$(cd "$(dirname "$DUMP")" && pwd)
+DUMP_BASE=$(basename "$DUMP")
+
+case "$DUMP_BASE" in
+    kabin_payroll-*.sql.gz) SOURCE=kabin_payroll ;;
+    kabin_payroll_test-*.sql.gz) SOURCE=kabin_payroll_test ;;
+    *)
+        echo "refuse: dump name must start with kabin_payroll- or kabin_payroll_test- and end with .sql.gz" >&2
+        exit 2
+        ;;
+esac
+
+if [ -f "$DUMP_DIR/$DUMP_BASE.sha256" ]; then
+    (cd "$DUMP_DIR" && sha256sum -c "$DUMP_BASE.sha256") >/dev/null
+    echo "checksum: verified"
+else
+    echo "checksum: not present (skipped)"
+fi
+
+gzip -t "$DUMP"
+
+TMP_SQL=$(mktemp "${TMPDIR:-/tmp}/kabin-restore.XXXXXX")
+cleanup() {
+    rm -f "$TMP_SQL"
+}
+trap cleanup EXIT HUP INT TERM
+
+START=$(date +%s)
+
+# Administrative local socket access is required to create/drop the scratch
+# database; the application database user only has grants on its own schemas.
+if ! mariadb --user=root -e "DROP DATABASE IF EXISTS \`$TARGET\`; CREATE DATABASE \`$TARGET\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"; then
+    echo "restore failed: could not recreate scratch database $TARGET" >&2
+    exit 1
+fi
+
+gzip -dc "$DUMP" > "$TMP_SQL"
+
+if ! mariadb --user=root "$TARGET" < "$TMP_SQL"; then
+    echo "restore failed: import into $TARGET returned an error" >&2
+    exit 1
+fi
+
+table_count() {
+    mariadb --user=root -N -B -e \
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$1' AND table_type='BASE TABLE';"
+}
+
+row_count() {
+    mariadb --user=root -N -B -e "SELECT COUNT(*) FROM \`$1\`.\`$2\`;"
+}
+
+SOURCE_TABLES=$(table_count "$SOURCE")
+TARGET_TABLES=$(table_count "$TARGET")
+
+STATUS=0
+printf '%-24s %-16s %-20s %s\n' "metric" "$SOURCE" "$TARGET" "match"
+if [ "$SOURCE_TABLES" = "$TARGET_TABLES" ]; then
+    printf '%-24s %-16s %-20s %s\n' "tables" "$SOURCE_TABLES" "$TARGET_TABLES" "yes"
+else
+    printf '%-24s %-16s %-20s %s\n' "tables" "$SOURCE_TABLES" "$TARGET_TABLES" "NO"
+    STATUS=1
+fi
+
+for table in companies employees contracts attendance_punches audit_logs; do
+    SOURCE_ROWS=$(row_count "$SOURCE" "$table")
+    TARGET_ROWS=$(row_count "$TARGET" "$table")
+    if [ "$SOURCE_ROWS" = "$TARGET_ROWS" ]; then
+        printf '%-24s %-16s %-20s %s\n' "$table" "$SOURCE_ROWS" "$TARGET_ROWS" "yes"
+    else
+        printf '%-24s %-16s %-20s %s\n' "$table" "$SOURCE_ROWS" "$TARGET_ROWS" "NO"
+        STATUS=1
+    fi
+done
+
+END=$(date +%s)
+echo "duration: $((END - START))s"
+echo "restored: $TARGET from $DUMP"
+
+if [ "$STATUS" -ne 0 ]; then
+    echo "restore check: FAILED (count mismatch)" >&2
+    exit 1
+fi
+
+echo "restore check: PASS"
