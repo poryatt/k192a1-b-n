@@ -41,7 +41,7 @@ const ALL_PHASES = [
 ];
 const SNAPSHOT_PAGES = [
   '/dashboard', '/dashboard/progress', '/attendance', '/employees',
-  '/organization', '/audit-logs', '/motion-test',
+  '/organization', '/audit-logs',
 ];
 const NAV_PAIRS = [
   { from: '/dashboard', to: '/attendance', targetTitle: 'کارکرد و حضور' },

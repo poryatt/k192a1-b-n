@@ -129,16 +129,6 @@
                         <x-icon name="dashboard" />
                         <span class="nav-link__label">داشبورد</span>
                     </a>
-                    <a class="nav-link" title="پیشرفت پروژه" href="{{ route('dashboard.progress') }}" @if (request()->routeIs('dashboard.progress')) aria-current="page" @endif>
-                        <span class="nav-link__indicator" aria-hidden="true"></span>
-                        <x-icon name="activity" />
-                        <span class="nav-link__label">پیشرفت پروژه</span>
-                    </a>
-                    <a class="nav-link" title="تست حرکت" href="{{ route('motion-test') }}" @if (request()->routeIs('motion-test')) aria-current="page" @endif>
-                        <span class="nav-link__indicator" aria-hidden="true"></span>
-                        <x-icon name="eye" />
-                        <span class="nav-link__label">تست حرکت</span>
-                    </a>
                     @can('viewAny', App\Models\Employee::class)
                         <a class="nav-link" title="کارمندان" href="{{ route('employees.index') }}" @if (request()->routeIs('employees.*')) aria-current="page" @endif>
                             <span class="nav-link__indicator" aria-hidden="true"></span>

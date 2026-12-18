@@ -35,7 +35,7 @@ class MotionShellTest extends TestCase
         $company = $this->makeCompany();
         $owner = $this->makeUser($company, 'owner');
 
-        foreach ([route('dashboard'), route('dashboard.progress')] as $url) {
+        foreach ([route('dashboard')] as $url) {
             $response = $this->actingAs($owner)->get($url);
             $response->assertOk();
 

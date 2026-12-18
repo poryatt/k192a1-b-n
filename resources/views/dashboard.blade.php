@@ -43,10 +43,6 @@
             </p>
         </div>
         <div class="page-header__actions">
-            <a class="btn btn--secondary" href="{{ route('dashboard.progress') }}">
-                <x-icon name="activity" :size="18" />
-                پیشرفت پروژه
-            </a>
             @if (auth()->user()->can('organization.view'))
                 <a class="btn btn--secondary" href="{{ route('organization.index') }}">
                     <x-icon name="building" :size="18" />
@@ -175,11 +171,6 @@
             </div>
             <div class="card__body">
                 <div class="quick-links quick-links--tiles">
-                    <a class="quick-link" href="{{ route('dashboard.progress') }}">
-                        <x-icon name="activity" :size="18" />
-                        <span>پیشرفت پروژه</span>
-                        <x-icon name="chevron-left" :size="16" />
-                    </a>
                     @can('viewAny', App\Models\Employee::class)
                         <a class="quick-link" href="{{ route('employees.index') }}">
                             <x-icon name="search" :size="18" />
