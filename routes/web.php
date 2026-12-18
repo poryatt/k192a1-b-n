@@ -1,16 +1,16 @@
 <?php
 
-use App\Http\Controllers\AllowanceTypeController;
-use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Audit\AuditLogController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Organization\ContractController;
-use App\Http\Controllers\Organization\EmployeeController;
 use App\Http\Controllers\Organization\OrganizationController;
-use App\Http\Controllers\Organization\SalaryChangeController;
+use App\Http\Controllers\People\ContractController;
+use App\Http\Controllers\People\EmployeeController;
+use App\Http\Controllers\People\SalaryChangeController;
+use App\Http\Controllers\Settings\AllowanceTypeController;
+use App\Http\Controllers\Settings\CompanySettingsController;
 use App\Http\Controllers\Settings\UserController;
 use Illuminate\Support\Facades\Route;
 

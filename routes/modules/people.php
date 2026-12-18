@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Organization\DependentController;
-use App\Http\Controllers\Organization\DocumentController;
+use App\Http\Controllers\People\DependentController;
+use App\Http\Controllers\People\DocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/employees/{employee}/dependents', [DependentController::class, 'store'])
