@@ -15,14 +15,14 @@ class AuditLogController extends Controller
 
         $action = (string) $request->query('action', '');
 
-        $logs = AuditLog::query()
+        $logs = (new AuditLog)->query()
             ->where('company_id', $request->user()->company_id)
             ->when($action !== '', fn ($query) => $query->where('action', $action))
             ->latest('created_at')
             ->paginate(25)
             ->withQueryString();
 
-        $actions = AuditLog::query()
+        $actions = (new AuditLog)->query()
             ->where('company_id', $request->user()->company_id)
             ->select('action')
             ->distinct()

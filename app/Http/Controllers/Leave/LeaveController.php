@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Leave;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Concerns\NormalizesCanonicalDates;
+use App\Http\Requests\Leave\CancelLeaveEntryRequest;
 use App\Http\Requests\Leave\StoreLeaveEntryRequest;
 use App\Http\Requests\Leave\StoreLeaveTypeRequest;
 use App\Http\Requests\Leave\UpdateLeaveEntryRequest;
@@ -146,15 +147,9 @@ class LeaveController extends Controller
             ->with('status', "درخواست مرخصی «{$entry->employee->full_name}» رد شد.");
     }
 
-    public function cancel(Request $request, LeaveEntry $leaveEntry): RedirectResponse
+    public function cancel(CancelLeaveEntryRequest $request, LeaveEntry $leaveEntry): RedirectResponse
     {
-        $this->authorize('cancel', $leaveEntry);
-
-        $data = $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ], [
-            'reason.max' => 'دلیل لغو نمی‌تواند بیش از ۵۰۰ نویسه باشد.',
-        ]);
+        $data = $request->validated();
 
         $entry = $this->leaveService->cancel($leaveEntry, $data['reason'] ?? null);
 

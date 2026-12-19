@@ -23,7 +23,7 @@ class DashboardController extends Controller
             ->pluck('total', 'status');
 
         $recentAudit = $user->can('audit.view')
-            ? AuditLog::query()
+            ? (new AuditLog)->query()
                 ->where('company_id', $company->id)
                 ->latest('created_at')
                 ->limit(5)
