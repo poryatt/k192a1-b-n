@@ -8,20 +8,20 @@ use App\Http\Requests\Attendance\StorePayPeriodRequest;
 use App\Models\AttendanceDay;
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;
-use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\PayPeriod;
 use App\Services\Time\AttendancePreflight;
+use App\Services\Time\PayPeriodService;
 use App\Support\Jalali;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class PeriodController extends Controller
 {
+    public function __construct(private readonly PayPeriodService $payPeriodService) {}
+
     public function index(): View
     {
         $this->authorize('viewAny', PayPeriod::class);
@@ -42,85 +42,22 @@ class PeriodController extends Controller
 
         abort_if($companyId === null, 403);
 
-        [$start, $end, $days] = Jalali::monthBounds(
+        $period = $this->payPeriodService->create($companyId, $data);
+        $days = Jalali::monthBounds(
             (int) $data['year_jalali'],
             (int) $data['month_jalali'],
-        );
-
-        $period = DB::transaction(function () use ($data, $companyId, $start, $end): PayPeriod {
-            $period = PayPeriod::create([
-                'company_id' => $companyId,
-                'year_jalali' => (int) $data['year_jalali'],
-                'month_jalali' => (int) $data['month_jalali'],
-                'start_date' => $start,
-                'end_date' => $end,
-                'status' => 'open',
-            ]);
-
-            AuditLog::record(
-                action: 'attendance.period_created',
-                entityType: PayPeriod::class,
-                entityId: $period->id,
-                companyId: $period->company_id,
-                after: [
-                    'year_jalali' => $period->year_jalali,
-                    'month_jalali' => $period->month_jalali,
-                    'start_date' => $start,
-                    'end_date' => $end,
-                    'status' => 'open',
-                ],
-            );
-
-            return $period;
-        });
+        )[2];
 
         return redirect()
             ->route('attendance.periods.show', $period)
             ->with('status', "دورهٔ {$period->label()} با ".Jalali::toPersianDigits((string) $days).' روز ایجاد شد.');
     }
 
-    public function close(PayPeriod $period, AttendancePreflight $preflight): RedirectResponse
+    public function close(PayPeriod $period): RedirectResponse
     {
         $this->authorize('close', $period);
 
-        $closed = DB::transaction(function () use ($period, $preflight): PayPeriod {
-            $period = PayPeriod::withoutGlobalScopes()
-                ->lockForUpdate()
-                ->findOrFail($period->id);
-
-            if (! $period->isOpen()) {
-                throw ValidationException::withMessages([
-                    'period' => 'این دوره از قبل بسته شده است.',
-                ]);
-            }
-
-            $result = $preflight->evaluate($period);
-
-            if (! $result['can_proceed']) {
-                $blocking = collect($result['issues'])
-                    ->where('severity', 'blocking')
-                    ->pluck('message')
-                    ->implode(' ');
-
-                throw ValidationException::withMessages([
-                    'period' => 'این دوره هنوز قابل بستن نیست. '.$blocking,
-                ]);
-            }
-
-            $period->status = 'closed';
-            $period->save();
-
-            AuditLog::record(
-                action: 'attendance.period_closed',
-                entityType: PayPeriod::class,
-                entityId: $period->id,
-                companyId: $period->company_id,
-                before: ['status' => 'open'],
-                after: ['status' => 'closed'],
-            );
-
-            return $period;
-        });
+        $closed = $this->payPeriodService->close($period);
 
         return redirect()
             ->route('attendance.periods.show', $closed)
@@ -133,32 +70,7 @@ class PeriodController extends Controller
 
         $reason = (string) $request->validated('reason');
 
-        $reopened = DB::transaction(function () use ($period, $reason): PayPeriod {
-            $period = PayPeriod::withoutGlobalScopes()
-                ->lockForUpdate()
-                ->findOrFail($period->id);
-
-            if ($period->isOpen()) {
-                throw ValidationException::withMessages([
-                    'period' => 'این دوره از قبل باز است.',
-                ]);
-            }
-
-            $period->status = 'open';
-            $period->save();
-
-            AuditLog::record(
-                action: 'attendance.period_reopened',
-                entityType: PayPeriod::class,
-                entityId: $period->id,
-                companyId: $period->company_id,
-                before: ['status' => 'closed'],
-                after: ['status' => 'open'],
-                reason: $reason,
-            );
-
-            return $period;
-        });
+        $reopened = $this->payPeriodService->reopen($period, $reason);
 
         return redirect()
             ->route('attendance.periods.show', $reopened)
