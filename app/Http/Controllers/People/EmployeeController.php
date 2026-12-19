@@ -5,19 +5,20 @@ namespace App\Http\Controllers\People;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\People\StoreEmployeeRequest;
 use App\Http\Requests\People\UpdateEmployeeRequest;
-use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
+use App\Services\People\EmployeeService;
 use App\Support\Jalali;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
+    public function __construct(private readonly EmployeeService $employeeService) {}
+
     public function index(Request $request): View
     {
         $this->authorize('viewAny', Employee::class);
@@ -27,20 +28,8 @@ class EmployeeController extends Controller
 
         $employees = Employee::query()
             ->with(['branch', 'department', 'position'])
-            ->when($term !== '', function ($query) use ($term): void {
-                $query->where(function ($inner) use ($term): void {
-                    $inner->where('first_name', 'like', "%{$term}%")
-                        ->orWhere('last_name', 'like', "%{$term}%")
-                        ->orWhere('employee_no', 'like', "%{$term}%");
-
-                    if (preg_match('/^\d{10}$/', $term) === 1) {
-                        $inner->orWhere('national_id_hash', Employee::hashNationalId($term));
-                    }
-                });
-            })
-            ->when(in_array($status, ['active', 'suspended', 'terminated'], true), function ($query) use ($status): void {
-                $query->where('status', $status);
-            })
+            ->search($term)
+            ->withStatus($status)
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->paginate(15)
@@ -67,37 +56,7 @@ class EmployeeController extends Controller
 
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-        $companyId = $request->user()->company_id;
-
-        $employee = DB::transaction(function () use ($data, $companyId): Employee {
-            $employee = new Employee(collect($data)->except(['national_id', 'bank_account', 'sheba'])->all());
-            $employee->company_id = $companyId;
-            $employee->setNationalId($data['national_id']);
-
-            if (filled($data['bank_account'] ?? null)) {
-                $employee->setBankAccount($data['bank_account']);
-            }
-
-            if (filled($data['sheba'] ?? null)) {
-                $employee->setSheba($data['sheba']);
-            }
-
-            $employee->save();
-
-            AuditLog::record(
-                action: 'employee.created',
-                entityType: Employee::class,
-                entityId: $employee->id,
-                companyId: $employee->company_id,
-                after: $employee->only([
-                    'employee_no', 'first_name', 'last_name', 'status', 'hire_date',
-                    'bank_account_last4', 'sheba_last4',
-                ]),
-            );
-
-            return $employee;
-        });
+        $employee = $this->employeeService->create($request->user()->company_id, $request->validated());
 
         return redirect()
             ->route('employees.show', $employee)
@@ -141,51 +100,7 @@ class EmployeeController extends Controller
 
     public function update(UpdateEmployeeRequest $request, Employee $employee): RedirectResponse
     {
-        $data = $request->validated();
-        $auditFields = [
-            'employee_no', 'first_name', 'last_name', 'status', 'hire_date', 'termination_date',
-            'bank_name', 'bank_account_last4', 'sheba_last4',
-        ];
-        $before = $employee->only($auditFields);
-        $statusBefore = $employee->status;
-
-        DB::transaction(function () use ($employee, $data, $before, $auditFields, $statusBefore): void {
-            $employee->fill(collect($data)->except(['national_id', 'bank_account', 'sheba'])->all());
-
-            if (filled($data['national_id'] ?? null)) {
-                $employee->setNationalId($data['national_id']);
-            }
-
-            if (filled($data['bank_account'] ?? null)) {
-                $employee->setBankAccount($data['bank_account']);
-            }
-
-            if (filled($data['sheba'] ?? null)) {
-                $employee->setSheba($data['sheba']);
-            }
-
-            $employee->save();
-
-            AuditLog::record(
-                action: 'employee.updated',
-                entityType: Employee::class,
-                entityId: $employee->id,
-                companyId: $employee->company_id,
-                before: $before,
-                after: $employee->only($auditFields),
-            );
-
-            if ($statusBefore !== $employee->status) {
-                AuditLog::record(
-                    action: 'employee.status_changed',
-                    entityType: Employee::class,
-                    entityId: $employee->id,
-                    companyId: $employee->company_id,
-                    before: ['status' => $statusBefore],
-                    after: ['status' => $employee->status],
-                );
-            }
-        });
+        $this->employeeService->update($employee, $request->validated());
 
         return redirect()
             ->route('employees.show', $employee)

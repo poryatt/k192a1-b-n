@@ -4,66 +4,30 @@ namespace App\Http\Controllers\People;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\People\StoreDocumentRequest;
-use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\Employee;
+use App\Services\People\DocumentService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentController extends Controller
 {
+    public function __construct(private readonly DocumentService $documentService) {}
+
     public function store(StoreDocumentRequest $request, Employee $employee): RedirectResponse
     {
-        $data = $request->validated();
+        /** @var UploadedFile $file */
         $file = $request->file('file');
-        $content = $file->get();
-        $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
-        $extension = Document::ALLOWED_MIME_EXTENSIONS[$detectedMime] ?? null;
 
-        // The request rule already verifies content, but never trust an
-        // undetected MIME at storage time.
-        abort_if($extension === null, 422);
-
-        $originalName = $this->sanitizeOriginalName($file->getClientOriginalName(), $extension);
-        $path = sprintf('employee-documents/%d/%s.%s', $employee->company_id, Str::uuid()->toString(), $extension);
-
-        Storage::disk('local')->put($path, $content);
-
-        try {
-            DB::transaction(function () use ($employee, $request, $data, $content, $detectedMime, $originalName, $path): void {
-                $document = Document::create([
-                    'company_id' => $employee->company_id,
-                    'employee_id' => $employee->id,
-                    'uploaded_by' => $request->user()->id,
-                    'type' => $data['type'],
-                    'title' => $data['title'] ?? null,
-                    'original_name' => $originalName,
-                    'mime_type' => $detectedMime,
-                    'size_bytes' => strlen($content),
-                    'path' => $path,
-                    'file_hash' => hash('sha256', $content),
-                ]);
-
-                AuditLog::record(
-                    action: 'document.uploaded',
-                    entityType: Document::class,
-                    entityId: $document->id,
-                    companyId: $document->company_id,
-                    after: $document->only([
-                        'employee_id', 'type', 'title', 'original_name',
-                        'mime_type', 'size_bytes', 'file_hash', 'uploaded_by',
-                    ]),
-                );
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($path);
-
-            throw $exception;
-        }
+        $this->documentService->store(
+            $employee,
+            $request->user()->id,
+            $request->validated(),
+            $file,
+        );
 
         return redirect()
             ->route('employees.show', $employee)
@@ -86,18 +50,5 @@ class DocumentController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
-    }
-
-    private function sanitizeOriginalName(string $name, string $extension): string
-    {
-        $base = basename(str_replace('\\', '/', $name));
-        $base = preg_replace('/[\x00-\x1F\x7F]/u', '', $base) ?? '';
-        $base = trim($base);
-
-        if ($base === '' || $base === '.' || $base === '..') {
-            $base = 'document.'.$extension;
-        }
-
-        return mb_substr($base, 0, 150);
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Support\Digits;
 use App\Support\NationalId;
 use App\Support\Sheba;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -150,6 +151,30 @@ class Employee extends Model
         }
 
         return Crypt::decryptString($this->national_id_encrypted);
+    }
+
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        if ($term === '') {
+            return;
+        }
+
+        $query->where(function (Builder $inner) use ($term): void {
+            $inner->where('first_name', 'like', "%{$term}%")
+                ->orWhere('last_name', 'like', "%{$term}%")
+                ->orWhere('employee_no', 'like', "%{$term}%");
+
+            if (preg_match('/^\d{10}$/', $term) === 1) {
+                $inner->orWhere('national_id_hash', self::hashNationalId($term));
+            }
+        });
+    }
+
+    public function scopeWithStatus(Builder $query, string $status): void
+    {
+        if (in_array($status, ['active', 'suspended', 'terminated'], true)) {
+            $query->where('status', $status);
+        }
     }
 
     public function branch(): BelongsTo
