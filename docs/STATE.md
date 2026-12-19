@@ -72,6 +72,43 @@ Derived from code on `main` (Part 7, 2026-12-19) by grepping class references ac
 | 8 | Payroll models/calculator ↔ HTTP, policies, permissions, views | no | `no reference found` for `PayrollRun`, `PayrollItem`, `PayrollItemLine`, `PayrollPreflightIssue`, or `PayrollCalculator` in payroll routes/controllers/requests/policies/permissions/views; `PayrollRunService` named in `app/Models/PayrollRun.php` docblock does not exist | Payroll is schema plus a unit-tested calculation library only; no user can create, run, approve, or lock a run, and immutability guards protect rows that no HTTP path writes. |
 | 9 | Audit ↔ writes | partial | 48 `AuditLog::record(` call sites in `app/`: Auth controllers 5, Settings `CompanySettingsController` 1, `Services/Identity` 3, `Services/Organization` 9, `Services/People` 14, `Services/Time` 16; `Services/Rules`, `Services/Payroll`, and other controllers 0 | Business writes in organization, people, time, leave, and identity are broadly audited, but rule-pack create/approve, preview deletion/commit cleanup, onboarding's aggregate branch/user writes, and derived attendance-day rebuilds are not separately audited. |
 
+## Tenancy coverage
+
+Inventory of every Eloquent model whose table has a `company_id` column (from `database/migrations` and `app/Models`, Part 7, 2026-12-19). `BelongsToCompany` refers to `App\Models\Concerns\BelongsToCompany`, whose global `company` scope filters by `Auth::user()?->company_id` and auto-fills `company_id` on create only when an authenticated user has a company.
+
+| Model | Table | `company_id` | Uses `BelongsToCompany` | Notes / evidence |
+|---|---|---|---|---|
+| `AllowanceType` | `allowance_types` | non-null | yes | `app/Models/AllowanceType.php` |
+| `AttendanceDay` | `attendance_days` | non-null | yes | `app/Models/AttendanceDay.php` |
+| `AttendanceDayCorrection` | `attendance_day_corrections` | non-null | yes | `app/Models/AttendanceDayCorrection.php` |
+| `AttendanceImportBatch` | `attendance_import_batches` | non-null | yes | `app/Models/AttendanceImportBatch.php` |
+| `AttendanceImportPreview` | `attendance_import_previews` | non-null | yes | `app/Models/AttendanceImportPreview.php` |
+| `AttendancePunch` | `attendance_punches` | non-null | yes | `app/Models/AttendancePunch.php` |
+| `Branch` | `branches` | non-null | yes | `app/Models/Branch.php` |
+| `Contract` | `contracts` | non-null | yes | `app/Models/Contract.php` |
+| `ContractAllowance` | `contract_allowances` | non-null | yes | `app/Models/ContractAllowance.php` |
+| `Department` | `departments` | non-null | yes | `app/Models/Department.php` |
+| `Dependent` | `dependents` | non-null | yes | `app/Models/Dependent.php` |
+| `Document` | `documents` | non-null | yes | `app/Models/Document.php` |
+| `Employee` | `employees` | non-null | yes | `app/Models/Employee.php` |
+| `Holiday` | `holidays` | non-null | yes | `app/Models/Holiday.php` |
+| `LeaveEntry` | `leave_entries` | non-null | yes | `app/Models/LeaveEntry.php` |
+| `LeaveType` | `leave_types` | non-null | yes | `app/Models/LeaveType.php` |
+| `PayPeriod` | `pay_periods` | non-null | yes | `app/Models/PayPeriod.php` |
+| `PayrollRun` | `payroll_runs` | non-null | yes | `app/Models/PayrollRun.php` |
+| `Position` | `positions` | non-null | yes | `app/Models/Position.php` |
+| `SalaryChange` | `salary_changes` | non-null | yes | `app/Models/SalaryChange.php` |
+| `WorkweekDay` | `workweek_days` | non-null | yes | `app/Models/WorkweekDay.php` |
+| **`AuditLog`** | `audit_logs` | nullable | **no — finding** | `app/Models/AuditLog.php`; reads filtered explicitly in `AuditLogController::index` and `ShellComposer`; writes set `company_id` in `AuditLog::record` |
+| **`RulePack`** | `rule_packs` | nullable | **no — finding (intentional)** | `app/Models/RulePack.php`; global packs (`company_id = null`) must stay resolvable; `RulePackResolver` and `RulePackRegistry` filter explicitly |
+| **`User`** | `users` | nullable | **no — finding** | `app/Models/User.php`; listing/owner-count filtered explicitly in `UserController`, target access checked in `UserPolicy`, login/reset lookups are global |
+
+Related child/root tables without the `company_id` trait question:
+
+- `PayrollItem`, `PayrollItemLine`, and `PayrollPreflightIssue` have no `company_id` column; each has its own `company` global scope via the parent `payroll_runs.company_id` (`app/Models/PayrollItem.php`, `PayrollItemLine.php`, `PayrollPreflightIssue.php`).
+- `RuleValue` has no `company_id` column and no global scope; it is parent-owned through `rule_packs.company_id` and currently read via a resolved `RulePack` (`app/Models/RuleValue.php`).
+- `Company` is the root tenant (no scope needed); Spatie RBAC tables are global (`teams` disabled); sessions/cache/jobs tables are infrastructure.
+
 ## Known open gaps
 
 1. Payroll run lifecycle service is absent (`PayrollRunService`, W2-PAY-05): no draft → preflight → calculated → reviewed → approved → locked transitions.
@@ -84,3 +121,6 @@ Derived from code on `main` (Part 7, 2026-12-19) by grepping class references ac
 8. Leave has a known failing feature test at `tests/Feature/LeaveTest.php:506`; balances/entitlements and payroll coupling are absent.
 9. Attendance, leave, and holidays are not yet coupled to payroll totals.
 10. Backup/restore exists only as shell scripts and is not exercised by an automated restore drill in the test suite.
+11. Tenancy findings (Part 7, not changed): `App\Models\AuditLog` (`app/Models/AuditLog.php`), `App\Models\RulePack` (`app/Models/RulePack.php`, intentional for global packs), and `App\Models\User` (`app/Models/User.php`) have a `company_id` column but do not use `BelongsToCompany`; they rely on explicit company filtering. `App\Models\RuleValue` (`app/Models/RuleValue.php`) has no tenant global scope and relies on access through a resolved `RulePack`.
+12. Rule packs have no HTTP admin/approval flow, route, controller, or permission (Connection Matrix rows 7); `RulePackRegistry::create`/`approve` and `RulePackResolver` are service-only and `RulePackRegistry` writes no audit entries.
+13. The connection gaps recorded in the Connection Matrix remain open: attendance ignores the company calendar and leave; contracts, allowances, and salary changes do not feed `PayrollCalculator`; `RulePackResolver` is not composed with `PayrollCalculator`; payroll models/calculator have no HTTP, policies, permissions, or views.
