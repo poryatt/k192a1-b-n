@@ -76,4 +76,7 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - `vendor/bin/pint --test` is clean on touched files.
 - The relevant row/evidence in `docs/STATE.md` is updated when a status changes.
 - One line is added to `CHANGELOG.md` for the change.
-- Feature work follows `docs/process/FEATURE_SLICE.md` (added in Part 8).
+
+## Feature work
+
+Every new feature or change of behavior follows `docs/process/FEATURE_SLICE.md`. One slice per session. Start by reading only the slice prompt + `docs/STATE.md`.
