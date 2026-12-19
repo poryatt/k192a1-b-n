@@ -22,9 +22,9 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 
 ## Structure map
 
-- `app/Http/Controllers/` — root `Controller.php` and `DashboardController.php`, plus domain sub-folders `{Attendance,Audit,Auth,Leave,Organization,People,Settings,Time}/`.
-- `app/Http/Requests/` — `Concerns/NormalizesCanonicalDates.php`, plus domain sub-folders `{Attendance,Auth,Leave,People,Time}/`.
-- `app/Services/` — domain logic in `Payroll/Calculation`, `People`, `Rules`, and `Time` (e.g. `PayrollCalculator`, `ContractService`, `AttendanceImportService`, `AttendancePreflight`, `LeaveService`, `RulePackResolver`).
+- `app/Http/Controllers/` — root `Controller.php` and `DashboardController.php`, plus domain sub-folders `{Attendance,Audit,Auth,Leave,Organization,People,Settings,Time}/`; controllers never contain inline `validate()`/`Validator::make`, and never contain `DB::`/`AuditLog::` outside the allowed `Auth/*` flows and `Settings\CompanySettingsController`.
+- `app/Http/Requests/` — `Concerns/NormalizesCanonicalDates.php`, plus domain sub-folders `{Attendance,Auth,Leave,Organization,People,Settings,Time}/`.
+- `app/Services/` — domain logic in `Organization` (`OrganizationService`), `People` (`EmployeeService`, `DependentService`, `DocumentService`, `ContractService`, `AllowanceTypeService`), `Identity` (`UserService`), `Time` (`PayPeriodService`, `HolidayService`, `WorkweekService`, `AttendanceImportService`, `AttendancePreviewService`, `AttendancePreflight`, `LeaveService`, `WorkingDayCalculator`), `Payroll/Calculation` (`PayrollCalculator`), and `Rules` (`RulePackRegistry`, `RulePackResolver`).
 - `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `Audit/AuditMap` + `Audit/Map/*.php`), `app/View/Composers/ShellComposer.php`, `app/Console/Commands/BuildCss.php`.
 - `routes/web.php` — auth shell only (home, guest auth routes, logout, dashboard, explicit sorted module loader). Feature routes live only in `routes/modules/<domain>.php` (`attendance`, `audit`, `leave`, `onboarding`, `organization`, `people`, `settings`, `time`).
 - `resources/css/` — ordered CSS source parts (`010-…` … `100-…`); build with `php artisan assets:css`; edit `resources/css/*`, never `public/css/app.css` by hand.
