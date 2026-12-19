@@ -78,7 +78,11 @@ class OrganizationController extends Controller
     {
         abort_unless($request->user()->can('organization.manage'), 403);
 
-        $this->organizationService->deleteBranch($request->user()->company_id, $branch);
+        $error = $this->organizationService->deleteBranch($request->user()->company_id, $branch);
+
+        if ($error !== null) {
+            return back()->withErrors(['organization' => $error]);
+        }
 
         return back()->with('status', 'شعبه حذف شد.');
     }
@@ -87,7 +91,11 @@ class OrganizationController extends Controller
     {
         abort_unless($request->user()->can('organization.manage'), 403);
 
-        $this->organizationService->deleteDepartment($request->user()->company_id, $department);
+        $error = $this->organizationService->deleteDepartment($request->user()->company_id, $department);
+
+        if ($error !== null) {
+            return back()->withErrors(['organization' => $error]);
+        }
 
         return back()->with('status', 'واحد سازمانی حذف شد.');
     }
@@ -96,7 +104,11 @@ class OrganizationController extends Controller
     {
         abort_unless($request->user()->can('organization.manage'), 403);
 
-        $this->organizationService->deletePosition($request->user()->company_id, $position);
+        $error = $this->organizationService->deletePosition($request->user()->company_id, $position);
+
+        if ($error !== null) {
+            return back()->withErrors(['organization' => $error]);
+        }
 
         return back()->with('status', 'عنوان شغلی حذف شد.');
     }

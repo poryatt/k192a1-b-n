@@ -7,7 +7,6 @@ use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Position;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 final class OrganizationService
 {
@@ -34,12 +33,10 @@ final class OrganizationService
         return $branch;
     }
 
-    public function deleteBranch(int $companyId, Branch $branch): void
+    public function deleteBranch(int $companyId, Branch $branch): ?string
     {
         if ($branch->employees()->exists() || $branch->departments()->exists()) {
-            throw ValidationException::withMessages([
-                'organization' => 'این شعبه دارای کارمند یا واحد سازمانی است و حذف نمی‌شود؛ ابتدا وابستگی‌ها را جابه‌جا یا حذف کنید.',
-            ]);
+            return 'این شعبه دارای کارمند یا واحد سازمانی است و حذف نمی‌شود؛ ابتدا وابستگی‌ها را جابه‌جا یا حذف کنید.';
         }
 
         $before = $branch->only(['name', 'code', 'insurance_no', 'address']);
@@ -48,6 +45,8 @@ final class OrganizationService
             AuditLog::record('branch.deleted', Branch::class, $branch->id, $companyId, before: $before);
             $branch->delete();
         });
+
+        return null;
     }
 
     /**
@@ -73,12 +72,10 @@ final class OrganizationService
         return $department;
     }
 
-    public function deleteDepartment(int $companyId, Department $department): void
+    public function deleteDepartment(int $companyId, Department $department): ?string
     {
         if ($department->employees()->exists() || $department->children()->exists()) {
-            throw ValidationException::withMessages([
-                'organization' => 'این واحد سازمانی دارای کارمند یا واحد زیرمجموعه است و حذف نمی‌شود؛ ابتدا وابستگی‌ها را جابه‌جا یا حذف کنید.',
-            ]);
+            return 'این واحد سازمانی دارای کارمند یا واحد زیرمجموعه است و حذف نمی‌شود؛ ابتدا وابستگی‌ها را جابه‌جا یا حذف کنید.';
         }
 
         $before = $department->only(['name', 'branch_id', 'parent_id']);
@@ -87,6 +84,8 @@ final class OrganizationService
             AuditLog::record('department.deleted', Department::class, $department->id, $companyId, before: $before);
             $department->delete();
         });
+
+        return null;
     }
 
     /**
@@ -112,12 +111,10 @@ final class OrganizationService
         return $position;
     }
 
-    public function deletePosition(int $companyId, Position $position): void
+    public function deletePosition(int $companyId, Position $position): ?string
     {
         if ($position->employees()->exists()) {
-            throw ValidationException::withMessages([
-                'organization' => 'این عنوان شغلی دارای کارمند است و حذف نمی‌شود؛ ابتدا کارکنان را به عنوان دیگری منتقل کنید.',
-            ]);
+            return 'این عنوان شغلی دارای کارمند است و حذف نمی‌شود؛ ابتدا کارکنان را به عنوان دیگری منتقل کنید.';
         }
 
         $before = $position->only(['title', 'code']);
@@ -126,5 +123,7 @@ final class OrganizationService
             AuditLog::record('position.deleted', Position::class, $position->id, $companyId, before: $before);
             $position->delete();
         });
+
+        return null;
     }
 }
