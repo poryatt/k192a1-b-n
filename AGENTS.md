@@ -25,13 +25,13 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - `app/Http/Controllers/` — root `Controller.php` and `DashboardController.php`, plus domain sub-folders `{Attendance,Audit,Auth,Leave,Organization,People,Settings,Time}/`; controllers never contain inline `validate()`/`Validator::make`, and never contain `DB::`/`AuditLog::` outside the allowed `Auth/*` flows and `Settings\CompanySettingsController`.
 - `app/Http/Requests/` — `Concerns/NormalizesCanonicalDates.php`, plus domain sub-folders `{Attendance,Auth,Leave,Organization,People,Settings,Time}/`.
 - `app/Services/` — domain logic in `Organization` (`OrganizationService`), `People` (`EmployeeService`, `DependentService`, `DocumentService`, `ContractService`, `AllowanceTypeService`), `Identity` (`UserService`), `Time` (`PayPeriodService`, `HolidayService`, `WorkweekService`, `AttendanceImportService`, `AttendancePreviewService`, `AttendancePreflight`, `LeaveService`, `WorkingDayCalculator`), `Payroll/Calculation` (`PayrollCalculator`), and `Rules` (`RulePackRegistry`, `RulePackResolver`).
-- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/`, `app/Exceptions/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `Audit/AuditMap` + `Audit/Map/*.php`), `app/View/Composers/ShellComposer.php`, `app/Console/Commands/BuildCss.php`.
+- `app/Models/` (tenant scope in `Concerns/BelongsToCompany.php`), `app/Policies/`, `app/DTO/Payroll/`, `app/Exceptions/{Payroll,Rules,Time}/`, `app/Notifications/`, `app/Support/` (`Jalali`, `Digits`, `NationalId`, `NationalIdHashKey`, `Sheba`, `Audit/AuditMap` + `Audit/Map/*.php`), `app/View/Composers/ShellComposer.php`, `app/Console/Commands/BuildCss.php`, `app/Http/Middleware/EnsureUserIsActive.php`.
 - `routes/web.php` — auth shell only (home, guest auth routes, logout, dashboard, explicit sorted module loader). Feature routes live only in `routes/modules/<domain>.php` (`attendance`, `audit`, `leave`, `onboarding`, `organization`, `people`, `settings`, `time`).
 - `resources/css/` — ordered CSS source parts (`010-…` … `100-…`); build with `php artisan assets:css`; edit `resources/css/*`, never `public/css/app.css` by hand.
-- `resources/views/` — Blade templates (boot partial `partials/head-boot.blade.php`). Served assets live in `public/{css,js,fonts,vendor,images}/`; main CSS is the built `public/css/app.css`; layout scripts are `public/js/ui-common.js` (shared), `public/js/app-shell.js` (app shell), and `public/js/motion.js` (motion layer).
+- `resources/views/` — Blade templates: `layouts/{app,auth,guest}.blade.php`, boot partial `partials/head-boot.blade.php`, and domain folders `{attendance/import,audit,auth,components,contracts,employees/partials,errors,leave,organization,settings/users,time/holidays,time/workweek}/`. Served assets live in `public/{css,js,fonts,vendor}/`; main CSS is the built `public/css/app.css`; layout scripts are `public/js/ui-common.js` (shared), `public/js/app-shell.js` (app shell), and `public/js/motion.js` (motion layer).
 - `database/{migrations,factories,seeders}/`; seeders include `DatabaseSeeder`, `DemoDataSeeder`, `RolesAndPermissionsSeeder`, `SyntheticRulePackSeeder`, `PerformanceSeeder`.
-- `tests/Feature/`, `tests/Unit/Payroll/`, fixtures in `tests/Fixtures/Payroll/`.
-- `scripts/{refactor,qa}/` (including `scripts/refactor/route-verify.php`); `docs/` (see docs map).
+- `tests/Feature/` (including `tests/Feature/EndToEnd/CoreFlowTest.php`), `tests/Unit/Payroll/`, fixtures in `tests/Fixtures/Payroll/`, shared helpers in `tests/Concerns/`.
+- `scripts/refactor/{route-snapshot.php,route-verify.php}`, `scripts/qa/`; `docs/` (see docs map).
 
 ## Conventions
 
@@ -56,7 +56,7 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - `docs/STATE.md` — the single status document and known open gaps; open first.
 - `docs/SCOPE.md` — F01–F18 MVP, F19–F24 V2, and non-goals.
 - `docs/REQUIREMENTS.md` — detailed requirements and traceability; open when working a feature ID.
-- `docs/ARCHITECTURE.md` — architecture baseline (superseded in part by ADR-029; rewritten in Part 7).
+- `docs/ARCHITECTURE.md` — architecture as built: request flow, folder map, cross-cutting concerns, frontend, testing (Part 7 rewrite).
 - `docs/TECH_STACK.md` — technology stack and version record.
 - `docs/SECURITY.md` — security, privacy, and tenancy baseline.
 - `docs/UI_UX_GUIDELINES.md` — UI/UX, RTL, and accessibility rules.
@@ -67,7 +67,7 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 - `docs/database/DATABASE_SCHEMA.md` — database schema reference.
 - `docs/api/API_REFERENCE.md` — internal contracts (no public API in the MVP).
 - `docs/testing/TEST_STRATEGY.md` — test approach; sibling files cover smoke, layout verification, performance baseline, and the synthetic payroll golden harness.
-- `docs/refactor/BASELINE.md` — cleanup checkpoints and measured numbers; `docs/refactor/PART_*_CHANGELOG.md` — cleanup history.
+- `docs/refactor/BASELINE.md` — cleanup checkpoints and measured numbers; `docs/refactor/FINAL_REPORT.md` — before/after cleanup metrics; `docs/refactor/PART_*_CHANGELOG.md` — cleanup history.
 - `CHANGELOG.md` — append-only change notes; add one line per change without reading the whole file.
 
 ## Definition of done
