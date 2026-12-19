@@ -1,7 +1,7 @@
 # Project state
 
-Date: 2026-12-18
-Commit at writing: `6f3e8d2`
+Date: 2026-12-19
+Commit at writing: Part 7 on `main` (see `docs/refactor/BASELINE.md` Checkpoint H)
 Numbers live in `docs/refactor/BASELINE.md`; test/route counts are deliberately not repeated here.
 
 ## Status vocabulary
