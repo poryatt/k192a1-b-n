@@ -80,3 +80,4 @@ This repository is «کابین حقوق و بیمه ۱۴۰۵», a Persian-first
 ## Feature work
 
 Every new feature or change of behavior follows `docs/process/FEATURE_SLICE.md`. One slice per session. Start by reading only the slice prompt + `docs/STATE.md`.
+If the user's whole message is `BUILD`: read `docs/plan/BUILD_MASTER_PROMPT.md` and execute it; refuse unless `docs/plan/11_BUILD_READINESS.md` contains the line `GO`.

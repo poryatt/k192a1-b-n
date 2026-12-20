@@ -1,0 +1,1 @@
+Owner decision (Pouya, requested in chat): V2 features F19–F24 are IN scope and will be planned and built after the MVP slices they depend on. `docs/SCOPE.md` and ADR-029 decision 7 are updated by the BUILD phase (final docs reconciliation). Generic HRM/ATS remains out of scope.
