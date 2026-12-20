@@ -24,11 +24,12 @@ Permissions `domain.action` · audit actions `entity.past_tense` (e.g. `contract
 A slice that depends on another module **calls that module's Service**. It never queries that module's tables from a controller or view, and never copies its rules.
 
 ## Definition of done (all must be true, with command output shown)
-- `php artisan test` passes and is ≥ the last checkpoint in `docs/refactor/BASELINE.md`.
+- `php artisan test` passes and is ≥ the last checkpoint in `docs/ops/TESTS.md` (§3 Checkpoints).
 - `vendor/bin/pint --test` is clean for touched files.
 - `php artisan assets:css --check` passes.
 - `php scripts/refactor/route-snapshot.php <tmp>` differs from `docs/refactor/baseline/routes.txt` **only by the new routes**; then refresh the baseline file. `php scripts/refactor/route-verify.php` passes.
 - `docs/STATE.md` row updated; changelog line added.
+- session-end protocol done (AGENTS.md).
 
 ## Must not
 Edit old migrations · add routes outside `routes/modules/` · put queries or data maps in Blade · weaken tests · hard-code legal rates/thresholds (they come from rule packs) · build UI for a service that does not exist yet, or a service with no HTTP/UI (that recreates the "unconnected phase" problem) unless the slice prompt says it is a *foundation slice* and names the slice that will wire it.

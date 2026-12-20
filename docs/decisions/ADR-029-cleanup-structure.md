@@ -27,7 +27,7 @@ Constraints: the cleanup is behavior-neutral, keeps the Persian-first Blade/Boot
 ## Consequences
 
 - History and superseded plans stay available under `docs/archive/` without polluting default session context; links inside the archive may be stale.
-- A new session reads `AGENTS.md`, `README.md`, and `docs/STATE.md`, then only the code needed for its task. Test and route counts live only in `docs/refactor/BASELINE.md`.
+- A new session reads `AGENTS.md`, `README.md`, and `docs/STATE.md`, then only the code needed for its task. Test and route counts live only in `docs/ops/TESTS.md`.
 - `docs/decisions/README.md` is the single ADR index; ADR-001 and `docs/ARCHITECTURE.md` carry a pointer to this decision until they are refreshed.
 - Later parts move controllers/services into domain sub-folders where needed, extract view composers, split CSS sources, and add `docs/process/FEATURE_SLICE.md`. These changes must remain behavior-neutral and keep existing tests passing (no weakening).
 - The payroll mechanism remains synthetic, database-backed only in tests, and unwired to HTTP/UI until a feature slice builds that surface.

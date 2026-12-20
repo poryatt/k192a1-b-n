@@ -15,14 +15,14 @@ SUBAGENT_CEILING          = 42    # ≈ builders (≤19) + reviewers (≤19) + f
 
 1. `git status --porcelain` empty. Current branch contains `docs/plan/` and `docs/process/FEATURE_SLICE.md`.
 2. `docs/plan/11_BUILD_READINESS.md` contains the line `GO`. Otherwise refuse: print the `NO-GO` reasons and stop.
-3. `git tag pre-build` (if it exists, this is a **resume**: skip to Step 1 and continue from `docs/plan/BUILD_PROGRESS.md`); `git checkout -b feature-build` (resume: stay on it).
-4. Run `php artisan test`; take the number from `docs/refactor/BASELINE.md` last row as the minimum; if the suite is red, stop.
-5. Create/refresh `docs/plan/BUILD_PROGRESS.md` (table: slice · wave · status `todo|building|review|fixing|merged|blocked` · commit sha · notes). **Update it after every state change** — a crashed session resumes from it.
+3. `git tag pre-build` (if it exists, this is a **resume**: skip to Step 1 and continue from `docs/ops/ROADMAP.md`); `git checkout -b feature-build` (resume: stay on it).
+4. Run `php artisan test`; take the number from `docs/ops/TESTS.md` last row as the minimum; if the suite is red, stop.
+5. Refresh the Status column in `docs/ops/ROADMAP.md` (table: slice · wave · status `todo|building|review|merged|blocked`). **Update it after every state change** — a crashed session resumes from it.
 6. **Capability probe:** dispatch 2 trivial sub-agents ("reply `OK`"). Use your tool's built-in general-purpose sub-agent (OpenCode: `task`). Batch calls in one message if allowed, else run sequentially. If sub-agents are unavailable: tell the user, then execute each builder and reviewer brief yourself, one at a time, in the same order — the process is identical, only slower.
 
 ## 2. Read budget
 
-You read: `docs/plan/00_README.md`, `04_DEPENDENCY_AND_WAVES.md`, `06_OWNERSHIP_MAP.md`, `BUILD_PROGRESS.md`, `docs/process/FEATURE_SLICE.md`, `AGENTS.md`. **Never** read all specs; read one spec only to resolve a defect. Never read `docs/archive/**`, `docs/validation/**`. Builders read only: their spec, their `Requires` excerpt from `05_CONTRACTS.md`, the existing files the spec lists, and `FEATURE_SLICE.md`.
+You read: `docs/plan/00_README.md`, `04_DEPENDENCY_AND_WAVES.md`, `06_OWNERSHIP_MAP.md`, `docs/ops/ROADMAP.md`, `docs/process/FEATURE_SLICE.md`, `AGENTS.md`. **Never** read all specs; read one spec only to resolve a defect. Never read `docs/archive/**`, `docs/validation/**`. Builders read only: their spec, their `Requires` excerpt from `05_CONTRACTS.md`, the existing files the spec lists, and `FEATURE_SLICE.md`.
 
 ## 3. Principles
 
@@ -41,8 +41,8 @@ You read: `docs/plan/00_README.md`, `04_DEPENDENCY_AND_WAVES.md`, `06_OWNERSHIP_
 **W3 — Barrier.** `composer dump-autoload`; `php artisan test`; `php artisan assets:css` then `--check`; `php scripts/refactor/route-verify.php`; `vendor/bin/pint` on touched files. Red results are attributed to the owning slice (stack trace paths) and sent back to *that* builder (fix cycle, **max 2 rounds**, serialized).
 **W4 — Dispatch reviewers** (one per slice, parallel, batches as above). Mark `review`. Verdict `PASS` or `FAIL` with findings (`file:line`, spec section, expected vs actual). Reviewer checks: every acceptance item; every test named in spec §12 exists and passes; the **wiring assertion** passes; Must-NOT list respected; Persian strings exactly as spec; `FormRequest::authorize()` matches the controller policy; no `DB::`/`AuditLog::` in controllers; routes match spec §9 (name, method, middleware, throttle); audit labels exist for every emitted action; no inline JS/CSS in views.
 **W5 — Fix cycle.** FAIL → re-dispatch the builder with findings (fresh instance, same spec), then re-review. After 2 failed rounds: mark `blocked`, **skip only its dependents**, continue independent slices, and report at the end.
-**W6 — Integrate (you).** For each PASS slice, in dependency order: update `docs/STATE.md` rows (vocabulary: `none|schema|service|http+ui|tested`), add one `CHANGELOG.md` line, merge the slice's routes into the baseline (`php scripts/refactor/route-snapshot.php <tmp>`; the diff vs `docs/refactor/baseline/routes.txt` must **equal exactly the routes declared in the spec** — then overwrite the baseline), run `php artisan test` again, then commit **only the slice's owned paths plus the shared edits**: `feat(<slice-id>): <title>`. Record sha in `BUILD_PROGRESS.md` (`merged`).
-**W7 — Checkpoint.** Append a row to `docs/refactor/BASELINE.md` (`W<n>`: commit, tests, assertions, failures, routes, pint). Tests must be ≥ previous + tests the wave's specs declared. Print a one-line wave summary, then next wave.
+**W6 — Integrate (you).** For each PASS slice, in dependency order: update `docs/STATE.md` rows (vocabulary: `none|schema|service|http+ui|tested`), add one `CHANGELOG.md` line, merge the slice's routes into the baseline (`php scripts/refactor/route-snapshot.php <tmp>`; the diff vs `docs/refactor/baseline/routes.txt` must **equal exactly the routes declared in the spec** — then overwrite the baseline), run `php artisan test` again, then commit **only the slice's owned paths plus the shared edits**: `feat(<slice-id>): <title>`. Record sha in `docs/ops/ROADMAP.md` (`merged`).
+**W7 — Checkpoint.** Append a row to `docs/ops/TESTS.md` (`W<n>`: commit, tests, assertions, failures, routes, pint). Tests must be ≥ previous + tests the wave's specs declared. Print a one-line wave summary, then next wave, then run the session-end protocol.
 
 ## 5. Final wave F (after all slices; 4 verifiers, read-mostly)
 
@@ -93,7 +93,7 @@ RETURN (≤200 words): PASS/FAIL + number of findings.
 
 ## 8. Acceptance checklist
 
-- [ ] Every non-blocked slice: reviewer `PASS`, one commit on `feature-build`, `BUILD_PROGRESS.md` = `merged` with sha.
+- [ ] Every non-blocked slice: reviewer `PASS`, one commit on `feature-build`, `docs/ops/ROADMAP.md` = `merged` with sha.
 - [ ] `php artisan test` green; test count ≥ pre-build + the sum of spec-declared tests; `assets:css --check`, `route-verify`, Pint on touched files all pass.
 - [ ] Route baseline equals `pre-build` routes + exactly the routes declared by merged specs.
 - [ ] `PermissionMatrixTest` and `TenancyMatrixTest` exist and pass.

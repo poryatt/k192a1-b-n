@@ -20,7 +20,7 @@ This folder is the single source of truth for the BUILD phase. Read `docs/plan/1
 - Branch: `feature-plan`, created from `cleanup` at `09d863c` (Parts 0–8 cleanup complete; `cleanup` is local only, nothing pushed).
 - Working tree at start: only the owner-provided untracked `docs/plan/BUILD_MASTER_PROMPT.md` was present (required by Step 0(b)); no other changes.
 - PHP used: `C:\tools\php84\php.exe` (PHP 8.4.29) — PATH `php` is 8.0.30 and fails the vendor platform check.
-- Baseline `php artisan test` (Step 0(d), 2026-12-19): 271 tests, 1,903 assertions, 269 passed, 1 failed (known pre-existing `Tests\Feature\LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only` at `tests/Feature/LeaveTest.php:506`), 1 skipped (`PayrollSchemaTest` duplicate-active-run case), duration 69,994 ms; synthetic golden checksum `cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`. Same as Checkpoint I in `docs/refactor/BASELINE.md`.
+- Baseline `php artisan test` (Step 0(d), 2026-12-19): 271 tests, 1,903 assertions, 269 passed, 1 failed (known pre-existing `Tests\Feature\LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only` at `tests/Feature/LeaveTest.php:506`), 1 skipped (`PayrollSchemaTest` duplicate-active-run case), duration 69,994 ms; synthetic golden checksum `cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`. Same as Checkpoint I in `docs/ops/TESTS.md`.
 - Capability probe: 2 trivial sub-agents both replied `OK feature-plan`.
 
 ## Slice table and supervisor decisions

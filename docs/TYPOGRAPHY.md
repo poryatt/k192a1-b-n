@@ -119,7 +119,7 @@ Rules applied:
 | HTTP | `GET /fonts/vazirmatn/Vazirmatn-variable.woff2` → `200`, `Content-Type: font/woff2`, 111,152 bytes |
 | HTTP license | `GET /fonts/vazirmatn/OFL.txt` → `200 text/plain` |
 | CSS | `GET /css/app.css` → `200`; exactly one `@font-face`; no remote URL, `@import` or CDN |
-| Local checks | `php artisan test --compact` 31/31, 116 assertions; Pint; `sh scripts/verify` (now includes a typography section) |
+| Local checks | `php artisan test --compact` passed (counts live in `docs/ops/TESTS.md`); Pint; `sh scripts/verify` (now includes a typography section) |
 | Automated regression | `tests/Feature/RtlShellTest.php` asserts the local preload path is present |
 
 **Browser verification update (2026-12-14):** Chromium 158 rendered the application over HTTP at 390/768/1024/1440 px and 200 % zoom; the local Vazirmatn font loaded, console errors were zero, and the layout/F03/auth/user-admin pages showed no horizontal overflow. Earlier, before a browser was available, font rendering was verified by rasterising text with the same font binary through Fontconfig/Pango rather than through the application's DOM. Screenshot, console-error, and layout-clipping checks are now done for the listed pages; a formal keyboard, screen-reader, and measured-contrast pass remains open.
