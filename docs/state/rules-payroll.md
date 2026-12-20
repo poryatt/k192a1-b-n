@@ -1,0 +1,62 @@
+# Evidence — rules-payroll (F08–F15, F18, A6)
+Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
+
+### F08
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F08 | Versioned rule pack | service | `App\Services\Rules\RulePackRegistry`, `RulePackResolver`; `App\Models\RulePack`, `RuleValue`; `tests/Feature/RulePackTest.php`; `2026_12_15_000710_create_rule_pack_tables.php` |
+
+### F09
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F09 | Basis confirmation | none | No route, service, model, migration, or test. Only a `basis` array on `App\DTO\Payroll\PayrollCalculationInput`; no confirmation workflow. |
+
+### F10
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F10 | Preflight | schema | `payroll_preflight_issues` migration; `App\Models\PayrollPreflightIssue` (comment says checks belong to W2-PAY-03, absent); `tests/Feature/PayrollSchemaTest.php`. Attendance close has a separate `AttendancePreflight` under F04/F05. |
+
+### F11
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F11 | Payroll calculation | service | `App\Services\Payroll\Calculation\PayrollCalculator`; `tests/Feature/PayrollCalculationTest.php`, `tests/Unit/Payroll/GoldenTest.php`; no route/controller/view |
+
+### F12
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F12 | Review, approval, lock | schema | `payroll_runs` migration; `App\Models\PayrollRun` enforces locked/void immutability; `PayrollSchemaTest.php`. `PayrollRunService` (status transitions) is absent. |
+
+### F13
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F13 | Payslip | none | No payslip route, service, model, migration, view, or test found. |
+
+### F14
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F14 | Insurance list | none | No insurance-list route, service, model, migration, view, or test. Only employee/company insurance identifiers and allowance flags exist. |
+
+### F15
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F15 | Payroll tax | none | No tax calculation or report route, service, model, migration, view, or test. Only `taxable` flags on allowance types. |
+
+### F18
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F18 | Deadlines and penalty visibility | none | No deadline/penalty route, service, model, migration, view, or test. Attendance preview expiry is unrelated. |
+
+### A6
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| A6 | Payroll mechanism (merged in Part 1, not wired) | service | `PayrollCalculator`, `PayrollRun`/`PayrollItem`/`PayrollItemLine`/`PayrollPreflightIssue`, payroll migrations; `GoldenTest.php`, `PayrollSchemaTest.php`; no route/controller/view |
