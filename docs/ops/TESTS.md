@@ -15,7 +15,7 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-20 · commit: 8d36279 (pre-ops Step 0) · tests: 271 · assertions: 1903 · failures: 1 · skipped: 1 · duration: 188,851 ms · routes: 81 · pint: fail only on `scripts/refactor/route-snapshot.php`.
+Date: 2026-12-20 · commit: cabc6ac (Step 8 gates) · tests: 271 · assertions: 1903 · failures: 1 · skipped: 1 · duration: 87,664 ms · routes: 81 · pint: pass.
 
 ## 3. Checkpoints
 
@@ -31,6 +31,7 @@ Date: 2026-12-20 · commit: 8d36279 (pre-ops Step 0) · tests: 271 · assertions
 | H | Part 7 (E2E smoke & truth docs) | 9f832e1 | 271 | 1903 | 1 | 81 | fail |
 | I | Part 8 (cleanup complete) | 619f6f4 | 271 | 1903 | 1 | 81 | fail |
 | OPS-0 | ops memory preflight 2026-12-20 | 8d36279 | 271 | 1903 | 1 | 81 | fail |
+| OPS-1 | ops memory final gates 2026-12-20 | cabc6ac | 271 | 1903 | 1 | 81 | pass |
 
 ## 4. Known failures and skips
 

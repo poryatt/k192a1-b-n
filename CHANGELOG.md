@@ -3,6 +3,11 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-20 · docs(ops) · pint fix route-snapshot and format ops.php · cabc6ac
+- 2026-12-20 · docs(ops) · update live references and patch plan prompts · 8a55678
+- 2026-12-20 · docs(ops) · rewrite AGENTS.md with session protocol and routing · 3eb8fba
+- 2026-12-20 · docs(ops) · add scripts/ops/ops.php with lint, log, rotate, stats · dd4b0a5
+- 2026-12-20 · docs(ops) · replace CHANGELOG with one-line format seeded from git history · 78e07fa
 - 2026-12-20 · docs(ops) · create ops memory files (step 3) · 7cdceec
 - 2026-12-20 · docs(ops) · split STATE into index and evidence (step 2) · 27fd8cd
 - 2026-12-20 · docs(ops) · archive moves (step 1) · e201508
@@ -58,10 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · chore(wip) · motion glow CSS tuning, MotionShell test, QA motion diagnostics · 6e77ee4
 - 2026-12-18 · refactor(css) · consolidate motion tokens and remove duplicate keyframes [ADR-029] · 6ba36c5
 - 2026-12-18 · feat(ui) · explain reduced-motion state with dismissible notice [ADR-029] · 62946b3
-- 2026-12-18 · feat(ui) · add out-of-phase hero glow field and lit dashboard glass [ADR-029] · 6c5d91f
-- 2026-12-18 · test(qa) · ignore transparent fade stops in dark glow alpha check [ADR-029] · 9f430d8
-- 2026-12-18 · fix(ui) · single-owner entrance under View Transitions [ADR-029] · 19a3dfe
-- 2026-12-18 · fix(ui) · keep active nav label visible during view-transition glide [ADR-029] · c5f9502
-- 2026-12-18 · test(qa) · add frame-based motion verification harness [ADR-029] · fc90626
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).
