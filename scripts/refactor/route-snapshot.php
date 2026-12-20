@@ -1,4 +1,5 @@
 <?php
+
 // Usage: php scripts/refactor/route-snapshot.php [output-file]
 use Illuminate\Contracts\Console\Kernel;
 

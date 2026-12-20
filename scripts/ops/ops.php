@@ -13,7 +13,6 @@ declare(strict_types=1);
  *
  * Vanilla PHP >= 8.3, no dependencies, paths relative to the repo root.
  */
-
 $root = str_replace('\\', '/', dirname(__DIR__, 2));
 chdir($root);
 
@@ -23,7 +22,7 @@ const KB = 1024;
 function trackedMarkdown(string $root): array
 {
     $out = [];
-    $raw = shell_exec('git -C ' . escapeshellarg($root) . ' ls-files -- "*.md"');
+    $raw = shell_exec('git -C '.escapeshellarg($root).' ls-files -- "*.md"');
     if ($raw === null) {
         fwrite(STDERR, "git ls-files failed\n");
         exit(2);
@@ -34,6 +33,7 @@ function trackedMarkdown(string $root): array
             $out[] = $line;
         }
     }
+
     return $out;
 }
 
@@ -44,6 +44,7 @@ function isActiveDoc(string $path): bool
             return false;
         }
     }
+
     return true;
 }
 
@@ -54,13 +55,14 @@ function isCountedActiveDoc(string $path): bool
         || str_starts_with($path, 'public/') || str_starts_with($path, 'scripts/')) {
         return false;
     }
+
     return true;
 }
 
 function readLines(string $root, string $path): array
 {
-    $full = $root . '/' . $path;
-    if (!is_file($full)) {
+    $full = $root.'/'.$path;
+    if (! is_file($full)) {
         return [];
     }
     $raw = file_get_contents($full);
@@ -68,6 +70,7 @@ function readLines(string $root, string $path): array
         return [];
     }
     $raw = str_replace("\r\n", "\n", $raw);
+
     return explode("\n", rtrim($raw, "\n"));
 }
 
@@ -80,10 +83,12 @@ function normalizePath(string $path): string
         }
         if ($part === '..') {
             array_pop($parts);
+
             continue;
         }
         $parts[] = $part;
     }
+
     return implode('/', $parts);
 }
 
@@ -107,15 +112,16 @@ function lint(string $root): array
         'CHANGELOG.md' => ['lines' => null, 'bytes' => 8 * KB],
     ];
     foreach ($budgets as $path => $b) {
-        $full = $root . '/' . $path;
-        if (!is_file($full)) {
+        $full = $root.'/'.$path;
+        if (! is_file($full)) {
             $v[] = "budget: missing $path";
+
             continue;
         }
         $lines = readLines($root, $path);
         $bytes = filesize($full);
         if ($b['lines'] !== null && count($lines) > $b['lines']) {
-            $v[] = "budget(a): $path has " . count($lines) . " lines (limit {$b['lines']})";
+            $v[] = "budget(a): $path has ".count($lines)." lines (limit {$b['lines']})";
         }
         if ($b['bytes'] !== null && $bytes > $b['bytes']) {
             $v[] = "budget(a): $path is $bytes bytes (limit {$b['bytes']})";
@@ -123,9 +129,9 @@ function lint(string $root): array
     }
     foreach ($tracked as $path) {
         if (str_starts_with($path, 'docs/state/') && str_ends_with($path, '.md')) {
-            $bytes = filesize($root . '/' . $path);
+            $bytes = filesize($root.'/'.$path);
             if ($bytes > 14 * KB) {
-                $v[] = "budget(a): $path is $bytes bytes (limit " . (14 * KB) . ")";
+                $v[] = "budget(a): $path is $bytes bytes (limit ".(14 * KB).')';
             }
         }
     }
@@ -133,12 +139,12 @@ function lint(string $root): array
     // (b) lines > 300 chars in budgeted files (docs/state/** exempt).
     $lineChecked = array_merge(array_keys($budgets), []);
     foreach ($lineChecked as $path) {
-        if (!is_file($root . '/' . $path)) {
+        if (! is_file($root.'/'.$path)) {
             continue;
         }
         foreach (readLines($root, $path) as $i => $line) {
             if (mb_strlen($line) > 300) {
-                $v[] = "line-length(b): $path:" . ($i + 1) . ' is ' . mb_strlen($line) . ' chars (limit 300)';
+                $v[] = "line-length(b): $path:".($i + 1).' is '.mb_strlen($line).' chars (limit 300)';
             }
         }
     }
@@ -172,14 +178,14 @@ function lint(string $root): array
         $lines = readLines($root, $path);
         $trimmed = array_map('trim', $lines);
         foreach ($headings as $heading) {
-            if (!in_array($heading, $trimmed, true)) {
+            if (! in_array($heading, $trimmed, true)) {
                 $v[] = "headings(c): $path missing required heading \"$heading\"";
             }
         }
     }
     $nowLines = readLines($root, 'docs/ops/NOW.md');
     $line3 = $nowLines[2] ?? '';
-    if (!preg_match('/^Updated: \d{4}-\d{2}-\d{2} \d{2}:\d{2} · by: .+ · commit: [0-9a-f]{7} · branch: .+$/u', $line3)) {
+    if (! preg_match('/^Updated: \d{4}-\d{2}-\d{2} \d{2}:\d{2} · by: .+ · commit: [0-9a-f]{7} · branch: .+$/u', $line3)) {
         $v[] = 'now-line3(c): docs/ops/NOW.md line 3 must match "Updated: YYYY-MM-DD HH:MM · by: <agent/model> · commit: <sha7> · branch: <name>"';
     }
 
@@ -193,19 +199,20 @@ function lint(string $root): array
         $dir = dirname($path);
         foreach ($lines as $i => $line) {
             if (preg_match('/^\s*(```|~~~)/', $line)) {
-                $inFence = !$inFence;
+                $inFence = ! $inFence;
+
                 continue;
             }
             if ($inFence) {
                 continue;
             }
-            if (!preg_match_all('/\[[^\]]*\]\(([^)]+)\)/u', $line, $m)) {
+            if (! preg_match_all('/\[[^\]]*\]\(([^)]+)\)/u', $line, $m)) {
                 continue;
             }
             foreach ($m[1] as $target) {
                 $target = trim($target);
                 $target = preg_replace('/\s+["\'].*$/', '', $target);
-                $target = trim($target, "<> ");
+                $target = trim($target, '<> ');
                 if ($target === '' || str_starts_with($target, '#') || preg_match('/^(https?|mailto):/i', $target)) {
                     continue;
                 }
@@ -218,9 +225,9 @@ function lint(string $root): array
                 }
                 $resolved = str_starts_with($pathPart, '/')
                     ? normalizePath(substr($pathPart, 1))
-                    : normalizePath(($dir === '.' ? '' : $dir . '/') . $pathPart);
-                if (!file_exists($root . '/' . $resolved)) {
-                    $v[] = "link(d): $path:" . ($i + 1) . " broken relative link \"$target\" -> $resolved";
+                    : normalizePath(($dir === '.' ? '' : $dir.'/').$pathPart);
+                if (! file_exists($root.'/'.$resolved)) {
+                    $v[] = "link(d): $path:".($i + 1)." broken relative link \"$target\" -> $resolved";
                 }
             }
         }
@@ -234,28 +241,30 @@ function lint(string $root): array
         $trim = trim($line);
         if ($trim === '## 2. Slices') {
             $inSlices = true;
+
             continue;
         }
         if ($inSlices && str_starts_with($trim, '## ')) {
             $inSlices = false;
         }
-        if (!$inSlices || !str_starts_with($trim, '|')) {
+        if (! $inSlices || ! str_starts_with($trim, '|')) {
             continue;
         }
         $cols = array_map('trim', explode('|', $trim));
-        if (count($cols) < 9 || !preg_match('/^S\d{2}$/', $cols[1])) {
+        if (count($cols) < 9 || ! preg_match('/^S\d{2}$/', $cols[1])) {
             continue;
         }
         $slice = $cols[1];
         $status = $cols[4];
         $spec = trim($cols[6], '` ');
-        if (!in_array($status, $vocab, true)) {
+        if (! in_array($status, $vocab, true)) {
             $v[] = "roadmap(e): $slice has unknown status \"$status\"";
+
             continue;
         }
         if ($status !== 'plan-missing') {
-            if ($spec === '' || $spec === '—' || !file_exists($root . '/' . $spec)) {
-                $v[] = "spec(e): $slice status is \"$status\" but spec path \"" . ($spec === '' ? '(empty)' : $spec) . '" does not exist';
+            if ($spec === '' || $spec === '—' || ! file_exists($root.'/'.$spec)) {
+                $v[] = "spec(e): $slice status is \"$status\" but spec path \"".($spec === '' ? '(empty)' : $spec).'" does not exist';
             }
         }
     }
@@ -269,45 +278,46 @@ function lint(string $root): array
             || str_starts_with($path, 'docs/testing/')) {
             continue;
         }
-        if (!is_file($root . '/' . $path)) {
+        if (! is_file($root.'/'.$path)) {
             continue;
         }
         $lines = readLines($root, $path);
         $inFence = false;
         foreach ($lines as $i => $line) {
             if (preg_match('/^\s*(```|~~~)/', $line)) {
-                $inFence = !$inFence;
+                $inFence = ! $inFence;
+
                 continue;
             }
             if ($inFence) {
                 continue;
             }
             if (preg_match('/\b\d{2,4} (tests|assertions)\b/', $line, $m)) {
-                $v[] = "single-home(f): $path:" . ($i + 1) . " contains test/assertion count \"{$m[0]}\" outside docs/ops/TESTS.md";
+                $v[] = "single-home(f): $path:".($i + 1)." contains test/assertion count \"{$m[0]}\" outside docs/ops/TESTS.md";
             }
         }
     }
 
     // (g) root has only README.md, AGENTS.md, CHANGELOG.md as tracked .md.
     foreach ($tracked as $path) {
-        if (!str_contains($path, '/') && !in_array($path, ['README.md', 'AGENTS.md', 'CHANGELOG.md'], true)) {
+        if (! str_contains($path, '/') && ! in_array($path, ['README.md', 'AGENTS.md', 'CHANGELOG.md'], true)) {
             $v[] = "root-md(g): unexpected root markdown file $path";
         }
     }
 
     // (h) active .md count <= 36.
     if (count($countedActive) > 36) {
-        $v[] = 'active-count(h): ' . count($countedActive) . ' active .md files (limit 36)';
+        $v[] = 'active-count(h): '.count($countedActive).' active .md files (limit 36)';
     }
 
     // (i) CHANGELOG <= 60 entries, LOG <= 12 entries.
     $changelogEntries = changelogEntries(readLines($root, 'CHANGELOG.md'));
     if (count($changelogEntries) > 60) {
-        $v[] = 'changelog(i): CHANGELOG.md has ' . count($changelogEntries) . ' entries (limit 60); run rotate';
+        $v[] = 'changelog(i): CHANGELOG.md has '.count($changelogEntries).' entries (limit 60); run rotate';
     }
     $logEntries = logEntries(readLines($root, 'docs/ops/LOG.md'));
     if (count($logEntries) > 12) {
-        $v[] = 'log(i): docs/ops/LOG.md has ' . count($logEntries) . ' entries (limit 12); run rotate';
+        $v[] = 'log(i): docs/ops/LOG.md has '.count($logEntries).' entries (limit 12); run rotate';
     }
 
     // (j) every path in the AGENTS.md routing table exists.
@@ -317,15 +327,16 @@ function lint(string $root): array
         $trim = trim($line);
         if (preg_match('/^##\s+Task\b/u', $trim)) {
             $inRouting = true;
+
             continue;
         }
         if ($inRouting && str_starts_with($trim, '## ')) {
             $inRouting = false;
         }
-        if (!$inRouting || !str_starts_with($trim, '|')) {
+        if (! $inRouting || ! str_starts_with($trim, '|')) {
             continue;
         }
-        if (!preg_match_all('/`([^`]+)`/u', $trim, $m)) {
+        if (! preg_match_all('/`([^`]+)`/u', $trim, $m)) {
             continue;
         }
         foreach ($m[1] as $token) {
@@ -333,11 +344,11 @@ function lint(string $root): array
             if ($token === '' || str_contains($token, '<') || str_contains($token, '*') || str_contains($token, ' ')) {
                 continue;
             }
-            if (!str_contains($token, '/') && !str_ends_with($token, '.md')) {
+            if (! str_contains($token, '/') && ! str_ends_with($token, '.md')) {
                 continue;
             }
-            if (!file_exists($root . '/' . ltrim($token, '/'))) {
-                $v[] = "route(j): AGENTS.md:" . ($i + 1) . " routing path \"$token\" does not exist";
+            if (! file_exists($root.'/'.ltrim($token, '/'))) {
+                $v[] = 'route(j): AGENTS.md:'.($i + 1)." routing path \"$token\" does not exist";
             }
         }
     }
@@ -357,6 +368,7 @@ function lintSectionLengths(string $root): array
             $trim = trim($line);
             if ($trim === $heading) {
                 $in = true;
+
                 continue;
             }
             if ($in && str_starts_with($trim, '## ')) {
@@ -376,9 +388,10 @@ function lintSectionLengths(string $root): array
 
     foreach (logEntries(readLines($root, 'docs/ops/LOG.md')) as $entry) {
         if (count($entry['lines']) > 8) {
-            $v[] = 'log-entry: LOG.md entry "' . $entry['heading'] . '" has ' . count($entry['lines']) . ' lines (limit 8)';
+            $v[] = 'log-entry: LOG.md entry "'.$entry['heading'].'" has '.count($entry['lines']).' lines (limit 8)';
         }
     }
+
     return $v;
 }
 
@@ -391,6 +404,7 @@ function changelogEntries(array $lines): array
         $trim = trim($line);
         if ($trim === '## Entries') {
             $in = true;
+
             continue;
         }
         if ($in && str_starts_with($trim, '## ')) {
@@ -400,6 +414,7 @@ function changelogEntries(array $lines): array
             $entries[] = ['line' => $i, 'text' => $trim];
         }
     }
+
     return $entries;
 }
 
@@ -417,6 +432,7 @@ function logEntries(array $lines): array
                 $entries[] = $current;
             }
             $current = ['heading' => $trim, 'date' => $m[1], 'start' => $i, 'end' => $i, 'lines' => [$trim]];
+
             continue;
         }
         if ($current !== null) {
@@ -440,12 +456,13 @@ function logEntries(array $lines): array
         }
     }
     unset($e);
+
     return $entries;
 }
 
 function ensureDir(string $dir): void
 {
-    if (!is_dir($dir)) {
+    if (! is_dir($dir)) {
         mkdir($dir, 0777, true);
     }
 }
@@ -453,32 +470,36 @@ function ensureDir(string $dir): void
 function todoLog(string $root, string $typeScope, string $text, ?string $sha): int
 {
     if (mb_strlen($text) > 160) {
-        fwrite(STDERR, 'error: text is ' . mb_strlen($text) . " chars (limit 160)\n");
+        fwrite(STDERR, 'error: text is '.mb_strlen($text)." chars (limit 160)\n");
+
         return 1;
     }
     if (trim($typeScope) === '') {
         fwrite(STDERR, "error: type(scope) is required\n");
+
         return 1;
     }
     if ($sha === null || trim($sha) === '') {
-        $raw = shell_exec('git -C ' . escapeshellarg($root) . ' rev-parse --short=7 HEAD');
+        $raw = shell_exec('git -C '.escapeshellarg($root).' rev-parse --short=7 HEAD');
         $sha = trim((string) $raw);
     } else {
         $sha = trim($sha);
     }
-    if (!preg_match('/^[0-9a-f]{7,40}$/', $sha)) {
+    if (! preg_match('/^[0-9a-f]{7,40}$/', $sha)) {
         fwrite(STDERR, "error: sha must be 7-40 lowercase hex chars\n");
+
         return 1;
     }
     $sha = substr($sha, 0, 7);
-    $path = $root . '/CHANGELOG.md';
-    if (!is_file($path)) {
+    $path = $root.'/CHANGELOG.md';
+    if (! is_file($path)) {
         fwrite(STDERR, "error: CHANGELOG.md missing\n");
+
         return 1;
     }
     $raw = str_replace("\r\n", "\n", file_get_contents($path));
     $lines = explode("\n", rtrim($raw, "\n"));
-    $entry = '- ' . date('Y-m-d') . ' · ' . trim($typeScope) . ' · ' . str_replace(["\r", "\n"], ' ', trim($text)) . ' · ' . $sha;
+    $entry = '- '.date('Y-m-d').' · '.trim($typeScope).' · '.str_replace(["\r", "\n"], ' ', trim($text)).' · '.$sha;
     $entriesIdx = null;
     foreach ($lines as $i => $line) {
         if (trim($line) === '## Entries') {
@@ -488,6 +509,7 @@ function todoLog(string $root, string $typeScope, string $text, ?string $sha): i
     }
     if ($entriesIdx === null) {
         fwrite(STDERR, "error: CHANGELOG.md has no \"## Entries\" heading\n");
+
         return 1;
     }
     $insertAt = $entriesIdx + 1;
@@ -495,15 +517,16 @@ function todoLog(string $root, string $typeScope, string $text, ?string $sha): i
         $insertAt++;
     }
     array_splice($lines, $insertAt, 0, [$entry]);
-    file_put_contents($path, implode("\n", $lines) . "\n");
+    file_put_contents($path, implode("\n", $lines)."\n");
     echo "added: $entry\n";
+
     return 0;
 }
 
 function rotate(string $root): int
 {
     // CHANGELOG: keep newest 60 entries, archive the rest by their own date.
-    $path = $root . '/CHANGELOG.md';
+    $path = $root.'/CHANGELOG.md';
     if (is_file($path)) {
         $raw = str_replace("\r\n", "\n", file_get_contents($path));
         $lines = explode("\n", rtrim($raw, "\n"));
@@ -521,6 +544,7 @@ function rotate(string $root): int
                 $trim = trim($line);
                 if ($trim === '## Entries') {
                     $in = true;
+
                     continue;
                 }
                 if ($in && str_starts_with($trim, '## ')) {
@@ -543,22 +567,22 @@ function rotate(string $root): int
                     }
                     $byMonth[$month][] = $e['text'];
                 }
-                ensureDir($root . '/docs/archive/changelog');
+                ensureDir($root.'/docs/archive/changelog');
                 foreach ($byMonth as $month => $entryTexts) {
-                    $file = $root . '/docs/archive/changelog/' . $month . '.md';
-                    $prefix = is_file($file) ? rtrim(file_get_contents($file), "\n") . "\n" : '';
-                    file_put_contents($file, $prefix . implode("\n", $entryTexts) . "\n");
+                    $file = $root.'/docs/archive/changelog/'.$month.'.md';
+                    $prefix = is_file($file) ? rtrim(file_get_contents($file), "\n")."\n" : '';
+                    file_put_contents($file, $prefix.implode("\n", $entryTexts)."\n");
                 }
                 $kept = [];
                 foreach ($lines as $i => $line) {
-                    if (!isset($removeIdx[$i])) {
+                    if (! isset($removeIdx[$i])) {
                         $kept[] = $line;
                     }
                 }
                 // collapse possible double blank lines left behind
                 $out = preg_replace("/\n{3,}/", "\n\n", implode("\n", $kept));
-                file_put_contents($path, rtrim($out, "\n") . "\n");
-                echo 'changelog rotated: ' . count($move) . " entries archived\n";
+                file_put_contents($path, rtrim($out, "\n")."\n");
+                echo 'changelog rotated: '.count($move)." entries archived\n";
             } else {
                 echo "changelog rotated: 0 entries archived\n";
             }
@@ -566,7 +590,7 @@ function rotate(string $root): int
     }
 
     // LOG: keep newest 12 entries, archive the rest by their own date.
-    $logPath = $root . '/docs/ops/LOG.md';
+    $logPath = $root.'/docs/ops/LOG.md';
     if (is_file($logPath)) {
         $raw = str_replace("\r\n", "\n", file_get_contents($logPath));
         $lines = explode("\n", rtrim($raw, "\n"));
@@ -582,24 +606,25 @@ function rotate(string $root): int
                 $month = substr($e['date'], 0, 7);
                 $byMonth[$month][] = implode("\n", $e['lines']);
             }
-            ensureDir($root . '/docs/archive/log');
+            ensureDir($root.'/docs/archive/log');
             foreach ($byMonth as $month => $blocks) {
-                $file = $root . '/docs/archive/log/' . $month . '.md';
-                $prefix = is_file($file) ? rtrim(file_get_contents($file), "\n") . "\n\n" : '';
-                file_put_contents($file, $prefix . implode("\n\n", $blocks) . "\n");
+                $file = $root.'/docs/archive/log/'.$month.'.md';
+                $prefix = is_file($file) ? rtrim(file_get_contents($file), "\n")."\n\n" : '';
+                file_put_contents($file, $prefix.implode("\n\n", $blocks)."\n");
             }
             $kept = [];
             foreach ($lines as $i => $line) {
-                if (!isset($remove[$i])) {
+                if (! isset($remove[$i])) {
                     $kept[] = $line;
                 }
             }
-            file_put_contents($logPath, rtrim(implode("\n", $kept), "\n") . "\n");
-            echo 'log rotated: ' . count($move) . " entries archived\n";
+            file_put_contents($logPath, rtrim(implode("\n", $kept), "\n")."\n");
+            echo 'log rotated: '.count($move)." entries archived\n";
         } else {
             echo "log rotated: 0 entries archived\n";
         }
     }
+
     return 0;
 }
 
@@ -625,18 +650,20 @@ function stats(string $root): int
     }
     printf("%-34s %8s %6s\n", 'file', 'bytes', 'lines');
     foreach ($files as $path) {
-        $full = $root . '/' . $path;
-        if (!is_file($full)) {
+        $full = $root.'/'.$path;
+        if (! is_file($full)) {
             printf("%-34s %8s %6s\n", $path, 'MISSING', '-');
+
             continue;
         }
         printf("%-34s %8d %6d\n", $path, filesize($full), count(readLines($root, $path)));
     }
-    $startBytes = (is_file($root . '/AGENTS.md') ? filesize($root . '/AGENTS.md') : 0)
-        + (is_file($root . '/docs/ops/NOW.md') ? filesize($root . '/docs/ops/NOW.md') : 0);
+    $startBytes = (is_file($root.'/AGENTS.md') ? filesize($root.'/AGENTS.md') : 0)
+        + (is_file($root.'/docs/ops/NOW.md') ? filesize($root.'/docs/ops/NOW.md') : 0);
     $limit = (int) (11.5 * KB);
     printf("\nStart-of-session set (AGENTS.md + docs/ops/NOW.md): %d bytes (limit %d) %s\n", $startBytes, $limit, $startBytes <= $limit ? 'OK' : 'OVER');
     printf("Active .md count (excluding archive/validation/plan/ADR/public/scripts): %d (limit 36)\n", count($countedActive));
+
     return 0;
 }
 
@@ -651,7 +678,7 @@ switch ($cmd) {
         foreach ($violations as $violation) {
             echo "VIOLATION: $violation\n";
         }
-        echo 'ops lint: ' . count($violations) . " violation(s)\n";
+        echo 'ops lint: '.count($violations)." violation(s)\n";
         exit(1);
 
     case 'log':
