@@ -17,6 +17,8 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 Date: 2026-12-20 · commit: cabc6ac (Step 8 gates) · tests: 271 · assertions: 1903 · failures: 1 · skipped: 1 · duration: 87,664 ms · routes: 81 · pint: pass.
 
+Plan finalization 2026-12-22: no application test run; mechanical plan checks passed. The baseline above remains authoritative until BUILD runs the first slice.
+
 ## 3. Checkpoints
 
 | ID | After | Commit | Tests | Assertions | Failures | Routes | Pint |

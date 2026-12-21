@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-21 · docs(plan) · completed build-ready plan with 20 slices, strict waves, contracts, ownership, tests, risks, review resolutions, and GO readiness · 17063d3
 - 2026-12-20 · docs(ops) · pint fix route-snapshot and format ops.php · cabc6ac
 - 2026-12-20 · docs(ops) · update live references and patch plan prompts · 8a55678
 - 2026-12-20 · docs(ops) · rewrite AGENTS.md with session protocol and routing · 3eb8fba

@@ -1,31 +1,38 @@
 # NOW — where the last session stopped and what is next
 
-Updated: 2026-12-20 21:20 · by: opencode/deepseek-v4.1-flash-free · commit: cabc6ac · branch: feature-plan
+Updated: 2026-12-22 23:59 · by: opencode · commit: 46f0bc0 · branch: feature-plan
 
 ## 1. Phase and progress
-- Phase: ops memory installed; PLAN partial (BUILD blocked until `GO`).
-- `PLAN`: 7 of 16 plan deliverables complete; `03_SLICES` 1 of 20, `10_REVIEW` spot-checks only.
-- Missing: `S00`, `S02`–`S19`, `04`, `05`, `06`, `08`, `09`, `11_BUILD_READINESS`, `PLAN_CHANGELOG`, reviewers R1–R6 output.
+
+- Phase: `PLAN` complete; `docs/plan/11_BUILD_READINESS.md` exists and ends with `GO`.
+- Plan outputs: all required deliverables exist; 20 slice specs, 10 audits, R1–R6 reviews, contracts, ownership, IDs, test strategy, risks, resolution log, changelog, and readiness are complete.
+- `BUILD` is not started. The user must review `docs/plan/` and begin a fresh session with the single word `BUILD`.
 
 ## 2. Last session
-- Installed ops memory system (Steps 0–8): archived old refactor/changelog docs, split `STATE.md` into index + `docs/state/*.md`,
-  created `docs/ops/{NOW,ROADMAP,TESTS,LOG}.md`, new one-line `CHANGELOG.md`, `scripts/ops/ops.php`, rewritten `AGENTS.md`,
-  updated references and plan prompts, pint fix `route-snapshot.php`; gates re-run (`TESTS.md` §2).
-- Stopped at: session end, after `docs(ops): session end`; PLAN not resumed. Full report: `docs/archive/refactor/OPS_MEMORY_CHANGELOG.md`.
+
+- Completed the plan directly after the user requested no subagent planning.
+- Added `docs/plan/10_REVIEW/resolution-log.md`, `docs/plan/PLAN_CHANGELOG.md`, and `docs/plan/11_BUILD_READINESS.md`.
+- Reconciled `docs/ops/ROADMAP.md` to waves 0–9, dependencies, slice specs, and owner gates.
+- Refreshed this file under the mandatory session-end protocol.
 
 ## 3. Next actions
-1. Resume `PLAN` — open `docs/plan/00_README.md` and follow the Resume protocol in `docs/plan/PLAN_MASTER_PROMPT.md`; done when `docs/plan/11_BUILD_READINESS.md` exists and ends with `GO`.
-2. After `GO`, build slice S01 — read `docs/plan/03_SLICES/S01-access-tenancy-audit-security.md` + `docs/process/FEATURE_SLICE.md`; done when S01 is `merged` in `docs/ops/ROADMAP.md` and `STATE.md` is updated.
-3. For every code commit — `C:\tools\php84\php.exe scripts/ops/ops.php log "<type(scope)>" "<text>"`; done when `CHANGELOG.md` has the entry.
-4. Session end — run the END protocol in `AGENTS.md`; done when `ops.php lint` exits 0 and `git status` is clean.
+
+1. Review `docs/plan/11_BUILD_READINESS.md`, `docs/plan/04_DEPENDENCY_AND_WAVES.md`, and the S00 spec.
+2. Start a fresh session and send the single word `BUILD`.
+3. BUILD must begin with S00, one slice per session, using PHP 8.4 at `C:\tools\php84\php.exe`.
+4. At every BUILD session end, update STATE/CHANGELOG/ROADMAP/TESTS and run `scripts/ops/ops.php lint`.
 
 ## 4. Blockers and owner questions
-- Plan is incomplete (missing outputs above). Default if unanswered: resume `PLAN`; do not start `BUILD`.
-- `LeaveTest` known failure (`tests/Feature/LeaveTest.php:506`) and skipped `PayrollSchemaTest` case. Default: leave untouched; owned by S01/S14 and S08 (`docs/ops/TESTS.md` §4).
-- `.opencode/` skills and `scripts/qa/_diag*` diagnostics reported only. Default: leave in place.
+
+- No plan blocker remains; readiness is `GO`.
+- Owner gates remain safe-default decisions, not reasons to invent legal values: G-LEGAL, G-XLSX, G-PUSH, G-DEVICE, G-ACCT-FMT, G-BACKUP-ENC, G-DEADLINES, G-USERS, G-MAIL, G-SUPPORT, and the documented G-HASH exception.
+- The recorded baseline still has one known LeaveTest failure and one skipped PayrollSchemaTest case; S01 and S08 own closure during BUILD. No tests were run during plan finalization.
 
 ## 5. Health
-See `docs/ops/TESTS.md` §2 latest run and §4 known failure/skip; 1 failure, 1 skipped, pint passes.
+
+- Mechanical plan verification: all checks passed (20 specs/16 headings, caps, ownership, allocation uniqueness, 87 contract edges, strict waves, and ledger completeness).
+- Baseline test status is recorded in `docs/ops/TESTS.md` and `docs/plan/00_README.md`.
 
 ## 6. In-flight files
-none
+
+- Plan files are ready for commit; no application code is in flight.
