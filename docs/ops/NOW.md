@@ -1,6 +1,6 @@
-# NOW — where the last session stopped and what is next
+﻿# NOW — where the last session stopped and what is next
 
-Updated: 2026-12-22 23:59 · by: opencode · commit: 46f0bc0 · branch: feature-plan
+Updated: 2026-12-22 23:59 · by: opencode · commit: 3370b57 · branch: feature-plan
 
 ## 1. Phase and progress
 
@@ -36,3 +36,4 @@ Updated: 2026-12-22 23:59 · by: opencode · commit: 46f0bc0 · branch: feature-
 ## 6. In-flight files
 
 - Plan files are ready for commit; no application code is in flight.
+
