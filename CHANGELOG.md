@@ -63,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part0) · record baseline and route snapshot · 1645769
 - 2026-12-18 · chore(wip) · motion glow CSS tuning, MotionShell test, QA motion diagnostics · 6e77ee4
 - 2026-12-18 · refactor(css) · consolidate motion tokens and remove duplicate keyframes [ADR-029] · 6ba36c5
-- 2026-12-18 · feat(ui) · explain reduced-motion state with dismissible notice [ADR-029] · 62946b3
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).
