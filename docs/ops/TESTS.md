@@ -15,9 +15,9 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-20 · commit: cabc6ac (Step 8 gates) · tests: 271 · assertions: 1903 · failures: 1 · skipped: 1 · duration: 87,664 ms · routes: 81 · pint: pass.
+Date: 2026-12-22 · commit: 52242c1 (S00 merged) · tests: 279 · assertions: 2070 · failures: 1 · skipped: 1 · duration: 142,648 ms · routes: 81 · pint: pass.
 
-Plan finalization 2026-12-22: no application test run; mechanical plan checks passed. The baseline above remains authoritative until BUILD runs the first slice.
+Wave 0 S00 passed with the same known failure/skip; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 3. Checkpoints
 
@@ -34,6 +34,7 @@ Plan finalization 2026-12-22: no application test run; mechanical plan checks pa
 | I | Part 8 (cleanup complete) | 619f6f4 | 271 | 1903 | 1 | 81 | fail |
 | OPS-0 | ops memory preflight 2026-12-20 | 8d36279 | 271 | 1903 | 1 | 81 | fail |
 | OPS-1 | ops memory final gates 2026-12-20 | cabc6ac | 271 | 1903 | 1 | 81 | pass |
+| W0-S00 | S00 merged (Wave 0) | 52242c1 | 279 | 2070 | 1 | 81 | pass |
 
 ## 4. Known failures and skips
 
@@ -71,7 +72,7 @@ Counts from `grep -c "function test_"` per file (static, 2026-12-20; some tests 
 | F16, A3 | DashboardAndAuditTest (5) | 5 |
 | A4 | HolidayTest (14) | 14 |
 | A5 | LeaveTest (13) | 13 |
-| cross-cutting | RtlShellTest (4), MotionShellTest (3), ExtensionPointsTest (4), SupportValidationTest (2), CssBuildTest (1) | 14 |
+| cross-cutting | RtlShellTest (4), MotionShellTest (3), ExtensionPointsTest (4), SupportValidationTest (2), CssBuildTest (1), ParallelSafetyTest (8) | 22 |
 | end-to-end | EndToEnd/CoreFlowTest (1) | 1 |
 
 ## 6. Features without tests

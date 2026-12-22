@@ -12,7 +12,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 
 | Slice | Name | Wave | Status | Depends | Spec | Gate |
 |---|---|---:|---|---|---|---|
-| S00 | Parallel-safety shared-file split | 0 | specd | — | `docs/plan/03_SLICES/S00-parallel-safety.md` | — |
+| S00 | Parallel-safety shared-file split | 0 | merged | — | `docs/plan/03_SLICES/S00-parallel-safety.md` | — |
 | S01 | Access, tenancy, audit & security hardening | 1 | specd | S00 | `docs/plan/03_SLICES/S01-access-tenancy-audit-security.md` | G-USERS, G-MAIL, G-SUPPORT, G-LEGAL |
 | S02 | Organization setup completion & onboarding | 2 | specd | S00, S01 | `docs/plan/03_SLICES/S02-organization-setup-onboarding.md` | G-LEGAL |
 | S03 | Employee file, dependents & documents hardening | 2 | specd | S00, S01 | `docs/plan/03_SLICES/S03-employee-file-hardening.md` | G-LEGAL |
@@ -33,7 +33,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S18 | Employee self-service PWA | 9 | specd | S00, S01, S02, S03, S05, S10, S14, S17 tolerant | `docs/plan/03_SLICES/S18-self-service-pwa.md` | G-PUSH |
 | S19 | Management dashboard & reporting | 9 | specd | S00, S01, S02, S03, S05, S07, S08, S10, S12, S14 | `docs/plan/03_SLICES/S19-management-dashboard-reporting.md` | — |
 
-Wave policy and exact symbols are canonical in `docs/plan/04_DEPENDENCY_AND_WAVES.md`; cross-slice signatures are canonical in `docs/plan/05_CONTRACTS.md`.
+Wave policy and exact symbols are canonical in `docs/plan/04_DEPENDENCY_AND_WAVES.md`; cross-slice signatures are canonical in `docs/plan/05_CONTRACTS.md`. Merged: S00 `52242c1`.
 
 ## 3. Owner gates
 
