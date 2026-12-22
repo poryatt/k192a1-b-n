@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S02 organization setup & onboarding
+Done: onboarding creates company + HQ branch + root department + owner via OrganizationService/UserService with transactional audit; min-two unit invariant; department parent cycle/name rules; RESTRICT FKs + virtual parent_key unique.
+Done (cont.): normalized transactional company identity; org parent selector/column; home guest link + F03/F04 copy, HR guide, dashboard contract step; reviewer PASS; merged `a889210`.
+Decided (why): no spec changes; accepted reviewer notes (grep count 2 because unchanged accountant copy also has the phrase; `@guest` per §10; partial-update parent uniqueness fallback; §8 null normalization).
+Health: 326 tests / 2,731 assertions / 325 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for a remaining wave-2 slice (S03/S04/S06); S02 is merged.
+
 ## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S01 access, tenancy, audit & security
 Done: fail-closed tenancy, audit context/redaction/append-only/scope, bell gate, failed-login audit + limiter, write 429, owner idle timeout, headers/CSP, 500 correlation id, domain 422 mapping, last-owner guard, dead policy removal; reviewer PASS; merged `4543171`.
 Decided (why): clarified S01 spec wording in `docs/plan/12_SPEC_CHANGES.md` (per-account cross-IP login limiter plus route IP throttle; companyless null-company logout audit exception and 403 copy; HR dashboard heading substring).

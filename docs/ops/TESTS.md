@@ -15,9 +15,11 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-22 · commit: 4543171 (S01 merged) · tests: 304 · assertions: 2394 · failures: 0 · skipped: 1 · duration: 140,426 ms · routes: 81 · pint: pass.
+Date: 2026-12-22 · commit: a889210 (S02 merged) · tests: 326 · assertions: 2731 · failures: 0 · skipped: 1 · duration: 157,707 ms · routes: 81 · pint: pass.
 
-Wave 1 S01 closed the known `LeaveTest` failure; only the pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
+Wave 2 S02 completed organization setup and onboarding: two units at onboarding, minimum-two-unit invariant,
+department hierarchy + RESTRICT FKs/root unique key, transactional company identity hardening; only the pre-existing
+`PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 3. Checkpoints
 
@@ -36,6 +38,7 @@ Wave 1 S01 closed the known `LeaveTest` failure; only the pre-existing `PayrollS
 | OPS-1 | ops memory final gates 2026-12-20 | cabc6ac | 271 | 1903 | 1 | 81 | pass |
 | W0-S00 | S00 merged (Wave 0) | 52242c1 | 279 | 2070 | 1 | 81 | pass |
 | W1-S01 | S01 merged (Wave 1) | 4543171 | 304 | 2394 | 0 | 81 | pass |
+| W2-S02 | S02 merged (Wave 2) | a889210 | 326 | 2731 | 0 | 81 | pass |
 
 ## 4. Known failures and skips
 
@@ -50,11 +53,11 @@ Wave 1 S01 closed the known `LeaveTest` failure; only the pre-existing `PayrollS
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, updated 2026-12-22 for S01; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-22 for S02; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
-| F01 | OrganizationTest (7), OrganizationDeletionTest (7), CompanyOnboardingTest (5) | 19 |
+| F01 | OrganizationTest (7), OrganizationDeletionTest (7), CompanyOnboardingTest (5), OrganizationCompletionTest (22) | 41 |
 | F02 | EmployeeTest (9), EmployeeValidationTest (9), DependentTest (10), DocumentTest (10), EmployeeBankTest (5), NationalIdHashKeyTest (5) | 48 |
 | F03 | ContractTest (21) | 21 |
 | F04 | AttendancePreviewTest (19) | 19 |
