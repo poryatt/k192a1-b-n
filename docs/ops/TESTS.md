@@ -15,12 +15,13 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-22 · commit: 9155248 (S03 merged) · tests: 351 · assertions: 3301 · failures: 0 · skipped: 1 · duration: 177,440 ms · routes: 82 · pint: pass.
+Date: 2026-12-23 · commit: b0ba80a (S04 merged) · tests: 376 · assertions: 3672 · failures: 0 · skipped: 1 · duration: 305,863 ms · routes: 82 · pint: pass.
 
-Wave 2 S03 hardened the employee file: POST search with session hash-only criteria, status/termination and
-bank/Sheba duplicate rules, dependent domain hash/duplicate/10-cap, encrypted document storage + audited
-download, policy wiring, inline throttles, factory PII-safe states and migration uniques/re-encryption; only the
-pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged
+Wave 2 S04 hardened contracts, allowances and salary effective-dating: date-order/overlap/tenant-key guards,
+`allowances.manage` write split, mode/precision/overlap-by-code and allowance-type window/taxable/frozen-flag rules,
+authorized approver + reason + append-only salary history with `approved_at` audit, approved-only base salary,
+effective-dated `CompensationResolver`, cancelled UI + `valueLabel()`, and idempotent service-routed demo seeder;
+only the pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged
 (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 3. Checkpoints
@@ -42,6 +43,7 @@ pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unc
 | W1-S01 | S01 merged (Wave 1) | 4543171 | 304 | 2394 | 0 | 81 | pass |
 | W2-S02 | S02 merged (Wave 2) | a889210 | 326 | 2731 | 0 | 81 | pass |
 | W2-S03 | S03 merged (Wave 2) | 9155248 | 351 | 3301 | 0 | 82 | pass |
+| W2-S04 | S04 merged (Wave 2) | b0ba80a | 376 | 3672 | 0 | 82 | pass |
 
 ## 4. Known failures and skips
 
@@ -56,13 +58,13 @@ pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unc
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, updated 2026-12-22 for S03; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-23 for S04; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
 | F01 | OrganizationTest (7), OrganizationDeletionTest (7), CompanyOnboardingTest (5), OrganizationCompletionTest (22) | 41 |
 | F02 | EmployeeTest (9), EmployeeValidationTest (9), DependentTest (10), DocumentTest (10), EmployeeBankTest (5), NationalIdHashKeyTest (5), EmployeeFileHardeningTest (25) | 73 |
-| F03 | ContractTest (21) | 21 |
+| F03 | ContractTest (21), ContractCompensationTest (25) | 46 |
 | F04 | AttendancePreviewTest (19) | 19 |
 | F05 | AttendanceTest (13) | 13 |
 | F06, F07 | AttendanceAdministrationTest (17) | 17 |

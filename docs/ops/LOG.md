@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S04 contracts, allowances & salary effective-dating
+Done: date-order/overlap/tenant-key guards; `allowances.manage` write split; allowance mode/precision/overlap-by-code rules; allowance-type transaction/window/taxable/immutable/frozen-flag rules.
+Done (cont.): locked salary approver/reason/audit `approved_at` + append-only guards; approved-only base salary; `CompensationResolver`; cancelled UI + `valueLabel`; idempotent service-routed demo seeder; 25 tests; reviewer PASS; merged `b0ba80a`.
+Decided (why): spec §16 counts `81 routes` and `271/1903` were stale after S03, so kept the byte-identical 82-route baseline and actual base 351/3301; `Contract::baseSalaryOn()` moved to line 89 with the new tenant-key guard; no spec change or deviation.
+Health: 376 tests / 3,672 assertions / 375 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82 unchanged; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for remaining wave-2 `S06` or wave-3 `S05`; keep owner gates at safe defaults and preserve the known S08 skip.
+
 ## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S03 employee file hardening
 Done: POST search with session hash-only criteria and no raw echo; status/termination + bank/Sheba rules with `isActiveOn`; dependent domain hash/duplicate/10-cap.
 Done (cont.): encrypted documents + guarded audited download; policy wiring; inline throttles; factory PII-safe states; migration uniques/re-encryption; reviewer PASS after F1 fix; merged `9155248`.

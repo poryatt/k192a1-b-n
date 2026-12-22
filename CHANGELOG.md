@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-22 · feat(S04) · contracts, allowances & salary effective-dating: invariants, resolver, frozen flags, cancelled UI, idempotent seeder, 25 tests · b0ba80a
 - 2026-12-22 · feat(S03) · employee file hardening: POST search, status/bank/Sheba rules, dependent hash/cap, document encryption/download audit, policies, throttles, 25 tests · 9155248
 - 2026-12-22 · feat(S02) · organization setup completion & onboarding: two units, min-two invariant, hierarchy/DB constraints, company identity hardening, views/audit, tests · a889210
 - 2026-12-22 · feat(S01) · access, tenancy, audit & security hardening: fail-closed tenancy, correlation ids, redacted append-only audit, bell gate, headers, owner guard, 25 tests · 4543171
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part2) · archive moves · 7cc68b7
 - 2026-12-18 · refactor(part1) · record post-merge checkpoint B · 28b3544
 - 2026-12-18 · merge · W2-PAY-01/04/08 payroll schema, calculator, golden harness · 4fb7e98
-- 2026-12-18 · merge · W1-IMPORT-03 attendance preview hardening · 49955df
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).
