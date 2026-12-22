@@ -9,38 +9,12 @@ use App\Models\ContractAllowance;
 use App\Models\Employee;
 use App\Models\SalaryChange;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\People\AllowanceTypeService;
+use App\Services\People\ContractService;
 use Illuminate\Database\Seeder;
 
 class ContractDemoSeeder extends Seeder
 {
-    /**
-     * Date casts are stored as datetime strings on SQLite, so compare the date
-     * portion for the natural key while keeping the original firstOrCreate.
-     *
-     * @param  array<string, mixed>  $keys
-     * @param  array<string, mixed>  $values
-     */
-    private function firstOrCreateOnDate(string $modelClass, array $keys, string $dateColumn, string $date, array $values): Model
-    {
-        $query = $modelClass::query();
-
-        foreach ($keys as $key => $value) {
-            $query->where($key, $value);
-        }
-
-        $existing = $query->whereDate($dateColumn, $date)->first();
-
-        if ($existing instanceof Model) {
-            return $existing;
-        }
-
-        return $modelClass::query()->firstOrCreate(
-            array_merge($keys, [$dateColumn => $date]),
-            $values,
-        );
-    }
-
     public function run(): void
     {
         $company = Company::query()->where('national_id', '10101010101')->firstOrFail();
@@ -50,35 +24,36 @@ class ContractDemoSeeder extends Seeder
             ->where('email', 'owner@kabin.test')
             ->firstOrFail();
 
+        $typeService = app(AllowanceTypeService::class);
+        $contractService = app(ContractService::class);
+
         // Synthetic contracts and allowance values. These are deliberately made-up
         // numbers for the prototype and are not any legal rate, threshold or amount.
-        /** @var AllowanceType $housingType */
-        $housingType = $this->firstOrCreateOnDate(
-            AllowanceType::class,
-            ['company_id' => $company->id, 'code' => 'SYN-HOUSING'],
-            'effective_from',
-            '2023-01-01',
+        $housingType = $this->ensureAllowanceType(
+            $typeService,
+            $company->id,
             [
+                'code' => 'SYN-HOUSING',
                 'name' => 'کمک‌هزینهٔ مسکن (نمونه)',
                 'calc_type' => 'fixed',
                 'taxable' => false,
                 'insurable' => false,
+                'effective_from' => '2023-01-01',
                 'effective_to' => null,
                 'source_note' => 'دادهٔ ساختگی نمونه — هیچ مقدار قانونی نیست',
             ],
         );
 
-        /** @var AllowanceType $hardshipType */
-        $hardshipType = $this->firstOrCreateOnDate(
-            AllowanceType::class,
-            ['company_id' => $company->id, 'code' => 'SYN-HARDSHIP'],
-            'effective_from',
-            '2023-01-01',
+        $hardshipType = $this->ensureAllowanceType(
+            $typeService,
+            $company->id,
             [
+                'code' => 'SYN-HARDSHIP',
                 'name' => 'فوق‌العادهٔ سختی کار (نمونه)',
                 'calc_type' => 'percent',
                 'taxable' => false,
                 'insurable' => false,
+                'effective_from' => '2023-01-01',
                 'effective_to' => null,
                 'source_note' => 'دادهٔ ساختگی نمونه — هیچ مقدار قانونی نیست',
             ],
@@ -101,10 +76,13 @@ class ContractDemoSeeder extends Seeder
                 ->where('employee_no', $employeeNo)
                 ->firstOrFail();
 
-            $contracts[$employeeNo] = Contract::query()->firstOrCreate(
-                ['company_id' => $company->id, 'contract_no' => $contractNo],
+            $contracts[$employeeNo] = $this->ensureContract(
+                $contractService,
+                $company->id,
+                $employee,
+                $contractNo,
                 [
-                    'employee_id' => $employee->id,
+                    'contract_no' => $contractNo,
                     'type' => $type,
                     'start_date' => $start,
                     'end_date' => $end,
@@ -117,54 +95,113 @@ class ContractDemoSeeder extends Seeder
 
         $mainContract = $contracts['EMP-1001'];
 
-        $this->firstOrCreateOnDate(
-            ContractAllowance::class,
-            [
-                'contract_id' => $mainContract->id,
-                'allowance_type_id' => $housingType->id,
-            ],
-            'effective_from',
+        $this->ensureAllowance(
+            $contractService,
+            $mainContract,
+            $housingType,
             '2024-01-01',
             [
-                'company_id' => $company->id,
+                'allowance_type_id' => $housingType->id,
                 'amount_rial' => 20_000_000,
-                'percent' => null,
+                'effective_from' => '2024-01-01',
                 'effective_to' => null,
                 'source' => 'دادهٔ ساختگی نمونه — بند ۴ قرارداد نمونه',
             ],
         );
 
-        $this->firstOrCreateOnDate(
-            ContractAllowance::class,
-            [
-                'contract_id' => $mainContract->id,
-                'allowance_type_id' => $hardshipType->id,
-            ],
-            'effective_from',
+        $this->ensureAllowance(
+            $contractService,
+            $mainContract,
+            $hardshipType,
             '2024-01-01',
             [
-                'company_id' => $company->id,
-                'amount_rial' => null,
+                'allowance_type_id' => $hardshipType->id,
                 'percent' => 5,
+                'effective_from' => '2024-01-01',
                 'effective_to' => null,
                 'source' => 'دادهٔ ساختگی نمونه — مصوبهٔ فرضی داخلی',
             ],
         );
 
-        $this->firstOrCreateOnDate(
-            SalaryChange::class,
-            ['contract_id' => $mainContract->id],
-            'effective_date',
-            '2025-01-01',
-            [
-                'company_id' => $company->id,
-                'employee_id' => $mainContract->employee_id,
-                'old_base_rial' => 150_000_000,
+        $existingChange = SalaryChange::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('contract_id', $mainContract->id)
+            ->whereDate('effective_date', '2025-01-01')
+            ->exists();
+
+        if (! $existingChange) {
+            $contractService->recordSalaryChange($mainContract, [
                 'new_base_rial' => 180_000_000,
+                'effective_date' => '2025-01-01',
                 'reason' => 'افزایش دوره‌ای نمونه (ساختگی)',
-                'approved_by' => $owner->id,
-                'approved_at' => now(),
-            ],
-        );
+            ], $owner);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function ensureAllowanceType(
+        AllowanceTypeService $service,
+        int $companyId,
+        array $data,
+    ): AllowanceType {
+        $existing = AllowanceType::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('code', $data['code'])
+            ->whereDate('effective_from', $data['effective_from'])
+            ->first();
+
+        if ($existing instanceof AllowanceType) {
+            return $existing;
+        }
+
+        return $service->create($companyId, array_merge($data, ['company_id' => $companyId]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function ensureContract(
+        ContractService $service,
+        int $companyId,
+        Employee $employee,
+        string $contractNo,
+        array $data,
+    ): Contract {
+        $existing = Contract::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('contract_no', $contractNo)
+            ->first();
+
+        if ($existing instanceof Contract) {
+            return $existing;
+        }
+
+        return $service->create($employee, $data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function ensureAllowance(
+        ContractService $service,
+        Contract $contract,
+        AllowanceType $type,
+        string $effectiveFrom,
+        array $data,
+    ): void {
+        $existing = ContractAllowance::withoutGlobalScopes()
+            ->where('company_id', $contract->company_id)
+            ->where('contract_id', $contract->id)
+            ->where('allowance_type_id', $type->id)
+            ->whereDate('effective_from', $effectiveFrom)
+            ->exists();
+
+        if ($existing) {
+            return;
+        }
+
+        $service->addAllowance($contract, $data);
     }
 }

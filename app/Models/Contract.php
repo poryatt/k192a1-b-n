@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 class Contract extends Model
 {
@@ -56,6 +57,15 @@ class Contract extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (Contract $contract): void {
+            if ($contract->isDirty(['company_id', 'employee_id'])) {
+                throw new LogicException('شرکت و کارمند قرارداد قابل تغییر نیستند.');
+            }
+        });
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
@@ -82,11 +92,19 @@ class Contract extends Model
 
         if ($this->relationLoaded('salaryChanges')) {
             $change = $this->salaryChanges
-                ->filter(fn (SalaryChange $change): bool => $change->effective_date->toDateString() <= $on)
+                ->filter(fn (SalaryChange $change): bool => (int) $change->company_id === (int) $this->company_id
+                    && $change->approved_by !== null
+                    && $change->approved_at !== null
+                    && $change->effective_date !== null
+                    && $change->effective_date->toDateString() <= $on)
                 ->sortByDesc(fn (SalaryChange $change): string => $change->effective_date->toDateString().'-'.str_pad((string) $change->id, 12, '0', STR_PAD_LEFT))
                 ->first();
         } else {
-            $change = $this->salaryChanges()
+            $change = SalaryChange::withoutGlobalScopes()
+                ->where('company_id', $this->company_id)
+                ->where('contract_id', $this->id)
+                ->whereNotNull('approved_by')
+                ->whereNotNull('approved_at')
                 ->whereDate('effective_date', '<=', $on)
                 ->orderByDesc('effective_date')
                 ->orderByDesc('id')
@@ -101,7 +119,7 @@ class Contract extends Model
      */
     public function displayStatus(): string
     {
-        if (in_array($this->status, ['draft', 'cancelled'], true)) {
+        if (in_array($this->status, ['draft', 'ended', 'cancelled'], true)) {
             return $this->status;
         }
 

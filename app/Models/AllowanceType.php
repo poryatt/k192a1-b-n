@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 class AllowanceType extends Model
 {
@@ -39,8 +40,25 @@ class AllowanceType extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (AllowanceType $allowanceType): void {
+            if ($allowanceType->isDirty(['company_id', 'code', 'calc_type', 'effective_from', 'effective_to'])) {
+                throw new LogicException('کد، مبنای محاسبه، بازهٔ اعتبار و شرکت نوع مزایا قابل تغییر نیستند.');
+            }
+        });
+    }
+
     public function contractAllowances(): HasMany
     {
         return $this->hasMany(ContractAllowance::class);
+    }
+
+    public function isReferenced(): bool
+    {
+        return ContractAllowance::withoutGlobalScopes()
+            ->where('company_id', $this->company_id)
+            ->where('allowance_type_id', $this->id)
+            ->exists();
     }
 }

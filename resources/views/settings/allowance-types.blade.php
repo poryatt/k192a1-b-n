@@ -279,6 +279,9 @@
                                                     <p class="field__hint">
                                                         کد <span class="ltr">{{ $type->code }}</span> و مبنای «{{ $type->calc_type === 'fixed' ? 'مبلغی' : 'درصدی' }}» و بازهٔ اعتبار برای حفظ سوابق تغییر نمی‌کنند.
                                                     </p>
+                                                    @if ($type->isReferenced())
+                                                        <p class="field__hint">این نوع در قراردادها استفاده شده است؛ مشمولیت مالیات و بیمه برای حفظ سابقه قابل تغییر نیست.</p>
+                                                    @endif
                                                     <div class="form-grid form-grid--2">
                                                         <div class="field">
                                                             <label class="field__label" for="type-name-{{ $type->id }}">نام</label>
@@ -305,11 +308,17 @@
                                                     </div>
                                                     <div class="form-grid form-grid--2">
                                                         <div class="form-check">
-                                                            <input type="checkbox" id="type-taxable-{{ $type->id }}" name="taxable" value="1" @checked($isUpdate ? old('taxable', $type->taxable) : $type->taxable)>
+                                                            @unless ($type->isReferenced())
+                                                                <input type="hidden" name="taxable" value="0">
+                                                            @endunless
+                                                            <input type="checkbox" id="type-taxable-{{ $type->id }}" name="taxable" value="1" @checked($isUpdate ? old('taxable', $type->taxable) : $type->taxable) @disabled($type->isReferenced())>
                                                             <label for="type-taxable-{{ $type->id }}">مشمول مالیات</label>
                                                         </div>
                                                         <div class="form-check">
-                                                            <input type="checkbox" id="type-insurable-{{ $type->id }}" name="insurable" value="1" @checked($isUpdate ? old('insurable', $type->insurable) : $type->insurable)>
+                                                            @unless ($type->isReferenced())
+                                                                <input type="hidden" name="insurable" value="0">
+                                                            @endunless
+                                                            <input type="checkbox" id="type-insurable-{{ $type->id }}" name="insurable" value="1" @checked($isUpdate ? old('insurable', $type->insurable) : $type->insurable) @disabled($type->isReferenced())>
                                                             <label for="type-insurable-{{ $type->id }}">مشمول بیمه</label>
                                                         </div>
                                                     </div>

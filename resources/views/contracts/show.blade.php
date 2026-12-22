@@ -5,6 +5,7 @@
 @section('content')
     @php
         $canManage = auth()->user()->can('update', $contract);
+        $isCancelled = $contract->status === 'cancelled';
         $activeForm = old('_form');
         $openAllowanceAdd = $activeForm === 'allowance.create';
         $openAllowanceEdit = null;
@@ -56,6 +57,15 @@
             </div>
         </section>
 
+        @if ($isCancelled)
+            <div class="alert alert--warning" role="note">
+                <span class="alert__icon"><x-icon name="info" :size="18" /></span>
+                <span class="alert__content">
+                    <span class="alert__body">این قرارداد لغوشده است؛ امکان افزودن یا ویرایش مزایا و ثبت تغییر مزد وجود ندارد.</span>
+                </span>
+            </div>
+        @endif
+
         <section class="facts-surface" aria-label="اطلاعات قرارداد">
             <div class="facts-group">
                 <h2>بازهٔ قرارداد</h2>
@@ -98,7 +108,7 @@
                     مزایای قرارداد
                     <span class="count-pill"><x-fa-num :value="$contract->allowances->count()" /></span>
                 </h2>
-                @if ($canManage && $allowanceTypes->isNotEmpty())
+                @if ($canManageAllowances && ! $isCancelled && $allowanceTypes->isNotEmpty())
                     <button
                         type="button"
                         class="btn btn--secondary btn--sm"
@@ -113,7 +123,7 @@
                 @endif
             </div>
 
-            @if ($canManage && $allowanceTypes->isEmpty())
+            @if ($canManageAllowances && ! $isCancelled && $allowanceTypes->isEmpty())
                 <div class="card__body">
                     <div class="alert alert--info" role="note">
                         <span class="alert__icon"><x-icon name="info" :size="18" /></span>
@@ -129,7 +139,7 @@
                 </div>
             @endif
 
-            @if ($canManage && $allowanceTypes->isNotEmpty())
+            @if ($canManageAllowances && ! $isCancelled && $allowanceTypes->isNotEmpty())
                 <div
                     class="inline-add"
                     id="allowance-add-panel"
@@ -274,7 +284,7 @@
                                     <th scope="col" role="columnheader">مقدار</th>
                                     <th scope="col" role="columnheader">بازهٔ اثر</th>
                                     <th scope="col" role="columnheader">منبع</th>
-                                    @if ($canManage)<th scope="col" role="columnheader">عملیات</th>@endif
+                                    @if ($canManageAllowances && ! $isCancelled)<th scope="col" role="columnheader">عملیات</th>@endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -289,11 +299,7 @@
                                         <td role="cell">
                                             <span class="cell-label">مقدار</span>
                                             <span>
-                                                @if ($allowance->amount_rial !== null)
-                                                    <x-fa-num :value="number_format($allowance->amount_rial)" /> ریال
-                                                @else
-                                                    <span class="ltr">{{ rtrim(rtrim((string) $allowance->percent, '0'), '.') }}</span>٪
-                                                @endif
+                                                <x-fa-num :value="$allowance->valueLabel()" />
                                             </span>
                                         </td>
                                         <td role="cell">
@@ -308,7 +314,7 @@
                                             </span>
                                         </td>
                                         <td role="cell"><span class="cell-label">منبع</span><span>{{ $allowance->source }}</span></td>
-                                        @if ($canManage)
+                                        @if ($canManageAllowances && ! $isCancelled)
                                             <td role="cell" class="table-actions-cell">
                                                 <span class="cell-label">عملیات</span>
                                                 <span class="table-actions">
@@ -324,7 +330,7 @@
                                             </td>
                                         @endif
                                     </tr>
-                                    @if ($canManage)
+                                    @if ($canManageAllowances && ! $isCancelled)
                                         <tr
                                             x-show="edit === {{ $allowance->id }}"
                                             x-cloak
@@ -452,7 +458,7 @@
                 </h2>
             </div>
 
-            @if ($canApprove)
+            @if ($canApprove && ! $isCancelled)
                 <div class="card__body">
                     <form
                         method="POST"
@@ -521,7 +527,7 @@
                         </div>
                     </form>
                 </div>
-            @else
+            @elseif (! $isCancelled)
                 <div class="card__body">
                     <p class="field__hint">
                         ثبت تغییر مزد فقط توسط تأییدکنندهٔ مجاز انجام می‌شود. شما می‌توانید تاریخچه را ببینید اما نمی‌توانید تغییر مزد ثبت یا تأیید کنید.

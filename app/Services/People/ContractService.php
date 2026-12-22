@@ -11,6 +11,7 @@ use App\Models\SalaryChange;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  *    same employee in the same company;
  *  - allowance values carry an effective date and source; the amount or percent
  *    must match the allowance type's calculation mode; values of the same type
- *    may not overlap;
+ *    or code may not overlap;
  *  - salary changes require a reason and an authorized approver, keep history
  *    immutable, and resolve by effective date.
  *
@@ -33,12 +34,16 @@ class ContractService
     public function create(Employee $employee, array $data): Contract
     {
         return DB::transaction(function () use ($employee, $data): Contract {
+            $this->assertValidContractDateRange($data['start_date'], $data['end_date'] ?? null);
+
             $this->assertNoOverlap(
                 $employee->company_id,
                 $employee->id,
                 $data['start_date'],
                 $data['end_date'] ?? null,
             );
+
+            unset($data['company_id'], $data['employee_id']);
 
             $contract = new Contract($data);
             $contract->company_id = $employee->company_id;
@@ -60,6 +65,8 @@ class ContractService
     public function update(Contract $contract, array $data): Contract
     {
         return DB::transaction(function () use ($contract, $data): Contract {
+            $this->assertValidContractDateRange($data['start_date'], $data['end_date'] ?? null);
+
             $this->assertNoOverlap(
                 $contract->company_id,
                 $contract->employee_id,
@@ -74,8 +81,8 @@ class ContractService
 
             $this->assertRangeContainsHistory($contract, $data['start_date'], $data['end_date'] ?? null);
 
-            // Base salary is only changed through the approved salary-change flow.
-            unset($data['base_salary_rial']);
+            // Tenant keys and base salary are never changed through contract update.
+            unset($data['company_id'], $data['employee_id'], $data['base_salary_rial']);
 
             $before = $this->contractAuditPayload($contract);
             $contract->fill($data)->save();
@@ -102,20 +109,16 @@ class ContractService
                 'برای قرارداد لغوشده نمی‌توان مقدار مزایا افزود.',
             );
 
-            $type = AllowanceType::withoutGlobalScopes()
-                ->where('company_id', $contract->company_id)
-                ->findOrFail($data['allowance_type_id']);
+            $type = $this->findAllowanceTypeForContract($contract, $data['allowance_type_id'] ?? null);
 
-            $this->assertAllowanceWithinContract($contract, $data['effective_from'], $data['effective_to'] ?? null);
-            $this->assertAllowanceWithinType($type, $data['effective_from'], $data['effective_to'] ?? null);
-            $this->assertNoAllowanceOverlap(
-                $contract,
-                $type->id,
-                $data['effective_from'],
-                $data['effective_to'] ?? null,
-            );
+            $this->assertAllowanceSource($data);
+            [$from, $to] = $this->parseAllowanceRange($data);
+            $this->assertAllowanceWithinContract($contract, $from, $to);
+            $this->assertAllowanceWithinType($type, $from, $to);
+            $this->assertAllowanceMode($type, $data);
+            $this->assertNoAllowanceOverlap($contract, $type, $from, $to);
 
-            $allowance = new ContractAllowance($data);
+            $allowance = new ContractAllowance($this->normalizedAllowanceData($type, $data));
             $allowance->company_id = $contract->company_id;
             $allowance->contract_id = $contract->id;
             $allowance->save();
@@ -144,37 +147,35 @@ class ContractService
 
             // The type of an existing value is fixed; changing it would silently
             // reinterpret earlier payroll evidence.
-            unset($data['allowance_type_id']);
-            $data['company_id'] = $contract->company_id;
-            $data['contract_id'] = $contract->id;
-
-            $type = AllowanceType::withoutGlobalScopes()
+            $lockedAllowance = ContractAllowance::withoutGlobalScopes()
                 ->where('company_id', $contract->company_id)
-                ->findOrFail($allowance->allowance_type_id);
+                ->where('contract_id', $contract->id)
+                ->whereKey($allowance->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $this->assertAllowanceWithinContract($contract, $data['effective_from'], $data['effective_to'] ?? null);
-            $this->assertAllowanceWithinType($type, $data['effective_from'], $data['effective_to'] ?? null);
-            $this->assertNoAllowanceOverlap(
-                $contract,
-                $allowance->allowance_type_id,
-                $data['effective_from'],
-                $data['effective_to'] ?? null,
-                $allowance->id,
-            );
+            $type = $this->findAllowanceTypeForContract($contract, $lockedAllowance->allowance_type_id);
 
-            $before = $this->allowanceAuditPayload($allowance);
-            $allowance->fill($data)->save();
+            $this->assertAllowanceSource($data);
+            [$from, $to] = $this->parseAllowanceRange($data);
+            $this->assertAllowanceWithinContract($contract, $from, $to);
+            $this->assertAllowanceWithinType($type, $from, $to);
+            $this->assertAllowanceMode($type, $data);
+            $this->assertNoAllowanceOverlap($contract, $type, $from, $to, $lockedAllowance->id);
+
+            $before = $this->allowanceAuditPayload($lockedAllowance);
+            $lockedAllowance->fill($this->normalizedAllowanceData($type, $data))->save();
 
             AuditLog::record(
                 action: 'contract_allowance.updated',
                 entityType: ContractAllowance::class,
-                entityId: $allowance->id,
+                entityId: $lockedAllowance->id,
                 companyId: $contract->company_id,
                 before: $before,
-                after: $this->allowanceAuditPayload($allowance),
+                after: $this->allowanceAuditPayload($lockedAllowance),
             );
 
-            return $allowance;
+            return $lockedAllowance;
         });
     }
 
@@ -190,7 +191,36 @@ class ContractService
                 'برای قرارداد لغوشده نمی‌توان تغییر مزد ثبت کرد.',
             );
 
-            $effective = CarbonImmutable::parse($data['effective_date'])->startOfDay();
+            if ((int) $approver->company_id !== (int) $contract->company_id
+                || ! $approver->can('contracts.approve')) {
+                throw new AuthorizationException(
+                    'ثبت تغییر مزد فقط توسط تأییدکنندهٔ مجاز همان شرکت انجام می‌شود.'
+                );
+            }
+
+            $reason = $data['reason'] ?? null;
+
+            if (! is_string($reason) || trim($reason) === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'دلیل تغییر مزد الزامی است.',
+                ]);
+            }
+
+            if (mb_strlen(trim($reason)) < 3) {
+                throw ValidationException::withMessages([
+                    'reason' => 'دلیل تغییر مزد را کامل‌تر بنویسید.',
+                ]);
+            }
+
+            $effectiveDate = $data['effective_date'] ?? null;
+
+            if (! is_string($effectiveDate) || trim($effectiveDate) === '') {
+                throw ValidationException::withMessages([
+                    'effective_date' => 'تاریخ اثر تغییر مزد الزامی است.',
+                ]);
+            }
+
+            $effective = CarbonImmutable::parse($effectiveDate)->startOfDay();
 
             if ($effective->lessThan($contract->start_date)) {
                 throw ValidationException::withMessages([
@@ -204,9 +234,12 @@ class ContractService
                 ]);
             }
 
-            $latest = $contract->salaryChanges()
+            $latest = SalaryChange::withoutGlobalScopes()
+                ->where('company_id', $contract->company_id)
+                ->where('contract_id', $contract->id)
                 ->orderByDesc('effective_date')
                 ->orderByDesc('id')
+                ->lockForUpdate()
                 ->first();
 
             if ($latest !== null && $effective->lessThanOrEqualTo($latest->effective_date)) {
@@ -216,6 +249,7 @@ class ContractService
             }
 
             $duplicate = SalaryChange::withoutGlobalScopes()
+                ->where('company_id', $contract->company_id)
                 ->where('contract_id', $contract->id)
                 ->whereDate('effective_date', $effective->toDateString())
                 ->lockForUpdate()
@@ -243,7 +277,7 @@ class ContractService
                 'old_base_rial' => $oldBase,
                 'new_base_rial' => $newBase,
                 'effective_date' => $effective->toDateString(),
-                'reason' => $data['reason'],
+                'reason' => $reason,
                 'approved_by' => $approver->id,
                 'approved_at' => now(),
             ]);
@@ -258,21 +292,14 @@ class ContractService
                     'old_base_rial' => $oldBase,
                     'new_base_rial' => $newBase,
                     'effective_date' => $effective->toDateString(),
-                    'reason' => $data['reason'],
+                    'reason' => $reason,
                     'approved_by' => $approver->id,
+                    'approved_at' => $change->approved_at?->format('Y-m-d H:i:s'),
                 ],
             );
 
             return $change;
         });
-    }
-
-    /**
-     * Base salary in force on a date (public wrapper for controllers/views).
-     */
-    public function baseSalaryOn(Contract $contract, ?CarbonInterface $date = null): int
-    {
-        return $this->resolveBaseSalary($contract, ($date ?? now())->toDateString());
     }
 
     private function resolveBaseSalary(Contract $contract, CarbonInterface|string $date): int
@@ -282,6 +309,22 @@ class ContractService
             : CarbonImmutable::parse($date)->startOfDay();
 
         return $contract->baseSalaryOn($on);
+    }
+
+    private function assertValidContractDateRange(string $startDate, ?string $endDate): void
+    {
+        if (! filled($endDate)) {
+            return;
+        }
+
+        $start = CarbonImmutable::parse($startDate)->startOfDay();
+        $end = CarbonImmutable::parse($endDate)->startOfDay();
+
+        if ($end->lessThan($start)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'تاریخ پایان قرارداد نمی‌تواند قبل از تاریخ شروع باشد.',
+            ]);
+        }
     }
 
     /**
@@ -296,13 +339,10 @@ class ContractService
         ?string $endDate,
         ?int $ignoreId = null,
     ): void {
+        $this->assertValidContractDateRange($startDate, $endDate);
+
         $start = CarbonImmutable::parse($startDate)->startOfDay();
         $end = filled($endDate) ? CarbonImmutable::parse($endDate)->startOfDay() : null;
-
-        if ($end !== null && $end->lessThan($start)) {
-            // A separate validation rule reports the reversed range.
-            return;
-        }
 
         // Serialize concurrent contract writes for this employee even when no
         // contract row exists yet (locking only existing contract rows is not
@@ -381,11 +421,8 @@ class ContractService
         }
     }
 
-    private function assertAllowanceWithinContract(Contract $contract, string $fromDate, ?string $toDate): void
+    private function assertAllowanceWithinContract(Contract $contract, CarbonInterface $from, ?CarbonInterface $to): void
     {
-        $from = CarbonImmutable::parse($fromDate)->startOfDay();
-        $to = filled($toDate) ? CarbonImmutable::parse($toDate)->startOfDay() : null;
-
         if ($from->lessThan($contract->start_date)) {
             throw ValidationException::withMessages([
                 'effective_from' => 'تاریخ اثر مزایا نمی‌تواند قبل از شروع قرارداد باشد.',
@@ -409,11 +446,8 @@ class ContractService
         }
     }
 
-    private function assertAllowanceWithinType(AllowanceType $type, string $fromDate, ?string $toDate): void
+    private function assertAllowanceWithinType(AllowanceType $type, CarbonInterface $from, ?CarbonInterface $to): void
     {
-        $from = CarbonImmutable::parse($fromDate)->startOfDay();
-        $to = filled($toDate) ? CarbonImmutable::parse($toDate)->startOfDay() : null;
-
         if ($from->lessThan($type->effective_from)) {
             throw ValidationException::withMessages([
                 'effective_from' => 'تاریخ اثر مزایا نمی‌تواند قبل از شروع اعتبار نوع مزایا باشد.',
@@ -437,6 +471,178 @@ class ContractService
         }
     }
 
+    private function findAllowanceTypeForContract(Contract $contract, mixed $allowanceTypeId): AllowanceType
+    {
+        if (! is_int($allowanceTypeId)
+            && ! (is_string($allowanceTypeId) && ctype_digit($allowanceTypeId))) {
+            throw ValidationException::withMessages([
+                'allowance_type_id' => 'نوع مزایای انتخاب‌شده در این شرکت وجود ندارد.',
+            ]);
+        }
+
+        $typeId = (int) $allowanceTypeId;
+
+        if ($typeId <= 0) {
+            throw ValidationException::withMessages([
+                'allowance_type_id' => 'نوع مزایای انتخاب‌شده در این شرکت وجود ندارد.',
+            ]);
+        }
+
+        return AllowanceType::withoutGlobalScopes()
+            ->where('company_id', $contract->company_id)
+            ->findOrFail($typeId);
+    }
+
+    private function assertAllowanceSource(array $data): void
+    {
+        $source = $data['source'] ?? null;
+
+        if (! is_string($source) || trim($source) === '' || mb_strlen($source) > 200) {
+            throw ValidationException::withMessages([
+                'source' => 'منبع یا مستند مقدار مزایا الزامی است.',
+            ]);
+        }
+    }
+
+    /**
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable|null}
+     */
+    private function parseAllowanceRange(array $data): array
+    {
+        $fromRaw = $data['effective_from'] ?? null;
+
+        if (! is_string($fromRaw) || trim($fromRaw) === '') {
+            throw ValidationException::withMessages([
+                'effective_from' => 'تاریخ اثر مزایا الزامی است.',
+            ]);
+        }
+
+        $from = CarbonImmutable::parse($fromRaw)->startOfDay();
+        $toRaw = $data['effective_to'] ?? null;
+        $to = filled($toRaw) ? CarbonImmutable::parse((string) $toRaw)->startOfDay() : null;
+
+        if ($to !== null && $to->lessThan($from)) {
+            throw ValidationException::withMessages([
+                'effective_to' => 'تاریخ پایان مزایا نمی‌تواند قبل از تاریخ اثر باشد.',
+            ]);
+        }
+
+        return [$from, $to];
+    }
+
+    private function assertAllowanceMode(AllowanceType $type, array $data): void
+    {
+        $amount = $data['amount_rial'] ?? null;
+        $percent = $data['percent'] ?? null;
+        $hasAmount = $amount !== null && $amount !== '';
+        $hasPercent = $percent !== null && $percent !== '';
+        $errors = [];
+
+        if ($type->calc_type === 'fixed') {
+            if ($hasPercent) {
+                $errors['percent'] = 'برای مزایای مبلغی، درصد قابل قبول نیست.';
+            }
+
+            if (! $hasAmount) {
+                $errors['amount_rial'] = 'برای مزایای مبلغی، مبلغ به ریال الزامی است.';
+            } elseif (! is_int($amount) && ! (is_string($amount) && preg_match('/^[+-]?\d+$/', trim($amount)) === 1)) {
+                $errors['amount_rial'] = 'مبلغ مزایا باید عدد صحیح و به ریال باشد.';
+            } elseif ((int) $amount < 0) {
+                $errors['amount_rial'] = 'مبلغ مزایا نمی‌تواند منفی باشد.';
+            } elseif ((int) $amount > 9_000_000_000_000) {
+                $errors['amount_rial'] = 'مبلغ مزایا باید عدد صحیح و به ریال باشد.';
+            }
+        } elseif ($type->calc_type === 'percent') {
+            if ($hasAmount) {
+                $errors['amount_rial'] = 'برای مزایای درصدی، مبلغ ریالی قابل قبول نیست.';
+            }
+
+            if (! $hasPercent) {
+                $errors['percent'] = 'برای مزایای درصدی، درصد الزامی است.';
+            } elseif (! is_numeric($percent)) {
+                $errors['percent'] = 'درصد مزایا باید عدد باشد.';
+            } else {
+                $value = (float) $percent;
+
+                if ($value < 0 || $value > 100) {
+                    $errors['percent'] = 'درصد مزایا باید بین ۰ تا ۱۰۰ باشد.';
+                } else {
+                    $decimals = $this->decimalPlaces($percent);
+
+                    if ($decimals === null) {
+                        $errors['percent'] = 'درصد مزایا باید عدد باشد.';
+                    } elseif ($decimals > 2) {
+                        $errors['percent'] = 'درصد مزایا حداکثر دو رقم اعشار می‌تواند داشته باشد.';
+                    }
+                }
+            }
+        } else {
+            $errors['allowance_type_id'] = 'نوع محاسبهٔ «فرمولی» در این نسخه پشتیبانی نمی‌شود؛ نوع مبلغی یا درصدی انتخاب کنید.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function decimalPlaces(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return 0;
+        }
+
+        if (is_string($value)) {
+            $normalized = trim($value);
+
+            if (preg_match('/^[+-]?\d+(?:\.(\d+))?$/', $normalized, $matches) === 1) {
+                return isset($matches[1]) ? strlen($matches[1]) : 0;
+            }
+
+            if (! is_numeric($normalized)) {
+                return null;
+            }
+
+            $value = (float) $normalized;
+        }
+
+        if (! is_float($value) || ! is_finite($value)) {
+            return null;
+        }
+
+        $formatted = rtrim(rtrim(sprintf('%.14F', $value), '0'), '.');
+
+        if (str_contains($formatted, '.')) {
+            return strlen(substr($formatted, strpos($formatted, '.') + 1));
+        }
+
+        return 0;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function normalizedAllowanceData(AllowanceType $type, array $data): array
+    {
+        $normalized = [
+            'allowance_type_id' => $type->id,
+            'effective_from' => $data['effective_from'],
+            'effective_to' => filled($data['effective_to'] ?? null) ? $data['effective_to'] : null,
+            'source' => $data['source'],
+        ];
+
+        if ($type->calc_type === 'fixed') {
+            $normalized['amount_rial'] = (int) $data['amount_rial'];
+            $normalized['percent'] = null;
+        } else {
+            $normalized['amount_rial'] = null;
+            $normalized['percent'] = is_string($data['percent'])
+                ? trim($data['percent'])
+                : (string) $data['percent'];
+        }
+
+        return $normalized;
+    }
+
     private function lockContract(Contract $contract): Contract
     {
         return Contract::withoutGlobalScopes()
@@ -454,25 +660,30 @@ class ContractService
 
     private function assertNoAllowanceOverlap(
         Contract $contract,
-        int $allowanceTypeId,
-        string $fromDate,
-        ?string $toDate,
+        AllowanceType $type,
+        CarbonInterface $from,
+        ?CarbonInterface $to,
         ?int $ignoreId = null,
     ): void {
-        $from = CarbonImmutable::parse($fromDate)->startOfDay();
-        $to = filled($toDate) ? CarbonImmutable::parse($toDate)->startOfDay() : null;
-
         $others = ContractAllowance::withoutGlobalScopes()
-            ->where('company_id', $contract->company_id)
-            ->where('contract_id', $contract->id)
-            ->where('allowance_type_id', $allowanceTypeId)
-            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->join('allowance_types', 'allowance_types.id', '=', 'contract_allowances.allowance_type_id')
+            ->where('contract_allowances.company_id', $contract->company_id)
+            ->where('contract_allowances.contract_id', $contract->id)
+            ->where('allowance_types.company_id', $contract->company_id)
+            ->where('allowance_types.code', $type->code)
+            ->when($ignoreId !== null, fn ($query) => $query->where('contract_allowances.id', '!=', $ignoreId))
             ->lockForUpdate()
-            ->get(['id', 'effective_from', 'effective_to']);
+            ->get([
+                'contract_allowances.id as id',
+                'contract_allowances.effective_from as effective_from',
+                'contract_allowances.effective_to as effective_to',
+            ]);
 
         foreach ($others as $other) {
-            $otherFrom = $other->effective_from->toImmutable()->startOfDay();
-            $otherTo = $other->effective_to?->toImmutable()->startOfDay();
+            $otherFrom = CarbonImmutable::parse($other->effective_from)->startOfDay();
+            $otherTo = $other->effective_to !== null
+                ? CarbonImmutable::parse($other->effective_to)->startOfDay()
+                : null;
 
             $overlaps = ($to === null || $otherFrom->lessThanOrEqualTo($to))
                 && ($otherTo === null || $otherTo->greaterThanOrEqualTo($from));

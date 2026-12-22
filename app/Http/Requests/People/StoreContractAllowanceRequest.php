@@ -15,9 +15,12 @@ class StoreContractAllowanceRequest extends FormRequest
     public function authorize(): bool
     {
         $contract = $this->route('contract');
+        $user = $this->user();
 
         return $contract instanceof Contract
-            && ($this->user()?->can('update', $contract) ?? false);
+            && $user !== null
+            && $user->company_id === $contract->company_id
+            && ($user->can('allowances.manage') ?? false);
     }
 
     protected function prepareForValidation(): void
@@ -44,7 +47,7 @@ class StoreContractAllowanceRequest extends FormRequest
                 Rule::exists('allowance_types', 'id')->where('company_id', $companyId),
             ],
             'amount_rial' => ['nullable', 'integer', 'min:0', 'max:9000000000000'],
-            'percent' => ['nullable', 'numeric', 'between:0,100'],
+            'percent' => ['nullable', 'numeric', 'between:0,100', 'decimal:0,2'],
             'effective_from' => ['required', 'date'],
             'effective_to' => ['nullable', 'date', 'after_or_equal:effective_from'],
             'source' => ['required', 'string', 'max:200'],
@@ -87,6 +90,10 @@ class StoreContractAllowanceRequest extends FormRequest
             'effective_from.required' => 'تاریخ اثر مزایا الزامی است.',
             'effective_to.after_or_equal' => 'تاریخ پایان مزایا نمی‌تواند قبل از تاریخ اثر باشد.',
             'percent.between' => 'درصد مزایا باید بین ۰ تا ۱۰۰ باشد.',
+            'percent.decimal' => 'درصد مزایا حداکثر دو رقم اعشار می‌تواند داشته باشد.',
+            'percent.numeric' => 'درصد مزایا باید عدد باشد.',
+            'amount_rial.integer' => 'مبلغ مزایا باید عدد صحیح و به ریال باشد.',
+            'amount_rial.min' => 'مبلغ مزایا نمی‌تواند منفی باشد.',
             'allowance_type_id.exists' => 'نوع مزایای انتخاب‌شده در این شرکت وجود ندارد.',
         ];
     }

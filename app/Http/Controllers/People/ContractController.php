@@ -10,6 +10,7 @@ use App\Models\AllowanceType;
 use App\Models\Contract;
 use App\Models\ContractAllowance;
 use App\Models\Employee;
+use App\Services\People\CompensationResolver;
 use App\Services\People\ContractService;
 use App\Support\Jalali;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +40,7 @@ class ContractController extends Controller
             ->with('status', 'قرارداد ثبت شد.');
     }
 
-    public function show(Contract $contract): View
+    public function show(Contract $contract, CompensationResolver $resolver): View
     {
         $this->authorize('view', $contract);
 
@@ -54,11 +55,17 @@ class ContractController extends Controller
             ->orderByDesc('effective_from')
             ->get();
 
+        $user = auth()->user();
+        $canManageAllowances = $user !== null
+            && (int) $user->company_id === (int) $contract->company_id
+            && $user->can('allowances.manage');
+
         return view('contracts.show', [
             'contract' => $contract,
             'allowanceTypes' => $allowanceTypes,
-            'currentBase' => $contract->baseSalaryOn(),
-            'canApprove' => auth()->user()->can('recordSalaryChange', $contract),
+            'currentBase' => $resolver->resolve($contract)['base_salary_rial'],
+            'canApprove' => $user !== null && $user->can('recordSalaryChange', $contract),
+            'canManageAllowances' => $canManageAllowances,
             'startDateJalali' => Jalali::date($contract->start_date),
             'endDateJalali' => Jalali::date($contract->end_date),
             'signedAtJalali' => Jalali::date($contract->signed_at),
