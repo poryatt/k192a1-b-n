@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\Employee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\InteractsWithTenancy;
@@ -60,7 +61,9 @@ class DocumentTest extends TestCase
         $this->assertStringNotContainsString('national-card', $document->path);
 
         Storage::disk('local')->assertExists($document->path);
-        $this->assertSame(self::PDF_BYTES, Storage::disk('local')->get($document->path));
+        $stored = Storage::disk('local')->get($document->path);
+        $this->assertNotSame(self::PDF_BYTES, $stored);
+        $this->assertSame(self::PDF_BYTES, Crypt::decryptString($stored));
         $this->assertSame([], Storage::disk('public')->allFiles());
 
         $show = $this->actingAs($owner)->get("/employees/{$employee->id}");
@@ -97,7 +100,9 @@ class DocumentTest extends TestCase
         $document = Document::withoutGlobalScopes()->firstOrFail();
         $this->assertSame('image/png', $document->mime_type);
         $this->assertStringEndsWith('.png', $document->path);
-        $this->assertSame($png, Storage::disk('local')->get($document->path));
+        $stored = Storage::disk('local')->get($document->path);
+        $this->assertNotSame($png, $stored);
+        $this->assertSame($png, Crypt::decryptString($stored));
     }
 
     public function test_invalid_document_type_and_missing_file_are_rejected(): void

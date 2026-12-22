@@ -9,6 +9,7 @@ return [
         'dependent.updated' => 'ویرایش وابستهٔ تحت تکفل',
         'dependent.deleted' => 'حذف وابستهٔ تحت تکفل',
         'document.uploaded' => 'بارگذاری مدرک کارمند',
+        'document.downloaded' => 'دریافت مدرک کارمند',
     ],
 
     'entities' => [

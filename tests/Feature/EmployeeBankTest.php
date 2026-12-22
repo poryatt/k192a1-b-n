@@ -133,11 +133,11 @@ class EmployeeBankTest extends TestCase
         $this->actingAs($owner)->post('/employees', $this->payload([
             'employee_no' => 'EMP-9303',
             'national_id' => '0013542419',
-            'sheba' => '820540102680020817909002',
+            'sheba' => '220000000000000000000001',
         ]))->assertSessionDoesntHaveErrors('sheba');
 
         $bare = Employee::withoutGlobalScopes()->where('employee_no', 'EMP-9303')->firstOrFail();
-        $this->assertSame('IR820540102680020817909002', $bare->full_sheba);
+        $this->assertSame('IR220000000000000000000001', $bare->full_sheba);
     }
 
     public function test_update_keeps_bank_details_when_left_blank_and_audits_masked_only(): void

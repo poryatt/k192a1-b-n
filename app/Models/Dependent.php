@@ -19,6 +19,8 @@ class Dependent extends Model
         'other' => 'سایر',
     ];
 
+    public const MAX_PER_EMPLOYEE = 10;
+
     protected $fillable = [
         'company_id',
         'employee_id',
@@ -42,12 +44,20 @@ class Dependent extends Model
         ];
     }
 
+    public static function hashNationalId(string $value): string
+    {
+        $normalized = NationalId::normalize($value);
+        $key = (string) config('privacy.national_id_hash_key');
+
+        return hash_hmac('sha256', 'dependent-national-id:'.$normalized, $key);
+    }
+
     public function setNationalId(string $value): void
     {
         $normalized = NationalId::normalize($value);
 
         $this->attributes['national_id_encrypted'] = Crypt::encryptString($normalized);
-        $this->attributes['national_id_hash'] = Employee::hashNationalId($normalized);
+        $this->attributes['national_id_hash'] = self::hashNationalId($normalized);
         $this->attributes['national_id_last4'] = substr($normalized, -4);
     }
 

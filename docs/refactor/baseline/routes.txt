@@ -45,7 +45,8 @@ POST attendance/periods/{period}/reopen | attendance.periods.reopen | web,auth,a
 POST attendance/punches/{punch}/resolve | attendance.punches.resolve | web,auth,active,throttle:attendance-resolve
 POST contracts/{contract}/allowances | contracts.allowances.store | web,auth,active
 POST contracts/{contract}/salary-changes | contracts.salary-changes.store | web,auth,active
-POST employees | employees.store | web,auth,active
+POST employees | employees.store | web,auth,active,throttle:10,1
+POST employees/search | employees.search | web,auth,active,throttle:10,1
 POST employees/{employee}/contracts | contracts.store | web,auth,active
 POST employees/{employee}/dependents | dependents.store | web,auth,active,throttle:10,1
 POST employees/{employee}/documents | documents.store | web,auth,active,throttle:10,1
@@ -69,7 +70,7 @@ POST settings/users/{user}/deactivate | settings.users.deactivate | web,auth,act
 POST time/holidays | time.holidays.store | web,auth,active,throttle:10,1
 PUT contracts/{contract} | contracts.update | web,auth,active
 PUT contracts/{contract}/allowances/{allowance} | contracts.allowances.update | web,auth,active
-PUT employees/{employee} | employees.update | web,auth,active
+PUT employees/{employee} | employees.update | web,auth,active,throttle:10,1
 PUT employees/{employee}/dependents/{dependent} | dependents.update | web,auth,active,throttle:10,1
 PUT leave/entries/{leaveEntry} | leave.entries.update | web,auth,active,throttle:10,1
 PUT organization/branches/{branch} | organization.branches.update | web,auth,active

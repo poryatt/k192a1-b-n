@@ -5,10 +5,14 @@ namespace App\Services\People;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\Employee;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class DocumentService
 {
@@ -28,7 +32,7 @@ final class DocumentService
         $originalName = $this->sanitizeOriginalName($file->getClientOriginalName(), $extension);
         $path = sprintf('employee-documents/%d/%s.%s', $employee->company_id, Str::uuid()->toString(), $extension);
 
-        Storage::disk('local')->put($path, $content);
+        Storage::disk('local')->put($path, Crypt::encryptString($content));
 
         try {
             return DB::transaction(function () use ($employee, $uploadedBy, $data, $content, $detectedMime, $originalName, $path): Document {
@@ -60,6 +64,76 @@ final class DocumentService
             });
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
+    }
+
+    public function download(Document $document): BinaryFileResponse
+    {
+        $path = (string) $document->path;
+        $prefix = sprintf('employee-documents/%d/', $document->company_id);
+
+        if (! str_starts_with($path, $prefix) || str_contains($path, '..')) {
+            throw new NotFoundHttpException;
+        }
+
+        $disk = Storage::disk('local');
+
+        if (! $disk->exists($path)) {
+            throw new NotFoundHttpException;
+        }
+
+        $stored = $disk->get($path);
+
+        if (! is_string($stored)) {
+            throw new NotFoundHttpException;
+        }
+
+        try {
+            $bytes = Crypt::decryptString($stored);
+        } catch (DecryptException) {
+            throw new NotFoundHttpException;
+        }
+
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'kabin-document-');
+
+        if ($temporaryPath === false) {
+            throw new NotFoundHttpException;
+        }
+
+        try {
+            if (file_put_contents($temporaryPath, $bytes) === false) {
+                throw new NotFoundHttpException;
+            }
+
+            AuditLog::record(
+                action: 'document.downloaded',
+                entityType: Document::class,
+                entityId: $document->id,
+                companyId: $document->company_id,
+                after: $document->only([
+                    'employee_id', 'type', 'title', 'original_name',
+                    'mime_type', 'size_bytes', 'file_hash',
+                ]),
+            );
+
+            $response = response()->download(
+                $temporaryPath,
+                $document->original_name,
+                [
+                    'Content-Type' => $document->mime_type,
+                    'X-Content-Type-Options' => 'nosniff',
+                ],
+            );
+
+            $response->deleteFileAfterSend(true);
+
+            return $response;
+        } catch (\Throwable $exception) {
+            if (is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
 
             throw $exception;
         }

@@ -56,7 +56,7 @@ class DependentTest extends TestCase
         $raw = DB::table('dependents')->where('id', $dependent->id)->first();
         $this->assertNotSame('0012345679', $raw->national_id_encrypted);
         $this->assertSame('0012345679', Crypt::decryptString($raw->national_id_encrypted));
-        $this->assertSame(Employee::hashNationalId('0012345679'), $raw->national_id_hash);
+        $this->assertSame(Dependent::hashNationalId('0012345679'), $raw->national_id_hash);
         $this->assertSame('5679', $raw->national_id_last4);
 
         $this->actingAs($owner)

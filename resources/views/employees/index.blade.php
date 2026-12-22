@@ -20,7 +20,8 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('employees.index') }}" class="filter-bar" role="search">
+    <form method="POST" action="{{ route('employees.search') }}" class="filter-bar" role="search">
+        @csrf
         <div class="field field--grow search-field">
             <label class="field__label" for="q">جست‌وجو</label>
             <x-icon name="search" :size="18" />
@@ -29,8 +30,9 @@
                 class="input"
                 name="q"
                 type="search"
-                value="{{ $term }}"
+                value=""
                 placeholder="نام، شمارهٔ کارمندی یا کد ملی"
+                autocomplete="off"
             >
         </div>
         <div class="field">
@@ -43,14 +45,14 @@
             </select>
         </div>
         <button type="submit" class="btn btn--secondary">اعمال فیلتر</button>
-        @if ($term !== '' || $status !== '')
-            <a class="btn btn--ghost" href="{{ route('employees.index') }}">پاک کردن</a>
+        @if ($hasFilters)
+            <button type="submit" name="clear" value="1" class="btn btn--ghost">پاک کردن</button>
         @endif
     </form>
 
     @if ($employees->isEmpty())
         <div class="empty-state">
-            @if ($term !== '' || $status !== '')
+            @if ($hasFilters)
                 <span class="empty-state__icon"><x-icon name="search" :size="22" /></span>
                 <h2>نتیجه‌ای یافت نشد</h2>
                 <p>فیلترها را تغییر دهید یا همهٔ کارمندان را ببینید.</p>
