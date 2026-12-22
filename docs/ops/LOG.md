@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S03 employee file hardening
+Done: POST search with session hash-only criteria and no raw echo; status/termination + bank/Sheba rules with `isActiveOn`; dependent domain hash/duplicate/10-cap.
+Done (cont.): encrypted documents + guarded audited download; policy wiring; inline throttles; factory PII-safe states; migration uniques/re-encryption; reviewer PASS after F1 fix; merged `9155248`.
+Decided (why): F1 fixed by canonicalizing pagination query to filter flag only before `withQueryString` so raw `?q=` never leaks into list HTML; route baseline refreshed to 82 and `ParallelSafetyTest` count bumped for the §9-declared route + throttles.
+Health: 351 tests / 3,301 assertions / 350 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for a remaining wave-2 slice (S04 or S06); S05 dependencies are now met.
+
 ## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S02 organization setup & onboarding
 Done: onboarding creates company + HQ branch + root department + owner via OrganizationService/UserService with transactional audit; min-two unit invariant; department parent cycle/name rules; RESTRICT FKs + virtual parent_key unique.
 Done (cont.): normalized transactional company identity; org parent selector/column; home guest link + F03/F04 copy, HR guide, dashboard contract step; reviewer PASS; merged `a889210`.
