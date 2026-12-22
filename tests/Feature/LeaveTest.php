@@ -10,6 +10,7 @@ use App\Models\LeaveEntry;
 use App\Models\LeaveType;
 use App\Models\WorkweekDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
@@ -499,11 +500,14 @@ class LeaveTest extends TestCase
             ->firstOrFail();
 
         // Accountant may view the list but not create or decide.
-        $this->actingAs($accountant)
+        $response = $this->actingAs($accountant)
             ->get('/leave')
             ->assertOk()
-            ->assertSee($type->name_fa)
-            ->assertDontSee('ثبت درخواست مرخصی');
+            ->assertSee($type->name_fa);
+
+        $main = Str::between($response->getContent(), '<main', '</main>');
+        $this->assertStringNotContainsString('ثبت درخواست مرخصی', $main);
+        $this->assertStringNotContainsString(route('leave.entries.store'), $main);
 
         $this->actingAs($accountant)
             ->post('/leave/types', ['name_fa' => 'نفوذ', 'code' => 'hack'])

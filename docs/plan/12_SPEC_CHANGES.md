@@ -2,6 +2,23 @@
 
 Builder-found contradictions and integrator corrections, newest first. Each entry records what changed, why (with evidence), and affected slices. Specs remain law; only the listed corrections were applied.
 
+## 2026-12-22 · S01 build clarifications
+
+### 1. Login limiter key: per normalized account across IPs plus the route per-IP throttle
+- **What:** `S01-access-tenancy-audit-security.md` §6 rule 13 wording “5 failed attempts per normalized email+IP per 60 s” is interpreted together with §4 (“per-account+IP”), §12 test 15 (`test_login_is_throttled_per_account_across_ips`), and ledger L-022/A01 A1-3 as a per-normalized-account limiter (SHA-256 of trimmed/lowercased email) across IPs, layered on the existing route `throttle:5,1` per-IP limit. Successful login clears the account counter.
+- **Why/evidence:** a single limiter keyed by email+IP would not limit distributed attempts against one account (A01 §4 D6) and would contradict test 15's cross-IP expectation; the unchanged route throttle already supplies IP-based protection. Fresh reviewer accepted this interpretation with 0 findings.
+- **Affected:** S01; future login/onboarding limit work (S02 keeps per-account onboarding throttle deferred).
+
+### 2. Companyless null-company audit rows and HTML 403 copy
+- **What:** companyless creates throw `AuthorizationException` except null-company `AuditLog` rows, so the exempt `POST /logout` can still record `auth.logout`. Companyless HTML 403 uses `abort(403, 'حساب کاربری به هیچ شرکتی متصل نیست.')` because the unowned shared `errors/403.blade.php` does not render exception messages; JSON responses carry the exact text in `message`.
+- **Why/evidence:** S01 §6 rules 2–3 and §4 require logout to stay exempt/audited and reuse the exact existing message. Fresh reviewer accepted these interpretations with 0 findings.
+- **Affected:** S01.
+
+### 3. HR no-bell check and the dashboard heading substring
+- **What:** Test 7 asserts absence of bell markup, selectors, empty copy, footer link and `aria-label="اعلان‌ها"` across full HTML, and scopes the literal `آخرین رویدادها` check to the `<header>` fragment.
+- **Why/evidence:** the untouched dashboard main-content card heading `آخرین رویدادهای حساس` (`dashboard.blade.php:147`, outside S01 ownership) contains `آخرین رویدادها` as a substring; the bell partial itself renders nothing for HR. Fresh reviewer accepted this with 0 findings.
+- **Affected:** S01.
+
 ## 2026-12-22 · S00 build corrections
 
 ### 1. Base `hr` grant count: 14 → 13

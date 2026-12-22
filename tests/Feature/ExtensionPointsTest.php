@@ -73,7 +73,19 @@ class ExtensionPointsTest extends TestCase
         $this->assertSame('ورود به حساب', $map['actions']['auth.login']);
         $this->assertSame('اصلاح روز کارکرد', $map['actions']['attendance.day_corrected']);
         $this->assertSame(
-            ['password', 'remember_token', 'national_id_encrypted', 'bank_account', 'bank_iban', 'bank_card'],
+            [
+                'password',
+                'remember_token',
+                'national_id',
+                'national_id_encrypted',
+                'national_id_hash',
+                'bank_account',
+                'bank_account_encrypted',
+                'bank_iban',
+                'bank_card',
+                'sheba',
+                'sheba_encrypted',
+            ],
             array_values($map['sensitive'])
         );
     }

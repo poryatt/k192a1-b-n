@@ -50,10 +50,9 @@ Connection Matrix: [state/connections.md](state/connections.md) · Tenancy cover
 5. Insurance list (F14) and tax report (F15) have no implementation → S11
 6. Deadline and penalty visibility (F18) has no implementation → S12
 7. Rule packs: synthetic/unverified legal rates, unapproved rounding (W2-PAY-09), no HTTP admin/approval, no audit → S06
-8. Leave has a known failing feature test at `tests/Feature/LeaveTest.php:506` → S01
-9. Leave balances/entitlements and payroll coupling are absent → S14
-10. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
-11. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
-12. Backup/restore exists only as shell scripts; no automated restore drill → S13
-13. Tenancy findings: `AuditLog`, `RulePack`, `User`, `RuleValue` rely on explicit company filtering → S01
-14. `RulePackResolver` is not composed with `PayrollCalculator` at runtime → S08
+8. Leave balances/entitlements and payroll coupling are absent → S14
+9. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
+10. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
+11. Backup/restore exists only as shell scripts; no automated restore drill → S13
+12. Tenancy findings: `RulePack` and `RuleValue` rely on explicit company filtering → S06; `User` lookups stay explicit by design (login/reset/owner checks)
+13. `RulePackResolver` is not composed with `PayrollCalculator` at runtime → S08

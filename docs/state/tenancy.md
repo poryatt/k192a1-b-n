@@ -1,7 +1,7 @@
 # Evidence — tenancy (Tenancy coverage)
 Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
-Inventory of every Eloquent model whose table has a `company_id` column (from `database/migrations` and `app/Models`, Part 7, 2026-12-19). `BelongsToCompany` refers to `App\Models\Concerns\BelongsToCompany`, whose global `company` scope filters by `Auth::user()?->company_id` and auto-fills `company_id` on create only when an authenticated user has a company.
+Inventory of every Eloquent model whose table has a `company_id` column (from `database/migrations` and `app/Models`, Part 7, 2026-12-19; updated by S01 on 2026-12-22). `BelongsToCompany` in `App\Models\Concerns\BelongsToCompany` scopes authenticated reads to the actor company (or `whereRaw('1 = 0')` for a companyless actor), auto-fills `company_id` on create for an authenticated company user, throws `AuthorizationException` for companyless tenant-row creation (except null-company `AuditLog` system rows such as companyless logout), and leaves console/seeder queries unscoped when unauthenticated.
 
 | Model | Table | `company_id` | Uses `BelongsToCompany` | Notes / evidence |
 |---|---|---|---|---|
@@ -26,9 +26,9 @@ Inventory of every Eloquent model whose table has a `company_id` column (from `d
 | `Position` | `positions` | non-null | yes | `app/Models/Position.php` |
 | `SalaryChange` | `salary_changes` | non-null | yes | `app/Models/SalaryChange.php` |
 | `WorkweekDay` | `workweek_days` | non-null | yes | `app/Models/WorkweekDay.php` |
-| **`AuditLog`** | `audit_logs` | nullable | **no — finding** | `app/Models/AuditLog.php`; reads filtered explicitly in `AuditLogController::index` and `ShellComposer`; writes set `company_id` in `AuditLog::record` |
-| **`RulePack`** | `rule_packs` | nullable | **no — finding (intentional)** | `app/Models/RulePack.php`; global packs (`company_id = null`) must stay resolvable; `RulePackResolver` and `RulePackRegistry` filter explicitly |
-| **`User`** | `users` | nullable | **no — finding** | `app/Models/User.php`; listing/owner-count filtered explicitly in `UserController`, target access checked in `UserPolicy`, login/reset lookups are global |
+| **`AuditLog`** | `audit_logs` | nullable | **yes (S01)** | `app/Models/AuditLog.php`; authenticated reads company-scoped while console/seeder reads stay unscoped; explicit controller filters remain in `AuditLogController::index`; `AuditLog::record` sets `company_id` and context columns |
+| **`RulePack`** | `rule_packs` | nullable | no — finding (intentional) | `app/Models/RulePack.php`; global packs (`company_id = null`) must stay resolvable; `RulePackResolver` and `RulePackRegistry` filter explicitly (S06) |
+| **`User`** | `users` | nullable | no — finding (intentional) | `app/Models/User.php`; listing/owner-count filtered explicitly in `UserController`, target access checked in `UserPolicy`, login/reset lookups are global |
 
 Related child/root tables without the `company_id` trait question:
 

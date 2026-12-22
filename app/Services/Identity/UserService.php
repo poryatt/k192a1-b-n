@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class UserService
 {
@@ -47,20 +48,40 @@ final class UserService
         $role = $user->getRoleNames()->first();
 
         DB::transaction(function () use ($user, $role): void {
-            $before = ['status' => $user->status, 'role' => $role];
+            $lockedUser = User::query()
+                ->whereKey($user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $user->forceFill([
+            if ($lockedUser->hasRole('owner') && $lockedUser->status === 'active') {
+                $activeOwners = User::query()
+                    ->where('company_id', $lockedUser->company_id)
+                    ->where('status', 'active')
+                    ->role('owner')
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($activeOwners <= 1) {
+                    throw ValidationException::withMessages([
+                        'user' => 'آخرین مالک فعال شرکت را نمی‌توان غیرفعال کرد؛ ابتدا مالک فعال دیگری تعیین کنید.',
+                    ]);
+                }
+            }
+
+            $before = ['status' => $lockedUser->status, 'role' => $role];
+
+            $lockedUser->forceFill([
                 'status' => 'suspended',
                 'remember_token' => null,
             ])->save();
 
-            DB::table('sessions')->where('user_id', $user->id)->delete();
+            DB::table('sessions')->where('user_id', $lockedUser->id)->delete();
 
             AuditLog::record(
                 action: 'user.deactivated',
                 entityType: User::class,
-                entityId: $user->id,
-                companyId: $user->company_id,
+                entityId: $lockedUser->id,
+                companyId: $lockedUser->company_id,
                 before: $before,
                 after: ['status' => 'suspended', 'role' => $role],
             );
