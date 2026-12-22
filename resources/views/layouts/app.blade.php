@@ -115,6 +115,18 @@
                             <span class="nav-link__label">کارکرد و حضور</span>
                         </a>
                     @endcan
+                    @if ($shellUser?->can('time.view'))
+                        <a class="nav-link" title="تعطیلات رسمی" href="{{ route('time.holidays.index') }}" @if (request()->routeIs('time.holidays.*')) aria-current="page" @endif>
+                            <span class="nav-link__indicator" aria-hidden="true"></span>
+                            <x-icon name="calendar" />
+                            <span class="nav-link__label">تعطیلات رسمی</span>
+                        </a>
+                        <a class="nav-link" title="هفتهٔ کاری" href="{{ route('time.workweek.edit') }}" @if (request()->routeIs('time.workweek.*')) aria-current="page" @endif>
+                            <span class="nav-link__indicator" aria-hidden="true"></span>
+                            <x-icon name="clock" />
+                            <span class="nav-link__label">هفتهٔ کاری</span>
+                        </a>
+                    @endif
                 </div>
 
                 @if ($shellUser?->can('organization.view'))
@@ -167,6 +179,10 @@
                         @endif
                     </div>
                 @endif
+                @php $navPartials = glob(resource_path('views/partials/nav/*.blade.php')) ?: []; sort($navPartials, SORT_STRING); @endphp
+                @foreach ($navPartials as $navPartial)
+                    @include('partials.nav.'.basename($navPartial, '.blade.php'))
+                @endforeach
             </nav>
 
             <div class="sidebar__footer">
@@ -221,64 +237,7 @@
                     </div>
 
                     <div class="topbar__actions">
-                        <div class="notif" x-data="{ open: false }" @keydown.escape.window="open = false">
-                            <button
-                                type="button"
-                                class="icon-button notif__btn"
-                                @click="open = !open"
-                                :aria-expanded="open ? 'true' : 'false'"
-                                aria-haspopup="true"
-                                aria-label="اعلان‌ها"
-                                title="اعلان‌ها"
-                            >
-                                <x-icon name="bell" :size="19" />
-                                @if ($shellTodayCount > 0)
-                                    <span class="notif__badge"><x-fa-num :value="$shellTodayCount" /></span>
-                                @endif
-                            </button>
-                            <div
-                                class="notif__panel"
-                                x-show="open"
-                                x-cloak
-                                x-transition:enter="motion-pop-enter"
-                                x-transition:enter-start="motion-pop-enter-start"
-                                x-transition:enter-end="motion-pop-enter-end"
-                                x-transition:leave="motion-pop-leave"
-                                x-transition:leave-start="motion-pop-leave-start"
-                                x-transition:leave-end="motion-pop-leave-end"
-                                @click.outside="open = false"
-                                role="region"
-                                aria-label="آخرین رویدادها"
-                            >
-                                <div class="notif__head">
-                                    <x-icon name="bell" :size="17" />
-                                    <span>آخرین رویدادها</span>
-                                    @if ($shellTodayCount > 0)
-                                        <span class="count-pill"><x-fa-num :value="$shellTodayCount" /> امروز</span>
-                                    @endif
-                                </div>
-                                @if ($shellNotifications->isNotEmpty())
-                                    <ul class="notif__list">
-                                        @foreach ($shellNotifications as $shellLog)
-                                            <li class="notif__item">
-                                                <span class="notif__dot" aria-hidden="true"></span>
-                                                <span class="notif__body">
-                                                    <span class="notif__title"><x-audit-action :action="$shellLog->action" :label="$shellAuditMap['actions'][$shellLog->action] ?? null" /></span>
-                                                    <span class="notif__meta"><time datetime="{{ $shellLog->created_at->toIso8601String() }}"><x-fa-num :value="\App\Support\Jalali::dateTime($shellLog->created_at)" /></time> · {{ $shellLog->user_id === auth()->id() ? 'شما' : 'کاربر' }}</span>
-                                                </span>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <p class="notif__empty">اعلان تازه‌ای نیست.</p>
-                                @endif
-                                @if ($shellUser?->can('audit.view'))
-                                    <div class="notif__foot">
-                                        <a class="text-link" href="{{ route('audit.index') }}">همهٔ رویدادها<x-icon name="chevron-left" :size="14" /></a>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
+                        @include('partials.shell.audit-bell')
 
                         <button type="button" id="themeToggle" class="icon-button" aria-pressed="false" aria-label="حالت تاریک" title="حالت تاریک">
                             <x-icon name="moon" :size="19" class="theme-icon-moon" />

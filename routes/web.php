@@ -36,3 +36,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         require $f;
     }
 });
+
+$public = glob(base_path('routes/public/*.php')) ?: [];
+sort($public, SORT_STRING);
+foreach ($public as $file) {
+    require $file;
+}
