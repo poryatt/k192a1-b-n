@@ -15,9 +15,9 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-22 · commit: 52242c1 (S00 merged) · tests: 279 · assertions: 2070 · failures: 1 · skipped: 1 · duration: 142,648 ms · routes: 81 · pint: pass.
+Date: 2026-12-22 · commit: 4543171 (S01 merged) · tests: 304 · assertions: 2394 · failures: 0 · skipped: 1 · duration: 140,426 ms · routes: 81 · pint: pass.
 
-Wave 0 S00 passed with the same known failure/skip; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
+Wave 1 S01 closed the known `LeaveTest` failure; only the pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 3. Checkpoints
 
@@ -35,16 +35,12 @@ Wave 0 S00 passed with the same known failure/skip; synthetic golden checksum un
 | OPS-0 | ops memory preflight 2026-12-20 | 8d36279 | 271 | 1903 | 1 | 81 | fail |
 | OPS-1 | ops memory final gates 2026-12-20 | cabc6ac | 271 | 1903 | 1 | 81 | pass |
 | W0-S00 | S00 merged (Wave 0) | 52242c1 | 279 | 2070 | 1 | 81 | pass |
+| W1-S01 | S01 merged (Wave 1) | 4543171 | 304 | 2394 | 0 | 81 | pass |
 
 ## 4. Known failures and skips
 
 **FAIL-1** · `Tests\Feature\LeaveTest::test_hr_can_create_owner_can_decide_and_accountant_is_read_only`
-- Symptom: `assertDontSee('ثبت درخواست مرخصی')` fails at `tests/Feature/LeaveTest.php:506`; the accountant page contains that string.
-- Root cause: create-leave card is correctly hidden behind `@if ($canManage)` at `resources/views/leave/index.blade.php:59`; the header notification bell renders the
-  latest 6 `AuditLog` rows for every user (`app/View/Composers/ShellComposer.php:19`, `resources/views/layouts/app.blade.php:260-266`) and shows the audit label
-  `leave.entry_created` = «ثبت درخواست مرخصی» (`app/Support/Audit/Map/leave.php:6`).
-- Fix owner: S01 / S14 (ledger L-019, L-102, L-157).
-- Safe to ignore? No — security/behavior decision, do not fix in the ops task.
+- Status: **resolved by S01** on 2026-12-22 — the bell/audit map no longer leaks to roles without `audit.view`, and the assertion is scoped to `<main>` per S01 §12; `LeaveTest` passes 13/13.
 
 **SKIP-1** · `Tests\Feature\PayrollSchemaTest::test_duplicate_active_run_for_the_same_period_is_refused`
 - Symptom: marked skipped at `tests/Feature/PayrollSchemaTest.php:254` (`markTestSkipped`, line 256).
@@ -54,7 +50,7 @@ Wave 0 S00 passed with the same known failure/skip; synthetic golden checksum un
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, 2026-12-20; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-22 for S01; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
@@ -73,6 +69,7 @@ Counts from `grep -c "function test_"` per file (static, 2026-12-20; some tests 
 | A4 | HolidayTest (14) | 14 |
 | A5 | LeaveTest (13) | 13 |
 | cross-cutting | RtlShellTest (4), MotionShellTest (3), ExtensionPointsTest (4), SupportValidationTest (2), CssBuildTest (1), ParallelSafetyTest (8) | 22 |
+| S01 | SecurityAuditHardeningTest (25) | 25 |
 | end-to-end | EndToEnd/CoreFlowTest (1) | 1 |
 
 ## 6. Features without tests

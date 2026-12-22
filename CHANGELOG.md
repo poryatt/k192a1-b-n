@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-22 · feat(S01) · access, tenancy, audit & security hardening: fail-closed tenancy, correlation ids, redacted append-only audit, bell gate, headers, owner guard, 25 tests · 4543171
 - 2026-12-22 · feat(S00) · parallel-safety shared-file split: sorted permission/demo/public/nav/dashboard loaders, audit-bell & onboarding partials, 8 tests · 52242c1
 - 2026-12-21 · docs(plan) · completed build-ready plan with 20 slices, strict waves, contracts, ownership, tests, risks, review resolutions, and GO readiness · 17063d3
 - 2026-12-20 · docs(ops) · pint fix route-snapshot and format ops.php · cabc6ac
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · merge · W1-IMPORT-03 attendance preview hardening · 49955df
 - 2026-12-18 · merge · W1-CONTRACTS-02 contract write hardening · 22fc9ec
 - 2026-12-18 · refactor(part0) · record baseline and route snapshot · 1645769
-- 2026-12-18 · chore(wip) · motion glow CSS tuning, MotionShell test, QA motion diagnostics · 6e77ee4
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).

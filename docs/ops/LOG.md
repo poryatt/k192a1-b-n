@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S01 access, tenancy, audit & security
+Done: fail-closed tenancy, audit context/redaction/append-only/scope, bell gate, failed-login audit + limiter, write 429, owner idle timeout, headers/CSP, 500 correlation id, domain 422 mapping, last-owner guard, dead policy removal; reviewer PASS; merged `4543171`.
+Decided (why): clarified S01 spec wording in `docs/plan/12_SPEC_CHANGES.md` (per-account cross-IP login limiter plus route IP throttle; companyless null-company logout audit exception and 403 copy; HR dashboard heading substring).
+Health: 304 tests / 2,394 assertions / 303 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for a wave-2 slice (S02/S03/S04/S06); S01 unblocks them.
+
 ## 2026-12-22 · opencode · build S00 parallel-safety split
 Done: split base permissions/demo seeders, added sorted loaders/nav/dashboard/public routes, extracted audit bell and onboarding partials, added 8 `ParallelSafetyTest` tests; reviewer verdict PASS; merged `52242c1`.
 Decided (why): fixed 9 spec contradictions in `docs/plan/12_SPEC_CHANGES.md` (hr grant count 13, Spatie `findByName`, prefix regex/class naming, SQLite date-key idempotency, parent `$activeEmployees`, temp names/grep/line ref).
