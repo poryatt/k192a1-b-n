@@ -23,6 +23,10 @@ return [
     ],
 
     'fields' => [
+        'name' => 'نام',
+        'national_id' => 'شناسهٔ ملی',
+        'insurance_no' => 'شمارهٔ بیمه',
+        'default_department' => 'واحد پیش‌فرض',
         'code' => 'کد',
         'title' => 'عنوان',
         'address' => 'نشانی',

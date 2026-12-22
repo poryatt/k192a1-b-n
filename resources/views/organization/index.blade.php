@@ -418,6 +418,18 @@
                                         <p class="field__error">{{ $errors->first('branch_id') }}</p>
                                     @endif
                                 </div>
+                                <div class="field">
+                                    <label class="field__label" for="new-dept-parent">واحد والد</label>
+                                    <select id="new-dept-parent" name="parent_id" class="select @class(['is-invalid' => $isDepartmentCreate && $errors->has('parent_id')])">
+                                        <option value="">بدون واحد والد</option>
+                                        @foreach ($departments as $parent)
+                                            <option value="{{ $parent->id }}" @selected($isDepartmentCreate && (string) old('parent_id') === (string) $parent->id)>{{ $parent->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @if ($isDepartmentCreate && $errors->has('parent_id'))
+                                        <p class="field__error">{{ $errors->first('parent_id') }}</p>
+                                    @endif
+                                </div>
                             </div>
                             <div class="form-actions">
                                 <button type="submit" class="btn btn--primary" data-busy-label="در حال ایجاد…">ایجاد واحد</button>
@@ -448,6 +460,7 @@
                                 <tr role="row">
                                     <th scope="col" role="columnheader">نام</th>
                                     <th scope="col" role="columnheader">شعبه</th>
+                                    <th scope="col" role="columnheader">واحد والد</th>
                                     @if ($canManage)<th scope="col" role="columnheader">عملیات</th>@endif
                                 </tr>
                             </thead>
@@ -457,6 +470,7 @@
                                     <tr role="row">
                                         <td role="cell"><span class="cell-label">نام</span><span>{{ $department->name }}</span></td>
                                         <td role="cell"><span class="cell-label">شعبه</span><span>{{ $department->branch?->name ?? '—' }}</span></td>
+                                        <td role="cell"><span class="cell-label">واحد والد</span><span>{{ $departments->firstWhere('id', $department->parent_id)?->name ?? '—' }}</span></td>
                                         @if ($canManage)
                                             <td role="cell" class="table-actions-cell">
                                                 <span class="cell-label">عملیات</span>
@@ -495,7 +509,7 @@
                                             id="department-editor-{{ $department->id }}"
                                             role="row"
                                         >
-                                            <td colspan="3" role="cell">
+                                            <td colspan="4" role="cell">
                                                 <div
                                                     class="record-editor"
                                                     tabindex="-1"
@@ -532,6 +546,20 @@
                                                                         <option value="{{ $branch->id }}" @selected((string) ($isDepartmentUpdate ? old('branch_id', $department->branch_id) : $department->branch_id) === (string) $branch->id)>{{ $branch->name }}</option>
                                                                     @endforeach
                                                                 </select>
+                                                            </div>
+                                                            <div class="field">
+                                                                <label class="field__label" for="dept-parent-{{ $department->id }}">واحد والد</label>
+                                                                <select id="dept-parent-{{ $department->id }}" name="parent_id" class="select @class(['is-invalid' => $isDepartmentUpdate && $errors->has('parent_id')])">
+                                                                    <option value="">بدون واحد والد</option>
+                                                                    @foreach ($departments as $parent)
+                                                                        @if ($parent->id !== $department->id)
+                                                                            <option value="{{ $parent->id }}" @selected((string) ($isDepartmentUpdate ? old('parent_id', $department->parent_id) : $department->parent_id) === (string) $parent->id)>{{ $parent->name }}</option>
+                                                                        @endif
+                                                                    @endforeach
+                                                                </select>
+                                                                @if ($isDepartmentUpdate && $errors->has('parent_id'))
+                                                                    <p class="field__error">{{ $errors->first('parent_id') }}</p>
+                                                                @endif
                                                             </div>
                                                         </div>
                                                         <div class="form-actions">

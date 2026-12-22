@@ -24,6 +24,7 @@ class OrganizationDeletionTest extends TestCase
     {
         $company = $this->makeCompany();
         $owner = $this->makeUser($company, 'owner');
+        Branch::factory()->count(2)->create(['company_id' => $company->id]);
         $branch = Branch::factory()->create(['company_id' => $company->id, 'code' => 'BR-DEL']);
         $department = Department::factory()->create([
             'company_id' => $company->id,
@@ -105,6 +106,7 @@ class OrganizationDeletionTest extends TestCase
     {
         $company = $this->makeCompany();
         $owner = $this->makeUser($company, 'owner');
+        Branch::factory()->count(2)->create(['company_id' => $company->id]);
         $department = Department::factory()->create(['company_id' => $company->id]);
         $child = Department::factory()->create([
             'company_id' => $company->id,

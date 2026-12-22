@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateCompanyRequest;
-use App\Models\AuditLog;
+use App\Services\Organization\OrganizationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CompanySettingsController extends Controller
 {
+    public function __construct(private readonly OrganizationService $organizationService) {}
+
     public function edit(Request $request): View
     {
         $company = $request->user()->company;
@@ -25,11 +27,7 @@ class CompanySettingsController extends Controller
         $company = $request->user()->company;
         abort_if($company === null, 403);
 
-        $data = $request->validated();
-
-        $before = $company->only(array_keys($data));
-        $company->update($data);
-        AuditLog::record('company.updated', $company::class, $company->id, $company->id, $before, $company->only(array_keys($data)));
+        $this->organizationService->updateCompany($company->id, $company, $request->validated());
 
         return back()->with('status', 'اطلاعات شرکت ذخیره شد.');
     }

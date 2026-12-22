@@ -16,6 +16,9 @@
                     ورود به کابین
                     <x-icon name="arrow-left" :size="18" />
                 </a>
+                @guest
+                    <a class="btn btn--secondary" href="{{ route('onboarding.create') }}">ایجاد شرکت</a>
+                @endguest
                 <a class="btn btn--secondary" href="#status">وضعیت این نسخه</a>
             </div>
             <p class="home-hero__note">
@@ -110,8 +113,7 @@
         <div class="home-band__head">
             <h2 id="status-title">وضعیت واقعی این نسخه</h2>
             <p>
-                تنها پایهٔ سازمان، پروندهٔ کارمند، نقش‌ها و گزارش رویدادها آماده است.
-                محاسبهٔ حقوق تا تأیید بستهٔ قواعد و دروازه‌های اعتبارسنجی پیاده‌سازی نمی‌شود.
+                تنها پایهٔ سازمان، پروندهٔ کارمند، قرارداد و مزایا، حضور و مرخصی، نقش‌ها و گزارش رویدادها به‌صورت نمونه آماده است. محاسبهٔ حقوق تا تأیید بستهٔ قواعد و دروازه‌های اعتبارسنجی پیاده‌سازی نمی‌شود.
             </p>
         </div>
 
@@ -126,6 +128,8 @@
                     <li><x-icon name="check" :size="16" /> نقش‌ها و مجوزهای سمت سرور</li>
                     <li><x-icon name="check" :size="16" /> شرکت، شعبه، واحد و عنوان شغلی</li>
                     <li><x-icon name="check" :size="16" /> پروندهٔ کارمند با کد ملی رمزنگاری‌شده</li>
+                    <li><x-icon name="check" :size="16" /> قرارداد و مزایای تاریخ‌دار <code class="ltr">F03</code></li>
+                    <li><x-icon name="check" :size="16" /> حضور و مرخصی <code class="ltr">F04–F05</code></li>
                     <li><x-icon name="check" :size="16" /> گزارش فقط-افزودنی رویدادها</li>
                 </ul>
                 <div class="empty-state__actions">
@@ -139,8 +143,6 @@
                     آماده نیست
                 </p>
                 <ul class="status-verdict status-verdict--missing">
-                    <li><x-icon name="clock" :size="16" /> قرارداد و مزایای تاریخ‌دار <code class="ltr">F03</code></li>
-                    <li><x-icon name="clock" :size="16" /> حضور و مرخصی <code class="ltr">F04–F05</code></li>
                     <li><x-icon name="clock" :size="16" /> بستهٔ قواعد و محاسبهٔ حقوق <code class="ltr">F06–F10</code></li>
                     <li><x-icon name="clock" :size="16" /> فیش، بیمه و مالیات <code class="ltr">F11–F14</code></li>
                     <li><x-icon name="clock" :size="16" /> خروجی رسمی و ارسال <code class="ltr">F15–F18</code></li>

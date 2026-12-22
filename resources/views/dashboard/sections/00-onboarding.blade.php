@@ -3,7 +3,7 @@
     $steps = [
         ['title' => 'ساختار سازمانی', 'hint' => $branchCount.' شعبه · '.$departmentCount.' واحد · '.$positionCount.' عنوان شغلی', 'done' => $branchCount > 0, 'url' => route('organization.index')],
         ['title' => 'پروندهٔ کارمندان', 'hint' => $employeeCounts->sum().' پرونده ثبت شده', 'done' => $employeeCounts->isNotEmpty(), 'url' => route('employees.index')],
-        ['title' => 'قرارداد و مزایای تاریخ‌دار', 'hint' => 'گام بعدی — هنوز پیاده نشده است', 'done' => false, 'url' => null],
+        ['title' => 'قرارداد و مزایای تاریخ‌دار', 'hint' => 'قرارداد و مزایای تاریخ‌دار در نسخهٔ نمونه پیاده‌سازی شده است', 'done' => true, 'url' => null],
         ['title' => 'بستهٔ قواعد تأییدشده', 'hint' => 'بدون تأیید حسابدار، هیچ محاسبه‌ای مجاز نیست', 'done' => false, 'url' => null],
         ['title' => 'دورهٔ حقوق و تأیید', 'hint' => 'پس از تکمیل قواعد', 'done' => false, 'url' => null],
     ];
