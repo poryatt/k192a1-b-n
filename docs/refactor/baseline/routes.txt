@@ -2,6 +2,7 @@ DELETE employees/{employee}/dependents/{dependent} | dependents.destroy | web,au
 DELETE organization/branches/{branch} | organization.branches.destroy | web,auth,active
 DELETE organization/departments/{department} | organization.departments.destroy | web,auth,active
 DELETE organization/positions/{position} | organization.positions.destroy | web,auth,active
+DELETE settings/rule-packs/{rulePack} | settings.rule-packs.destroy | web,auth,active,throttle:10,1
 DELETE time/holidays/{holiday} | time.holidays.destroy | web,auth,active,throttle:10,1
 GET / | home | web
 GET attendance | attendance.periods.index | web,auth,active
@@ -28,6 +29,9 @@ GET organization | organization.index | web,auth,active
 GET reset-password/{token} | password.reset | web,guest
 GET settings/allowance-types | settings.allowance-types.index | web,auth,active
 GET settings/company | settings.company.edit | web,auth,active
+GET settings/rule-packs | settings.rule-packs.index | web,auth,active
+GET settings/rule-packs/create | settings.rule-packs.create | web,auth,active
+GET settings/rule-packs/{rulePack}/edit | settings.rule-packs.edit | web,auth,active
 GET settings/users | settings.users.index | web,auth,active
 GET settings/users/create | settings.users.create | web,auth,active
 GET storage/{path} | storage.local | 
@@ -64,6 +68,8 @@ POST organization/departments | organization.departments.store | web,auth,active
 POST organization/positions | organization.positions.store | web,auth,active
 POST reset-password | password.store | web,guest,throttle:5,1
 POST settings/allowance-types | settings.allowance-types.store | web,auth,active
+POST settings/rule-packs | settings.rule-packs.store | web,auth,active,throttle:10,1
+POST settings/rule-packs/{rulePack}/approve | settings.rule-packs.approve | web,auth,active,throttle:10,1
 POST settings/users | settings.users.store | web,auth,active
 POST settings/users/{user}/activate | settings.users.activate | web,auth,active
 POST settings/users/{user}/deactivate | settings.users.deactivate | web,auth,active
@@ -78,5 +84,6 @@ PUT organization/departments/{department} | organization.departments.update | we
 PUT organization/positions/{position} | organization.positions.update | web,auth,active
 PUT settings/allowance-types/{allowanceType} | settings.allowance-types.update | web,auth,active
 PUT settings/company | settings.company.update | web,auth,active
+PUT settings/rule-packs/{rulePack} | settings.rule-packs.update | web,auth,active,throttle:10,1
 PUT storage/{path} | storage.local.upload | 
 PUT time/workweek | time.workweek.update | web,auth,active,throttle:10,1

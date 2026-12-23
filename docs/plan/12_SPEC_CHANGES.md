@@ -2,6 +2,23 @@
 
 Builder-found contradictions and integrator corrections, newest first. Each entry records what changed, why (with evidence), and affected slices. Specs remain law; only the listed corrections were applied.
 
+## 2026-12-23 · S06 build corrections
+
+### 1. ADR-033 filename follows slice §14, not the stale ownership map
+- **What:** Created `docs/decisions/ADR-033-rule-pack-approval-and-checksum-verification.md`, the path allocated by S06 §14. The ownership map / ID allocation mentions the stale shorthand `ADR-033-rule-pack-approval-checksum.md`.
+- **Why/evidence:** S06 §14 is the slice law and explicitly names the full path; the file records checksum verification and approval decisions. No other document was rewritten.
+- **Affected:** S06; future references to ADR-033 should use the §14 filename.
+
+### 2. `StoreRulePackRequest` messages include Laravel's conditional-rule keys for the same exact copy
+- **What:** S06 §8 lists rules `source_note` `required_if:is_synthetic,false` and `values.*.key`/`values.*.value_type` `required_with:values`, while `messages()` lists only `source_note.required`, `values.*.key.required`, and `values.*.value_type.required`. Added duplicate entries for `source_note.required_if`, `values.*.key.required_with`, and `values.*.value_type.required_with` carrying the exact same Persian copy; the listed keys remain present.
+- **Why/evidence:** Laravel keys error messages by the failing rule name (`validation.required_if`/`required_with`), so without those keys HTTP validation renders the raw rule key instead of the exact Persian message required by §8/§16 (`RulePackAdminTest` non-synthetic and typed-row validation assertions). No rule, message wording, or test assertion changed or weakened.
+- **Affected:** S06; future FormRequests using conditional required rules with custom Persian messages must register the conditional rule key too.
+
+### 3. `ParallelSafetyTest` permission and route-baseline counts advance for additive `rules.*` grants and 7 new routes
+- **What:** `tests/Feature/ParallelSafetyTest.php` expected totals updated: total permissions 20 → 23, owner grants 20 → 23 (`+rules.view/manage/approve`), accountant grants 8 → 10 (`+rules.view/manage`), temp probe accountant count `10 + 1`, and route baseline line count 82 → 89. `docs/refactor/baseline/routes.txt` refreshed with exactly the 7 new `settings.rule-packs.*` routes; no existing route changed.
+- **Why/evidence:** S06 §4/§6.16 adds three permissions via `RulePermissionsSeeder` and §9 adds seven admin routes while keeping HR at 13 grants; the prior baseline counts were pre-S06 checkpoints. `ParallelSafetyTest` assertions were updated to the new additive truth, not removed or loosened, and the route snapshot is byte-compared to the refreshed baseline.
+- **Affected:** S06 and future slices inheriting the S06 baseline; HR permissions unchanged.
+
 ## 2026-12-23 · S05 build correction
 
 ### 1. Demo attendance seeder configures a synthetic workweek before importing

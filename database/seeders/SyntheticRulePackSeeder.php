@@ -44,13 +44,12 @@ class SyntheticRulePackSeeder extends Seeder
                 continue;
             }
 
-            $registry->create([
+            $pack = $registry->create([
                 'company_id' => null,
                 'code' => 'demo.synthetic',
                 'title_fa' => 'بستهٔ قواعد ساختگی نمونه',
                 'effective_from' => $range['effective_from'],
                 'effective_to' => $range['effective_to'],
-                'status' => 'approved',
                 'is_synthetic' => true,
                 'source_note' => 'Synthetic fixture — not a legal value',
             ], [
@@ -58,7 +57,15 @@ class SyntheticRulePackSeeder extends Seeder
                 ['key' => 'demo.percent', 'value_type' => 'decimal', 'value_decimal' => '10.000000', 'unit' => 'percent'],
                 ['key' => 'demo.flag', 'value_type' => 'bool', 'value_bool' => true],
                 ['key' => 'demo.label', 'value_type' => 'string', 'value_text' => 'نمونهٔ ساختگی'],
+                [
+                    'key' => 'demo.brackets',
+                    'value_type' => 'json',
+                    'value_text' => '[{"from_rial":0,"to_rial":999999,"rate":0.1},{"from_rial":1000000,"to_rial":null,"rate":0.2}]',
+                    'unit' => 'brackets',
+                ],
             ]);
+
+            $registry->activateSynthetic($pack);
         }
     }
 }

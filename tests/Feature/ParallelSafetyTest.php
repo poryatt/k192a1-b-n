@@ -45,6 +45,7 @@ class ParallelSafetyTest extends TestCase
             'leave.view', 'leave.manage', 'leave.approve',
             'company.manage', 'audit.view',
             'users.view', 'users.manage',
+            'rules.view', 'rules.manage', 'rules.approve',
         ];
     }
 
@@ -65,6 +66,7 @@ class ParallelSafetyTest extends TestCase
                 'time.view',
                 'leave.view',
                 'audit.view',
+                'rules.view', 'rules.manage',
             ];
         }
 
@@ -181,7 +183,7 @@ class ParallelSafetyTest extends TestCase
         sort($actualPermissionNames, SORT_STRING);
 
         $this->assertSame($expectedPermissionNames, $actualPermissionNames);
-        $this->assertSame(20, Permission::query()->count());
+        $this->assertSame(23, Permission::query()->count());
 
         $actualGrants = $this->sortedRolePermissions();
 
@@ -193,8 +195,8 @@ class ParallelSafetyTest extends TestCase
             $this->assertCount(count($expected), $actualGrants[$role]);
         }
 
-        $this->assertCount(20, $actualGrants['owner']);
-        $this->assertCount(8, $actualGrants['accountant']);
+        $this->assertCount(23, $actualGrants['owner']);
+        $this->assertCount(10, $actualGrants['accountant']);
         // The existing base grant list for hr has 13 permissions (unchanged from baseline).
         $this->assertCount(13, $actualGrants['hr']);
     }
@@ -257,7 +259,7 @@ PHP;
             $this->assertSame($hrExpected, $grants['hr']);
             $this->assertSame($ownerExpected, $grants['owner']);
             $this->assertTrue(Permission::query()->where('name', 's00.temp.probe')->exists());
-            $this->assertCount(8 + 1, $grants['accountant']);
+            $this->assertCount(10 + 1, $grants['accountant']);
 
             $offenders = [];
             $iterator = new \RecursiveIteratorIterator(
@@ -746,7 +748,7 @@ PHP;
 
             $baseline = (string) file_get_contents(base_path('docs/refactor/baseline/routes.txt'));
             $this->assertSame($baseline, $this->routeSnapshot(), 'Route snapshot changed from the committed baseline.');
-            $this->assertCount(82, array_filter(explode("\n", $baseline)));
+            $this->assertCount(89, array_filter(explode("\n", $baseline)));
         } finally {
             $this->cleanupTempPaths([$fileA, $fileB], $createdDirectories);
         }

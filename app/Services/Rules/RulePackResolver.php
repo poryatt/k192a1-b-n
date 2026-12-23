@@ -11,13 +11,16 @@ use App\Models\RulePack;
 use App\Models\RuleValue;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Selects the approved rule pack effective on a date.
  *
  * A company pack wins over a global pack. Ambiguity is an error, never a
  * silent first-row choice. Synthetic packs are only usable in local/testing.
+ * Every returned pack has been checksum-verified and has values eager-loaded.
  */
 class RulePackResolver
 {
@@ -29,7 +32,7 @@ class RulePackResolver
             $pack = $this->select($company->id, $day);
 
             if ($pack !== null) {
-                $this->assertSyntheticAllowed($pack);
+                $this->assertUsable($pack);
 
                 return $pack;
             }
@@ -41,7 +44,7 @@ class RulePackResolver
             throw MissingRulePack::forDate($company?->id, $day);
         }
 
-        $this->assertSyntheticAllowed($pack);
+        $this->assertUsable($pack);
 
         return $pack;
     }
@@ -49,12 +52,28 @@ class RulePackResolver
     /**
      * @return int|float|bool|string|array<mixed>|null
      */
-    public function value(RulePack $pack, string $key): int|float|bool|string|array|null
+    public function value(RulePack $pack, string $key, ?Company $company = null): int|float|bool|string|array|null
     {
+        if (
+            $pack->company_id !== null
+            && ($company === null || (int) $company->id !== (int) $pack->company_id)
+        ) {
+            throw new AuthorizationException('دسترسی به بستهٔ قواعد این شرکت مجاز نیست.');
+        }
+
+        if ($pack->status !== 'approved') {
+            throw ValidationException::withMessages([
+                'status' => 'فقط بستهٔ قواعد تأییدشده قابل استفاده است.',
+            ]);
+        }
+
         $this->assertSyntheticAllowed($pack);
+        $pack->assertChecksumValid();
 
         /** @var RuleValue|null $value */
-        $value = $pack->values()->where('key', $key)->first();
+        $value = $pack->relationLoaded('values')
+            ? $pack->values->firstWhere('key', $key)
+            : $pack->values()->where('key', $key)->first();
 
         if ($value === null) {
             throw MissingRuleValue::forKey($key, $pack);
@@ -67,6 +86,7 @@ class RulePackResolver
     {
         /** @var Collection<int, RulePack> $packs */
         $packs = RulePack::query()
+            ->with('values')
             ->where('status', 'approved')
             ->when(
                 $companyId === null,
@@ -85,6 +105,12 @@ class RulePackResolver
         }
 
         return $packs->first();
+    }
+
+    private function assertUsable(RulePack $pack): void
+    {
+        $this->assertSyntheticAllowed($pack);
+        $pack->assertChecksumValid();
     }
 
     private function assertSyntheticAllowed(RulePack $pack): void

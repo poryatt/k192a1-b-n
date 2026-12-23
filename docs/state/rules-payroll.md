@@ -5,7 +5,7 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F08 | Versioned rule pack | service | `App\Services\Rules\RulePackRegistry`, `RulePackResolver`; `App\Models\RulePack`, `RuleValue`; `tests/Feature/RulePackTest.php`; `2026_12_15_000710_create_rule_pack_tables.php` |
+| F08 | Versioned rule pack | tested | Routes `settings.rule-packs.*`; `App\Http\Controllers\Settings\RulePackController`, `App\Http\Requests\Settings\StoreRulePackRequest`, `App\Policies\RulePackPolicy`, `App\Services\Rules\RulePackRegistry`, `App\Services\Rules\RulePackResolver`; `App\Models\RulePack`, `App\Models\RuleValue`; `RulePermissionsSeeder`, `SyntheticRulePackSeeder`; `tests/Feature/RulePackTest.php`, `tests/Feature/RulePackAdminTest.php`; `2026_12_15_000710_create_rule_pack_tables.php`; checksum/SoD ADR-033 |
 
 ### F09
 

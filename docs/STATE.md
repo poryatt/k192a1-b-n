@@ -21,7 +21,7 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F05 | tested | Attendance records and exceptions | [evidence](state/time-attendance.md#f05) |
 | F06 | tested | Attendance correction | [evidence](state/time-attendance.md#f06) |
 | F07 | tested | Jalali pay period | [evidence](state/time-attendance.md#f07) |
-| F08 | service | Versioned rule pack | [evidence](state/rules-payroll.md#f08) |
+| F08 | tested | Versioned rule pack | [evidence](state/rules-payroll.md#f08) |
 | F09 | none | Basis confirmation | [evidence](state/rules-payroll.md#f09) |
 | F10 | schema | Preflight | [evidence](state/rules-payroll.md#f10) |
 | F11 | service | Payroll calculation | [evidence](state/rules-payroll.md#f11) |

@@ -31,7 +31,7 @@ class RulePackTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @param  list<array<string, mixed>>  $values
      */
-    private function makePack(array $overrides = [], array $values = []): RulePack
+    private function makeDraftPack(array $overrides = [], array $values = []): RulePack
     {
         return app(RulePackRegistry::class)->create(array_merge([
             'company_id' => null,
@@ -39,10 +39,20 @@ class RulePackTest extends TestCase
             'title_fa' => 'بستهٔ آزمایشی',
             'effective_from' => '2026-01-01',
             'effective_to' => '2026-01-31',
-            'status' => 'approved',
             'is_synthetic' => true,
             'source_note' => 'Synthetic fixture — not a legal value',
         ], $overrides), $values);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @param  list<array<string, mixed>>  $values
+     */
+    private function makePack(array $overrides = [], array $values = []): RulePack
+    {
+        $registry = app(RulePackRegistry::class);
+
+        return $registry->activateSynthetic($this->makeDraftPack($overrides, $values));
     }
 
     private function resolver(): RulePackResolver
@@ -97,8 +107,24 @@ class RulePackTest extends TestCase
 
     public function test_overlapping_packs_at_the_same_scope_are_ambiguous(): void
     {
-        $this->makePack(['code' => 'demo.overlap.a', 'effective_to' => '2026-02-15']);
-        $this->makePack(['code' => 'demo.overlap.b', 'effective_from' => '2026-01-15', 'effective_to' => '2026-03-01']);
+        $base = [
+            'company_id' => null,
+            'title_fa' => 'بستهٔ آزمایشی هم‌پوشان',
+            'status' => 'approved',
+            'is_synthetic' => true,
+            'source_note' => 'Synthetic fixture — not a legal value',
+        ];
+
+        RulePack::query()->create(array_merge($base, [
+            'code' => 'demo.overlap.a',
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-02-15',
+        ]));
+        RulePack::query()->create(array_merge($base, [
+            'code' => 'demo.overlap.b',
+            'effective_from' => '2026-01-15',
+            'effective_to' => '2026-03-01',
+        ]));
 
         $this->expectException(AmbiguousRulePack::class);
         $this->resolver()->forDate(null, CarbonImmutable::parse('2026-02-01'));
@@ -147,28 +173,45 @@ class RulePackTest extends TestCase
 
     public function test_checksum_is_stable_across_value_order_and_changes_with_a_value(): void
     {
-        $first = $this->makePack(values: [
-            ['key' => 'demo.b', 'value_type' => 'int', 'value_int' => 2],
-            ['key' => 'demo.a', 'value_type' => 'int', 'value_int' => 1],
-        ]);
-        $second = $this->makePack([
-            'code' => 'demo.checksum.second',
+        $registry = app(RulePackRegistry::class);
+
+        $draft = $registry->create([
+            'company_id' => null,
+            'code' => 'demo.checksum',
+            'title_fa' => 'بستهٔ آزمایشی اثر انگشت',
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-01-31',
+            'is_synthetic' => true,
+            'source_note' => 'Synthetic fixture — not a legal value',
         ], [
+            ['key' => 'demo.b', 'value_type' => 'int', 'value_int' => 2],
+            ['key' => 'demo.a', 'value_type' => 'int', 'value_int' => 1],
+        ]);
+
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $draft->checksum);
+        $initial = $draft->checksum;
+
+        $reordered = $registry->update($draft, [], [
             ['key' => 'demo.a', 'value_type' => 'int', 'value_int' => 1],
             ['key' => 'demo.b', 'value_type' => 'int', 'value_int' => 2],
         ]);
 
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $first->checksum);
-        $this->assertSame($first->checksum, $second->checksum);
+        $this->assertSame($initial, $reordered->checksum);
 
-        $first->values()->where('key', 'demo.a')->firstOrFail()->update(['value_int' => 9]);
+        $reordered->values()->where('key', 'demo.a')->firstOrFail()->update(['value_int' => 9]);
 
-        $this->assertNotSame($first->checksum, $first->fresh()->checksum);
+        $afterValueChange = $reordered->fresh()->checksum;
+
+        $this->assertNotSame($initial, $afterValueChange);
+
+        $registry->update($reordered->fresh(), ['title_fa' => 'بستهٔ آزمایشی اثر انگشت دیگر']);
+
+        $this->assertNotSame($afterValueChange, $reordered->fresh()->checksum);
     }
 
     public function test_a_rule_value_must_set_exactly_one_value_column(): void
     {
-        $pack = $this->makePack();
+        $pack = $this->makeDraftPack();
 
         $this->expectException(ValidationException::class);
 
@@ -183,7 +226,7 @@ class RulePackTest extends TestCase
 
     public function test_a_rule_value_type_must_match_its_value_column(): void
     {
-        $pack = $this->makePack();
+        $pack = $this->makeDraftPack();
 
         $this->expectException(ValidationException::class);
 
@@ -228,6 +271,14 @@ class RulePackTest extends TestCase
         $this->assertSame(
             10.0,
             $this->resolver()->value($packs[0], 'demo.percent'),
+        );
+        $this->assertSame('approved', $packs[0]->status);
+        $this->assertSame(
+            [
+                ['from_rial' => 0, 'to_rial' => 999999, 'rate' => 0.1],
+                ['from_rial' => 1000000, 'to_rial' => null, 'rate' => 0.2],
+            ],
+            $this->resolver()->value($packs[0], 'demo.brackets'),
         );
     }
 }
