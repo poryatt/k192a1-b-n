@@ -15,14 +15,14 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-23 · commit: 1ca937a (S05 merged) · tests: 403 · assertions: 4276 · failures: 0 · skipped: 1 · duration: 176,341 ms · routes: 82 · pint: pass.
+Date: 2026-12-23 · commit: 9cdee4d (S06 merged) · tests: 431 · assertions: 4835 · failures: 0 · skipped: 1 · duration: 274,634 ms · routes: 89 · pint: pass.
 
-Wave 3 S05 coupled attendance with the company calendar and approved leave: strict 7-weekday calendar and
-immutable snapshots, fail-closed inactive/non-working/leave date validation, active-only import dedupe and
-provenance with voided-batch release, preview stored-mapping analysis/expiry recheck/audited purge and hourly
-schedule, deterministic PII-free attendance summaries, append-only day corrections, audit-safe rebuild/resolve,
-and locked-payroll guards; only the pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum
-unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
+Wave 2 S06 hardened rule packs and added the approval admin: canonical metadata/value checksum verification,
+fail-closed resolver and value access, draft-only transactional registry mutations, approved/retired immutability,
+scoped duplicate/overlap guards, segregation-of-duties approval and synthetic environment guard, thin CRUD+approve
+HTTP/Blade admin with exact Persian copy, additive owner/accountant `rules.*` permissions and ADR-033; only the
+pre-existing `PayrollSchemaTest` S08 skip remains; synthetic golden checksum unchanged
+(`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 3. Checkpoints
 
@@ -45,6 +45,7 @@ unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 | W2-S03 | S03 merged (Wave 2) | 9155248 | 351 | 3301 | 0 | 82 | pass |
 | W2-S04 | S04 merged (Wave 2) | b0ba80a | 376 | 3672 | 0 | 82 | pass |
 | W3-S05 | S05 merged (Wave 3) | 1ca937a | 403 | 4276 | 0 | 82 | pass |
+| W2-S06 | S06 merged (Wave 2) | 9cdee4d | 431 | 4835 | 0 | 89 | pass |
 
 ## 4. Known failures and skips
 
@@ -59,7 +60,7 @@ unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, updated 2026-12-23 for S05; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-23 for S06; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
@@ -70,7 +71,7 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-23 for 
 | F05 | AttendanceTest (13) | 13 |
 | F06, F07 | AttendanceAdministrationTest (17) | 17 |
 | S05, A4, A5 | AttendanceCalendarLeaveTest (13) | 13 |
-| F08 | RulePackTest (12) | 12 |
+| F08 | RulePackTest (12), RulePackAdminTest (28) | 40 |
 | F10, F12, A6 | PayrollSchemaTest (10) | 10 |
 | F11, A6 | PayrollCalculationTest (16), Unit/Payroll/GoldenTest (3) | 19 |
 | F16, A2 | UserManagementTest (10), ReadOnlyAccessTest (3) | 13 |

@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S06 rule-pack registry hardening & approval admin
+Done: canonical metadata/value checksums, fail-closed resolver, draft-only transactional registry mutations, approved/retired immutability, scoped overlap/duplicate guards.
+Done (cont.): SoD approval guard, synthetic env guard, admin CRUD/approve HTTP+Blade, exact Persian copy, additive rules permissions, ADR-033, route baseline 89, 28 tests; reviewer PASS; merged `9cdee4d`.
+Decided (why): logged 3 S06 spec corrections in `docs/plan/12_SPEC_CHANGES.md` (ADR-033 §14 path; conditional validation message keys; ParallelSafety permission/route count refresh).
+Health: 431 tests / 4,835 assertions / 430 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 89; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for wave-4 `S07`; keep owner gates at safe defaults and preserve the known S08 skip.
+
 ## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S05 calendar, leave & attendance coupling, import integrity & totals
 Done: strict 7-weekday calendar + immutable snapshots; leave/period/attendance coupling; fail-closed non-working, inactive and approved-leave validation; active-only dedupe/provenance and voided release.
 Done (cont.): resolve/day rebuild/correction guards; stored-mapping preview analysis, locked expiry recheck, audited purge + hourly schedule; PII-free summary totals; locked-payroll guards; 27 tests; reviewer PASS; merged `1ca937a`.
@@ -41,15 +48,3 @@ Done: split base permissions/demo seeders, added sorted loaders/nav/dashboard/pu
 Decided (why): fixed 9 spec contradictions in `docs/plan/12_SPEC_CHANGES.md` (hr grant count 13, Spatie `findByName`, prefix regex/class naming, SQLite date-key idempotency, parent `$activeEmployees`, temp names/grep/line ref).
 Health: 279 tests / 2,070 assertions / 277 passed / 1 known LeaveTest failure / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; pint/assets/route-verify/ops lint pass.
 Next: fresh session with `BUILD` for S01 (wave 1); S00 is merged and unblocks S01.
-
-## 2026-12-22 · opencode · complete build-ready plan
-Done: finalized plan outputs, resolution log, changelog, readiness gate ending `GO`, and roadmap waves 0–9; mechanical checks passed.
-Decided (why): no subagent planning after the user request; supervisor authored the remaining plan and preserved all review evidence.
-Health: no application tests run; baseline remains 271 tests / 1,903 assertions / 1 failure / 1 skip; plan validator passed 20 specs, ownership, allocations, 87 contract edges, and wave ordering.
-Next: review `docs/plan/`; start a fresh session and send `BUILD`.
-
-## 2026-12-20 · opencode/deepseek-v4.1-flash-free · install ops memory system
-Done: archived old docs, split STATE, added docs/ops, CHANGELOG, ops.php, AGENTS rewrite, reference patches, pint fix; gates and self-test passed.
-Stopped at: session end; PLAN remains partial and was not resumed; BUILD is blocked (no GO).
-Decided (why): exempt protected ADR bodies and frozen docs/plan/** from single-home lint; patched only the stale path in ADR-029; removed stale counts in SECURITY.md and TYPOGRAPHY.md.
-Commits: e201508 27fd8cd 7cdceec 78e07fa dd4b0a5 3eb8fba 8a55678 cabc6ac
