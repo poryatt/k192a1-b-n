@@ -2,12 +2,15 @@
 
 namespace App\Services\Time;
 
+use App\Exceptions\Time\WorkweekNotConfigured;
 use App\Models\AttendanceDay;
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;
 use App\Models\Employee;
 use App\Models\PayPeriod;
+use App\Services\People\EmployeeService;
 use App\Support\Jalali;
+use Carbon\CarbonImmutable;
 
 /**
  * Read-only preflight for one attendance period.
@@ -18,6 +21,12 @@ use App\Support\Jalali;
  */
 class AttendancePreflight
 {
+    public function __construct(
+        private readonly CalendarSnapshotService $snapshots,
+        private readonly EmployeeService $employees,
+        private readonly WorkingDayCalculator $calculator,
+    ) {}
+
     /**
      * @return array{
      *     status: 'blocked'|'warning'|'ready',
@@ -28,8 +37,16 @@ class AttendancePreflight
      */
     public function evaluate(PayPeriod $period): array
     {
-        $start = $period->start_date->toDateString();
-        $end = $period->end_date->endOfDay()->toDateTimeString();
+        $startDate = $period->start_date->toDateString();
+        $endDate = $period->end_date->toDateString();
+
+        $snapshot = null;
+
+        try {
+            $snapshot = $this->snapshots->snapshotForPeriod($period);
+        } catch (WorkweekNotConfigured) {
+            $snapshot = null;
+        }
 
         $activeBatches = AttendanceImportBatch::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
@@ -38,6 +55,7 @@ class AttendancePreflight
 
         $latestBatch = (clone $activeBatches)->orderByDesc('id')->first();
         $latestRejected = (int) ($latestBatch?->rejected_rows ?? 0);
+        $rejectedRowsTotal = (int) (clone $activeBatches)->sum('rejected_rows');
         $batchCount = (clone $activeBatches)->count();
         $voidedBatchCount = AttendanceImportBatch::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
@@ -47,50 +65,148 @@ class AttendancePreflight
 
         $pendingPunches = AttendancePunch::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
-            ->whereBetween('work_date', [$start, $end])
+            ->whereBetween('work_date', [$startDate, $endDate])
             ->where('status', 'pending')
             ->whereIn('attendance_import_batch_id', (clone $activeBatches)->select('id'))
             ->count();
 
         $dayCount = AttendanceDay::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
-            ->whereBetween('work_date', [$start, $end])
+            ->whereBetween('work_date', [$startDate, $endDate])
             ->count();
 
         $incompleteDays = AttendanceDay::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
-            ->whereBetween('work_date', [$start, $end])
+            ->whereBetween('work_date', [$startDate, $endDate])
             ->where('status', 'incomplete')
+            ->count();
+
+        $correctedDays = AttendanceDay::withoutGlobalScopes()
+            ->where('company_id', $period->company_id)
+            ->whereBetween('work_date', [$startDate, $endDate])
+            ->where('source', 'corrected')
             ->count();
 
         $employeesWithDays = AttendanceDay::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
-            ->whereBetween('work_date', [$start, $end])
+            ->whereBetween('work_date', [$startDate, $endDate])
             ->distinct()
-            ->pluck('employee_id');
+            ->pluck('employee_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
 
         $activeEmployees = Employee::withoutGlobalScopes()
             ->where('company_id', $period->company_id)
             ->where('status', 'active')
-            ->whereDate('hire_date', '<=', $end)
-            ->count();
+            ->whereDate('hire_date', '<=', $endDate)
+            ->where(function ($query) use ($startDate): void {
+                $query->whereNull('termination_date')
+                    ->orWhereDate('termination_date', '>=', $startDate);
+            })
+            ->orderBy('id')
+            ->get(['id', 'employee_no', 'status', 'hire_date', 'termination_date']);
 
-        $employeesWithoutDays = Employee::withoutGlobalScopes()
-            ->where('company_id', $period->company_id)
-            ->where('status', 'active')
-            ->whereDate('hire_date', '<=', $end)
-            ->whereNotIn('id', $employeesWithDays)
-            ->count();
+        $expectedWorkingDays = $snapshot !== null
+            ? $this->calculator->workingDaysBetweenIn(
+                $snapshot,
+                CarbonImmutable::parse($startDate),
+                CarbonImmutable::parse($endDate),
+            )
+            : 0;
+        $syntheticHolidays = 0;
+        $leaveWorkingDays = 0;
+        $employeesWithoutDays = 0;
+
+        if ($snapshot !== null) {
+            foreach ($snapshot['holidays'] as $holiday) {
+                if (($holiday['is_synthetic'] ?? false) === true) {
+                    $syntheticHolidays++;
+                }
+            }
+        }
+
+        foreach ($activeEmployees as $employee) {
+            $windowStart = $startDate;
+            $hireDate = $employee->hire_date?->format('Y-m-d');
+
+            if ($hireDate !== null && $hireDate > $windowStart) {
+                $windowStart = $hireDate;
+            }
+
+            $windowEnd = $endDate;
+            $terminationDate = $employee->termination_date?->format('Y-m-d');
+
+            if ($terminationDate !== null && $terminationDate < $windowEnd) {
+                $windowEnd = $terminationDate;
+            }
+
+            $leaveDates = [];
+
+            if ($snapshot !== null && $windowStart <= $windowEnd) {
+                $leaveDates = $this->snapshots->approvedLeaveDatesForPeriod(
+                    $period,
+                    (int) $employee->id,
+                    CarbonImmutable::parse($windowStart),
+                    CarbonImmutable::parse($windowEnd),
+                    $snapshot,
+                );
+            }
+
+            $leaveWorkingDays += count($leaveDates);
+
+            if (in_array((int) $employee->id, $employeesWithDays, true)) {
+                continue;
+            }
+
+            $exempt = false;
+
+            if ($snapshot !== null && $windowStart <= $windowEnd) {
+                $expectedDates = $this->snapshots->expectedWorkingDates(
+                    $snapshot,
+                    CarbonImmutable::parse($windowStart),
+                    CarbonImmutable::parse($windowEnd),
+                );
+
+                if ($expectedDates === []) {
+                    $exempt = true;
+                } else {
+                    $leaveSet = array_fill_keys($leaveDates, true);
+                    $exempt = true;
+
+                    foreach ($expectedDates as $expectedDate) {
+                        if (! isset($leaveSet[$expectedDate])) {
+                            $exempt = false;
+
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (! $exempt) {
+                $employeesWithoutDays++;
+            }
+        }
 
         $issues = [];
         $hasBlocking = false;
         $hasWarning = false;
 
-        if ($latestRejected > 0) {
+        if ($snapshot === null) {
+            $issues[] = $this->issue(
+                'blocking',
+                'calendar_not_configured',
+                WorkweekNotConfigured::forCompany((int) $period->company_id)->getMessage(),
+            );
+            $hasBlocking = true;
+        }
+
+        if ($rejectedRowsTotal > 0) {
             $issues[] = $this->issue(
                 'blocking',
                 'import_rows_rejected',
-                'آخرین فایل واردشده '.Jalali::toPersianDigits((string) $latestRejected).' ردیف ردشده دارد؛ ابتدا فایل اصلاح‌شده را وارد کنید.',
+                Jalali::toPersianDigits((string) $rejectedRowsTotal)
+                    .' ردیف ردشده در فایل‌های فعال این دوره وجود دارد؛ ابتدا فایل اصلاح‌شده را وارد کنید.',
             );
             $hasBlocking = true;
         }
@@ -139,11 +255,17 @@ class AttendancePreflight
                 'batches' => $batchCount,
                 'voided_batches' => $voidedBatchCount,
                 'latest_rejected_rows' => $latestRejected,
+                'rejected_rows_total' => $rejectedRowsTotal,
                 'pending_punches' => $pendingPunches,
                 'attendance_days' => $dayCount,
                 'incomplete_days' => $incompleteDays,
-                'active_employees' => $activeEmployees,
+                'corrected_days' => $correctedDays,
+                'active_employees' => $activeEmployees->count(),
                 'employees_without_days' => $employeesWithoutDays,
+                'expected_working_days' => $expectedWorkingDays,
+                'leave_working_days' => $leaveWorkingDays,
+                'calendar_configured' => $snapshot !== null ? 1 : 0,
+                'synthetic_holidays' => $syntheticHolidays,
             ],
         ];
     }

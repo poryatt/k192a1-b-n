@@ -2,6 +2,7 @@
 
 namespace App\Services\Time;
 
+use App\Exceptions\Time\WorkweekNotConfigured;
 use App\Models\AttendanceDay;
 use App\Models\AttendanceDayCorrection;
 use App\Models\AttendanceImportBatch;
@@ -10,8 +11,11 @@ use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\PayPeriod;
 use App\Models\User;
+use App\Services\People\EmployeeService;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +38,13 @@ class AttendanceImportService
     /** @var list<string> */
     public const HEADER = ['employee_no', 'work_date', 'check_in', 'check_out'];
 
-    public function importUploadedFile(PayPeriod $period, UploadedFile $file, User $actor): AttendanceImportBatch
+    public function __construct(
+        private readonly CalendarSnapshotService $snapshots,
+        private readonly WorkingDayCalculator $calculator,
+        private readonly EmployeeService $employees,
+    ) {}
+
+    public function importUploadedFile(PayPeriod $period, UploadedFile $file, ?User $actor): AttendanceImportBatch
     {
         $path = $file->getRealPath();
         $contents = $path === false ? false : file_get_contents($path);
@@ -48,11 +58,15 @@ class AttendanceImportService
         return $this->importContents($period, $contents, $file->getClientOriginalName(), $actor);
     }
 
+    /**
+     * @param  array{original_file_hash?: string, mapping_json?: array<string, int>|null, source_preview_id?: int|null}  $provenance
+     */
     public function importContents(
         PayPeriod $period,
         string $contents,
         string $originalName,
-        ?User $actor,
+        ?User $actor = null,
+        array $provenance = [],
     ): AttendanceImportBatch {
         if (! $period->isOpen()) {
             throw ValidationException::withMessages([
@@ -66,26 +80,27 @@ class AttendanceImportService
             ]);
         }
 
-        $fileHash = hash('sha256', $contents);
-
-        $duplicate = AttendanceImportBatch::withoutGlobalScopes()
-            ->where('company_id', $period->company_id)
-            ->where('file_hash', $fileHash)
-            ->first();
-
-        if ($duplicate !== null) {
-            $duplicatePeriod = PayPeriod::withoutGlobalScopes()->find($duplicate->pay_period_id);
-            $periodLabel = $duplicatePeriod?->label() ?? 'دورهٔ دیگر';
-
-            throw ValidationException::withMessages([
-                'file' => "این فایل عیناً قبلاً در دورهٔ {$periodLabel} وارد شده است. برای جلوگیری از تکرار، دوباره ذخیره نشد.",
-            ]);
-        }
-
         $rows = $this->parse($contents);
-        $timezone = $period->company?->timezone ?? config('app.timezone');
+        $fileHash = hash('sha256', $contents);
+        $originalFileHash = $provenance['original_file_hash'] ?? $fileHash;
+        $originalFileHash = is_string($originalFileHash) && $originalFileHash !== ''
+            ? $originalFileHash
+            : $fileHash;
+        $mapping = $provenance['mapping_json'] ?? null;
+        $mapping = is_array($mapping) ? $mapping : null;
+        $sourcePreviewId = $provenance['source_preview_id'] ?? null;
+        $sourcePreviewId = $sourcePreviewId === null ? null : (int) $sourcePreviewId;
 
-        return DB::transaction(function () use ($period, $rows, $originalName, $fileHash, $actor, $timezone): AttendanceImportBatch {
+        return DB::transaction(function () use (
+            $period,
+            $rows,
+            $originalName,
+            $fileHash,
+            $originalFileHash,
+            $mapping,
+            $sourcePreviewId,
+            $actor,
+        ): AttendanceImportBatch {
             // Serialize imports with period close/reopen. Without this row lock a
             // close could pass preflight and commit while an import is still
             // inserting punches for the same period.
@@ -99,23 +114,66 @@ class AttendanceImportService
                 ]);
             }
 
-            $batch = AttendanceImportBatch::withoutGlobalScopes()->create([
-                'company_id' => $period->company_id,
-                'pay_period_id' => $period->id,
-                'imported_by' => $actor?->id,
-                'original_name' => mb_substr($originalName, 0, 255),
-                'file_hash' => $fileHash,
-                'total_rows' => count($rows),
-                'accepted_rows' => 0,
-                'rejected_rows' => 0,
-                'pending_rows' => 0,
-                'errors_json' => [],
-            ]);
+            $this->snapshots->assertNoLockedPayrollRun($period);
 
-            $employees = Employee::withoutGlobalScopes()
+            try {
+                $context = $this->validationContext($period);
+            } catch (WorkweekNotConfigured $exception) {
+                throw ValidationException::withMessages([
+                    'file' => $exception->getMessage(),
+                ]);
+            }
+
+            $duplicate = AttendanceImportBatch::withoutGlobalScopes()
                 ->where('company_id', $period->company_id)
-                ->get(['id', 'employee_no'])
-                ->keyBy(fn (Employee $employee): string => mb_strtolower($employee->employee_no));
+                ->where('active_dedupe_key', $originalFileHash)
+                ->whereNull('voided_at')
+                ->first();
+
+            if ($duplicate !== null) {
+                throw $this->duplicateFileException($duplicate);
+            }
+
+            try {
+                $batch = new AttendanceImportBatch;
+                $batch->forceFill([
+                    'company_id' => $period->company_id,
+                    'pay_period_id' => $period->id,
+                    'imported_by' => $actor?->id,
+                    'original_name' => mb_substr($originalName, 0, 255),
+                    'file_hash' => $fileHash,
+                    'original_file_hash' => $originalFileHash,
+                    'mapping_json' => $mapping === null
+                        ? null
+                        : (json_encode($mapping, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}'),
+                    'source_preview_id' => $sourcePreviewId,
+                    'active_dedupe_key' => $originalFileHash,
+                    'total_rows' => count($rows),
+                    'accepted_rows' => 0,
+                    'rejected_rows' => 0,
+                    'pending_rows' => 0,
+                    'errors_json' => [],
+                ])->save();
+            } catch (UniqueConstraintViolationException) {
+                $winning = AttendanceImportBatch::withoutGlobalScopes()
+                    ->where('company_id', $period->company_id)
+                    ->where('active_dedupe_key', $originalFileHash)
+                    ->whereNull('voided_at')
+                    ->first();
+
+                if ($winning !== null) {
+                    throw $this->duplicateFileException($winning);
+                }
+
+                throw ValidationException::withMessages([
+                    'file' => "این فایل عیناً قبلاً در دورهٔ {$period->label()} وارد شده است. برای جلوگیری از تکرار، دوباره ذخیره نشد.",
+                ]);
+            }
+
+            $employees = $context['employees'];
+            $calendar = $context['snapshot'];
+            $leaveDatesByEmployee = $context['leave_dates'];
+            $timezone = $context['timezone'];
 
             $errors = [];
             $accepted = 0;
@@ -126,7 +184,15 @@ class AttendanceImportService
             $validRows = [];
 
             foreach ($rows as $row) {
-                $validated = $this->validateRow($row, $period, $employees, $seenHashes, $timezone);
+                $validated = $this->validateNormalizedRow(
+                    $period,
+                    $row,
+                    $employees,
+                    $calendar,
+                    $seenHashes,
+                    $timezone,
+                    $leaveDatesByEmployee,
+                );
 
                 if (isset($validated['error'])) {
                     $errors[] = [
@@ -155,6 +221,7 @@ class AttendanceImportService
             $existingHashes = AttendancePunch::withoutGlobalScopes()
                 ->where('company_id', $period->company_id)
                 ->whereIn('source_hash', $allHashes)
+                ->whereIn('attendance_import_batch_id', $this->activeBatchIdsQuery($period->company_id))
                 ->pluck('source_hash')
                 ->flip();
 
@@ -162,24 +229,27 @@ class AttendanceImportService
             // source hash. A later corrected import can therefore have a
             // different hash for the same real punch, so compare the semantic
             // identity too (employee + UTC instant + direction).
-            $dates = collect($validRows)->pluck('work_date')->unique()->values()->all();
+            $employeeIds = collect($validRows)
+                ->pluck('employee_id')
+                ->filter(static fn ($id): bool => $id !== null)
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
             $existingSemantic = collect();
 
-            if ($dates !== []) {
+            if ($employeeIds !== []) {
                 $existingSemantic = AttendancePunch::withoutGlobalScopes()
                     ->where('company_id', $period->company_id)
                     ->where('status', 'accepted')
                     ->whereNotNull('employee_id')
-                    ->where(function ($query) use ($dates): void {
-                        foreach ($dates as $date) {
-                            $query->orWhereDate('work_date', $date);
-                        }
-                    })
-                    ->get(['employee_id', 'work_date', 'punch_at', 'direction'])
+                    ->whereIn('employee_id', $employeeIds)
+                    ->whereIn('attendance_import_batch_id', $this->activeBatchIdsQuery($period->company_id))
+                    ->get(['employee_id', 'punch_at', 'direction'])
                     ->keyBy(fn (AttendancePunch $punch): string => $this->punchKey(
-                        $punch->employee_id,
-                        $punch->punch_at->format('Y-m-d H:i:s'),
-                        $punch->direction,
+                        (int) $punch->employee_id,
+                        $punch->punch_at->utc()->format('Y-m-d H:i:s'),
+                        (string) $punch->direction,
                     ));
             }
 
@@ -194,7 +264,7 @@ class AttendanceImportService
                 if (! $hasDuplicate && $validated['employee_id'] !== null) {
                     foreach ($validated['punches'] as $punch) {
                         $key = $this->punchKey(
-                            $validated['employee_id'],
+                            (int) $validated['employee_id'],
                             $punch['at'],
                             $punch['direction'],
                         );
@@ -220,18 +290,30 @@ class AttendanceImportService
 
                 $status = $validated['employee_id'] === null ? 'pending' : 'accepted';
 
-                foreach ($validated['punches'] as $punch) {
-                    AttendancePunch::withoutGlobalScopes()->create([
-                        'company_id' => $period->company_id,
-                        'attendance_import_batch_id' => $batch->id,
-                        'employee_id' => $validated['employee_id'],
-                        'employee_no_raw' => $validated['employee_no'],
-                        'work_date' => $validated['work_date'],
-                        'punch_at' => $punch['at'],
-                        'direction' => $punch['direction'],
-                        'source_hash' => $punch['hash'],
-                        'status' => $status,
-                        'row_number' => $row['line'],
+                try {
+                    foreach ($validated['punches'] as $punch) {
+                        $activePunchKey = $status === 'accepted'
+                            ? hash('sha256', (int) $validated['employee_id'].'|'.$punch['at'].'|'.$punch['direction'])
+                            : null;
+                        $punchModel = new AttendancePunch;
+                        $punchModel->forceFill([
+                            'company_id' => $period->company_id,
+                            'attendance_import_batch_id' => $batch->id,
+                            'employee_id' => $validated['employee_id'],
+                            'employee_no_raw' => $validated['employee_no'],
+                            'work_date' => $validated['work_date'],
+                            'punch_at' => $punch['at'],
+                            'direction' => $punch['direction'],
+                            'source_hash' => $punch['hash'],
+                            'active_source_key' => $punch['hash'],
+                            'active_punch_key' => $activePunchKey,
+                            'status' => $status,
+                            'row_number' => $row['line'],
+                        ])->save();
+                    }
+                } catch (UniqueConstraintViolationException) {
+                    throw ValidationException::withMessages([
+                        'file' => 'این تردد قبلاً برای این کارمند در همین تاریخ و ساعت ثبت شده است.',
                     ]);
                 }
 
@@ -240,7 +322,7 @@ class AttendanceImportService
 
                     foreach ($validated['punches'] as $punch) {
                         $seenSemantic[$this->punchKey(
-                            $validated['employee_id'],
+                            (int) $validated['employee_id'],
                             $punch['at'],
                             $punch['direction'],
                         )] = true;
@@ -278,11 +360,52 @@ class AttendanceImportService
                     'accepted_rows' => $accepted,
                     'rejected_rows' => $rejected,
                     'pending_rows' => $pending,
+                    'file_hash' => $fileHash,
+                    'original_file_hash' => $originalFileHash,
+                    'source_preview_id' => $sourcePreviewId,
+                    'mapping_json' => $mapping,
                 ],
             );
 
             return $batch->fresh();
         });
+    }
+
+    /**
+     * Shared validation inputs for the importer and preview.
+     *
+     * @return array{
+     *     snapshot: array<string, mixed>,
+     *     employees: Collection<string, Employee>,
+     *     leave_dates: array<int, list<string>>,
+     *     timezone: string
+     * }
+     */
+    public function validationContext(PayPeriod $period): array
+    {
+        $snapshot = $this->snapshots->snapshotForPeriod($period);
+        $employees = Employee::withoutGlobalScopes()
+            ->where('company_id', $period->company_id)
+            ->get(['id', 'employee_no', 'status', 'hire_date', 'termination_date'])
+            ->keyBy(fn (Employee $employee): string => mb_strtolower((string) $employee->employee_no));
+        $leaveDates = [];
+
+        foreach ($employees as $employee) {
+            $leaveDates[(int) $employee->id] = $this->snapshots->approvedLeaveDatesForPeriod(
+                $period,
+                (int) $employee->id,
+                null,
+                null,
+                $snapshot,
+            );
+        }
+
+        return [
+            'snapshot' => $snapshot,
+            'employees' => $employees,
+            'leave_dates' => $leaveDates,
+            'timezone' => $period->company?->timezone ?? config('app.timezone'),
+        ];
     }
 
     /**
@@ -306,6 +429,8 @@ class AttendanceImportService
                 ->lockForUpdate()
                 ->findOrFail($batch->pay_period_id);
 
+            $this->snapshots->assertNoLockedPayrollRun($period);
+
             if ($batch->isVoided()) {
                 throw ValidationException::withMessages([
                     'reason' => 'فایل این تردد باطل شده است و اصلاح آن مجاز نیست.',
@@ -325,6 +450,7 @@ class AttendanceImportService
             }
 
             $oldEmployeeId = $punch->employee_id;
+            $activePunchKey = null;
 
             if ($action === 'assign') {
                 $employee = Employee::withoutGlobalScopes()
@@ -337,14 +463,48 @@ class AttendanceImportService
                     ]);
                 }
 
+                if (! $this->employees->isActiveOn($employee, $punch->work_date)) {
+                    throw ValidationException::withMessages([
+                        'employee_id' => 'کارمند انتخاب‌شده در این تاریخ فعال یا در بازهٔ استخدام نیست.',
+                    ]);
+                }
+
+                try {
+                    $snapshot = $this->snapshots->snapshotForPeriod($period);
+                } catch (WorkweekNotConfigured) {
+                    $snapshot = null;
+                }
+
+                if ($snapshot === null || ! $this->calculator->isWorkingDayIn($snapshot, $punch->work_date)) {
+                    throw ValidationException::withMessages([
+                        'reason' => 'تاریخ این تردد روز کاری شرکت نیست.',
+                    ]);
+                }
+
+                $punchDate = $punch->work_date->toDateString();
+                $leaveDates = $this->snapshots->approvedLeaveDatesForPeriod(
+                    $period,
+                    (int) $employee->id,
+                    null,
+                    null,
+                    $snapshot,
+                );
+
+                if (in_array($punchDate, $leaveDates, true)) {
+                    throw ValidationException::withMessages([
+                        'reason' => 'این کارمند در این تاریخ مرخصی تأییدشده دارد.',
+                    ]);
+                }
+
+                $punchAtUtc = $punch->punch_at->utc()->format('Y-m-d H:i:s');
                 $duplicate = AttendancePunch::withoutGlobalScopes()
                     ->where('company_id', $punch->company_id)
                     ->where('employee_id', $employee->id)
-                    ->where('work_date', $punch->work_date->toDateString())
+                    ->where('punch_at', $punchAtUtc)
                     ->where('direction', $punch->direction)
-                    ->where('punch_at', $punch->punch_at)
                     ->where('status', 'accepted')
                     ->whereKeyNot($punch->id)
+                    ->whereIn('attendance_import_batch_id', $this->activeBatchIdsQuery((int) $punch->company_id))
                     ->exists();
 
                 if ($duplicate) {
@@ -355,6 +515,7 @@ class AttendanceImportService
 
                 $punch->employee_id = $employee->id;
                 $punch->status = 'accepted';
+                $activePunchKey = hash('sha256', $employee->id.'|'.$punchAtUtc.'|'.$punch->direction);
             } elseif ($action === 'exclude') {
                 $punch->employee_id = null;
                 $punch->status = 'excluded';
@@ -372,7 +533,15 @@ class AttendanceImportService
             $punch->resolved_by = $actor->id;
             $punch->resolved_at = now();
             $punch->resolution_reason = $reason;
-            $punch->save();
+            $punch->active_punch_key = $activePunchKey;
+
+            try {
+                $punch->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'employee_id' => 'برای این کارمند در همین تاریخ و ساعت، تردد مشابهی ثبت شده است.',
+                ]);
+            }
 
             if ($oldEmployeeId !== null) {
                 $this->rebuildDay($punch->company_id, (int) $oldEmployeeId, $punch->work_date->toDateString());
@@ -415,6 +584,8 @@ class AttendanceImportService
                 ->lockForUpdate()
                 ->findOrFail($batch->pay_period_id);
 
+            $this->snapshots->assertNoLockedPayrollRun($period);
+
             if ($batch->isVoided()) {
                 throw ValidationException::withMessages([
                     'reason' => 'این فایل قبلاً باطل شده است و دوباره قابل ابطال نیست.',
@@ -439,7 +610,15 @@ class AttendanceImportService
             $batch->voided_at = now();
             $batch->voided_by = $actor->id;
             $batch->void_reason = $reason;
+            $batch->active_dedupe_key = null;
             $batch->save();
+
+            AttendancePunch::withoutGlobalScopes()
+                ->where('attendance_import_batch_id', $batch->id)
+                ->update([
+                    'active_source_key' => null,
+                    'active_punch_key' => null,
+                ]);
 
             foreach ($affected as $key) {
                 [$employeeId, $workDate] = explode('|', (string) $key, 2);
@@ -455,6 +634,7 @@ class AttendanceImportService
                 after: [
                     'voided_at' => $batch->voided_at->toIso8601String(),
                     'original_name' => $batch->original_name,
+                    'original_file_hash' => $batch->original_file_hash,
                 ],
                 reason: $reason,
             );
@@ -480,6 +660,8 @@ class AttendanceImportService
             $period = PayPeriod::withoutGlobalScopes()
                 ->lockForUpdate()
                 ->findOrFail($period->id);
+
+            $this->snapshots->assertNoLockedPayrollRun($period);
 
             $day = AttendanceDay::withoutGlobalScopes()
                 ->lockForUpdate()
@@ -545,10 +727,11 @@ class AttendanceImportService
                 'corrected_by' => $actor->id,
             ]);
 
-            $day->fill([
+            $day->forceFill([
                 'first_in_at' => $firstUtc,
                 'last_out_at' => $lastUtc,
                 'status' => 'complete',
+                'source' => 'corrected',
                 'attendance_day_correction_id' => $correction->id,
             ])->save();
 
@@ -573,10 +756,7 @@ class AttendanceImportService
 
     public function rebuildDay(int $companyId, int $employeeId, string $workDate): void
     {
-        $activeBatches = AttendanceImportBatch::withoutGlobalScopes()
-            ->where('company_id', $companyId)
-            ->whereNull('voided_at')
-            ->select('id');
+        $activeBatches = $this->activeBatchIdsQuery($companyId);
 
         $punches = AttendancePunch::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -589,6 +769,7 @@ class AttendanceImportService
             ->get();
 
         $day = AttendanceDay::withoutGlobalScopes()
+            ->where('company_id', $companyId)
             ->where('employee_id', $employeeId)
             ->whereDate('work_date', $workDate)
             ->first();
@@ -599,11 +780,25 @@ class AttendanceImportService
 
         if ($punches->isEmpty() && $correction === null) {
             if ($day !== null) {
+                $before = $this->dayAuditPayload($day);
+                $dayId = $day->id;
                 $day->delete();
+
+                AuditLog::record(
+                    action: 'attendance.day_rebuilt',
+                    entityType: AttendanceDay::class,
+                    entityId: $dayId,
+                    companyId: $companyId,
+                    before: $before,
+                    after: null,
+                );
             }
 
             return;
         }
+
+        $creating = $day === null;
+        $before = $creating ? null : $this->dayAuditPayload($day);
 
         if ($day === null) {
             $day = new AttendanceDay([
@@ -630,14 +825,62 @@ class AttendanceImportService
                 : 'incomplete';
         }
 
-        $day->fill([
+        $day->forceFill([
             'company_id' => $companyId,
             'first_in_at' => $firstInAt,
             'last_out_at' => $lastOutAt,
             'punch_count' => $punches->count(),
             'status' => $status,
+            'source' => $correction !== null ? 'corrected' : 'imported',
             'attendance_day_correction_id' => $correction?->id,
         ])->save();
+
+        AuditLog::record(
+            action: 'attendance.day_rebuilt',
+            entityType: AttendanceDay::class,
+            entityId: $day->id,
+            companyId: $companyId,
+            before: $before,
+            after: $this->dayAuditPayload($day),
+        );
+    }
+
+    /**
+     * @return array{employee_id: int, work_date: ?string, status: ?string, source: string, punch_count: int, attendance_day_correction_id: ?int}
+     */
+    private function dayAuditPayload(AttendanceDay $day): array
+    {
+        return [
+            'employee_id' => (int) $day->employee_id,
+            'work_date' => $day->work_date?->toDateString(),
+            'status' => $day->status,
+            'source' => (string) ($day->source ?? 'imported'),
+            'punch_count' => (int) $day->punch_count,
+            'attendance_day_correction_id' => $day->attendance_day_correction_id === null
+                ? null
+                : (int) $day->attendance_day_correction_id,
+        ];
+    }
+
+    /**
+     * @return Builder<AttendanceImportBatch>
+     */
+    private function activeBatchIdsQuery(int $companyId): mixed
+    {
+        return AttendanceImportBatch::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereNull('voided_at')
+            ->select('id');
+    }
+
+    private function duplicateFileException(AttendanceImportBatch $batch): ValidationException
+    {
+        $duplicatePeriod = PayPeriod::withoutGlobalScopes()->find($batch->pay_period_id);
+        $periodLabel = $duplicatePeriod?->label() ?? 'دورهٔ دیگر';
+
+        return ValidationException::withMessages([
+            'file' => "این فایل عیناً قبلاً در دورهٔ {$periodLabel} وارد شده است. برای جلوگیری از تکرار، دوباره ذخیره نشد.",
+        ]);
     }
 
     /**
@@ -724,22 +967,35 @@ class AttendanceImportService
     }
 
     /**
-     * @param  array{line: int, employee_no: string, work_date: string, check_in: string, check_out: string}  $row
+     * Shared row validation for direct import and preview validation.
+     *
+     * @param  array<string, mixed>  $row
      * @param  Collection<string, Employee>  $employees
+     * @param  array<string, mixed>  $calendar
      * @param  array<string, true>  $seenHashes
+     * @param  array<int, list<string>>|null  $leaveDatesByEmployee
      * @return array<string, mixed>
      */
-    private function validateRow(array $row, PayPeriod $period, Collection $employees, array &$seenHashes, string $timezone): array
-    {
-        if ($row['employee_no'] === '') {
+    public function validateNormalizedRow(
+        PayPeriod $period,
+        array $row,
+        Collection $employees,
+        array $calendar,
+        array &$seenHashes,
+        string $timezone,
+        ?array $leaveDatesByEmployee = null,
+    ): array {
+        $employeeNo = trim(Jalali::toLatinDigits((string) ($row['employee_no'] ?? '')));
+
+        if ($employeeNo === '') {
             return ['error' => 'شمارهٔ کارمندی خالی است.'];
         }
 
-        if (mb_strlen($row['employee_no']) > 40) {
+        if (mb_strlen($employeeNo) > 40) {
             return ['error' => 'شمارهٔ کارمندی نمی‌تواند بیش از ۴۰ نویسه باشد.'];
         }
 
-        $workDate = Jalali::parseDate($row['work_date']);
+        $workDate = Jalali::parseDate((string) ($row['work_date'] ?? ''));
 
         if ($workDate === null) {
             return ['error' => 'تاریخ کارکرد شمسی معتبر نیست؛ قالب درست: ۱۴۰۵/۰۹/۰۱.'];
@@ -751,7 +1007,7 @@ class AttendanceImportService
             return ['error' => 'تاریخ کارکرد خارج از بازهٔ این دوره است.'];
         }
 
-        $checkIn = $this->parseTime($row['check_in']);
+        $checkIn = $this->parseTime((string) ($row['check_in'] ?? ''));
 
         if ($checkIn === null) {
             return ['error' => 'ساعت ورود معتبر نیست؛ قالب درست: 08:00.'];
@@ -759,9 +1015,10 @@ class AttendanceImportService
 
         $checkOut = null;
         $outDate = $date;
+        $rawCheckOut = trim((string) ($row['check_out'] ?? ''));
 
-        if ($row['check_out'] !== '') {
-            $checkOut = $this->parseTime($row['check_out']);
+        if ($rawCheckOut !== '') {
+            $checkOut = $this->parseTime($rawCheckOut);
 
             if ($checkOut === null) {
                 return ['error' => 'ساعت خروج معتبر نیست؛ قالب درست: 17:00.'];
@@ -778,7 +1035,23 @@ class AttendanceImportService
             }
         }
 
-        $employee = $employees->get(mb_strtolower($row['employee_no']));
+        $employee = $employees->get(mb_strtolower($employeeNo));
+
+        if ($employee !== null
+            && ! $this->employees->isActiveOn($employee, CarbonImmutable::parse($date))) {
+            return ['error' => 'کارمند در تاریخ کارکرد فعال یا در بازهٔ استخدام نیست.'];
+        }
+
+        if (! $this->calculator->isWorkingDayIn($calendar, CarbonImmutable::parse($date))) {
+            return ['error' => 'تاریخ کارکرد باید روز کاری شرکت باشد؛ تعطیلی هفتگی یا تعطیلات را بررسی کنید.'];
+        }
+
+        if ($employee !== null
+            && $leaveDatesByEmployee !== null
+            && in_array($date, $leaveDatesByEmployee[(int) $employee->id] ?? [], true)) {
+            return ['error' => 'برای این کارمند در این تاریخ مرخصی تأییدشده ثبت شده است.'];
+        }
+
         $hashes = [];
         $punches = [];
         $directions = [['direction' => 'in', 'date' => $date, 'time' => $checkIn]];
@@ -790,7 +1063,7 @@ class AttendanceImportService
         foreach ($directions as $punch) {
             $hash = $this->punchHash(
                 $period->company_id,
-                $row['employee_no'],
+                $employeeNo,
                 $punch['date'],
                 $punch['time'],
                 $punch['direction'],
@@ -810,10 +1083,12 @@ class AttendanceImportService
             ];
         }
 
+        $row['employee_no'] = $employeeNo;
+
         return [
             'row' => $row,
             'employee_id' => $employee?->id,
-            'employee_no' => $row['employee_no'],
+            'employee_no' => $employeeNo,
             'work_date' => $date,
             'hashes' => $hashes,
             'punches' => $punches,

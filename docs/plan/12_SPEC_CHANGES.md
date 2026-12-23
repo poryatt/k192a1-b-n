@@ -2,6 +2,13 @@
 
 Builder-found contradictions and integrator corrections, newest first. Each entry records what changed, why (with evidence), and affected slices. Specs remain law; only the listed corrections were applied.
 
+## 2026-12-23 · S05 build correction
+
+### 1. Demo attendance seeder configures a synthetic workweek before importing
+- **What:** `database/seeders/Demo/TimeDemoSeeder.php` (S05-owned S00 handoff per `06_OWNERSHIP_MAP.md`) now writes seven all-working `WorkweekDay` rows for the demo company before `AttendanceImportService::importContents`. This is a visible synthetic demo fixture, not a real workweek rule, and it matches the existing `AttendanceCalendarLeaveTest`/`AttendancePreviewTest` calendar-neutral fixtures.
+- **Why/evidence:** S05 §2/§14/§15 mark the seeder KEEP/not re-edited and limit app files to 12, while §6 rule 7 requires a configured calendar for every import (fail-closed, unchanged) and §16 requires `artisan migrate:fresh --seed` to complete on clean SQLite. Without a demo workweek the seed, `ContractCompensationTest::test_contract_demo_seeder_routes_synthetic_rows_through_services_and_is_idempotent`, and two `ParallelSafetyTest` demo-seeder tests fail with `WorkweekNotConfigured` for company 1. No rule or fail-closed behavior was changed; S05 touches this 13th owned handoff file only to keep its existing demo fixture executable.
+- **Affected:** S05; future demo-seeder handoff slices should treat the owned handoff as executable fixture code.
+
 ## 2026-12-22 · S01 build clarifications
 
 ### 1. Login limiter key: per normalized account across IPs plus the route per-IP throttle

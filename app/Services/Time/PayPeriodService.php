@@ -2,35 +2,55 @@
 
 namespace App\Services\Time;
 
+use App\Exceptions\Time\WorkweekNotConfigured;
 use App\Models\AuditLog;
 use App\Models\PayPeriod;
 use App\Support\Jalali;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PayPeriodService
 {
-    public function __construct(private readonly AttendancePreflight $preflight) {}
+    public function __construct(
+        private readonly AttendancePreflight $preflight,
+        private readonly CalendarSnapshotService $snapshots,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
      */
     public function create(int $companyId, array $data): PayPeriod
     {
-        [$start, $end] = Jalali::monthBounds(
-            (int) $data['year_jalali'],
-            (int) $data['month_jalali'],
-        );
+        $year = (int) $data['year_jalali'];
+        $month = (int) $data['month_jalali'];
+        [$start, $end] = Jalali::monthBounds($year, $month);
 
-        return DB::transaction(function () use ($data, $companyId, $start, $end): PayPeriod {
-            $period = PayPeriod::create([
-                'company_id' => $companyId,
-                'year_jalali' => (int) $data['year_jalali'],
-                'month_jalali' => (int) $data['month_jalali'],
-                'start_date' => $start,
-                'end_date' => $end,
-                'status' => 'open',
-            ]);
+        return DB::transaction(function () use ($companyId, $start, $end, $year, $month): PayPeriod {
+            try {
+                $period = PayPeriod::create([
+                    'company_id' => $companyId,
+                    'year_jalali' => $year,
+                    'month_jalali' => $month,
+                    'start_date' => $start,
+                    'end_date' => $end,
+                    'status' => 'open',
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                $label = Jalali::monthLabel($year, $month);
+
+                throw ValidationException::withMessages([
+                    'month_jalali' => "دورهٔ {$label} قبلاً ساخته شده است.",
+                ]);
+            }
+
+            $snapshot = null;
+
+            try {
+                $snapshot = $this->snapshots->ensurePeriodSnapshot($period);
+            } catch (WorkweekNotConfigured) {
+                $snapshot = null;
+            }
 
             AuditLog::record(
                 action: 'attendance.period_created',
@@ -43,6 +63,8 @@ final class PayPeriodService
                     'start_date' => $start,
                     'end_date' => $end,
                     'status' => 'open',
+                    'working_days' => $snapshot === null ? null : $period->getAttribute('working_days'),
+                    'calendar_checksum' => $snapshot['checksum'] ?? null,
                 ],
             );
 
@@ -79,13 +101,29 @@ final class PayPeriodService
             $period->status = 'closed';
             $period->save();
 
+            $calendarChecksum = null;
+            $workingDays = null;
+
+            try {
+                $snapshot = $this->snapshots->snapshotForPeriod($period);
+                $calendarChecksum = $snapshot['checksum'] ?? null;
+                $workingDays = $this->snapshots->workingDaysForPeriod($period);
+            } catch (WorkweekNotConfigured) {
+                $calendarChecksum = null;
+                $workingDays = null;
+            }
+
             AuditLog::record(
                 action: 'attendance.period_closed',
                 entityType: PayPeriod::class,
                 entityId: $period->id,
                 companyId: $period->company_id,
                 before: ['status' => 'open'],
-                after: ['status' => 'closed'],
+                after: [
+                    'status' => 'closed',
+                    'working_days' => $workingDays,
+                    'calendar_checksum' => $calendarChecksum,
+                ],
             );
 
             return $period;
@@ -98,6 +136,8 @@ final class PayPeriodService
             $period = PayPeriod::withoutGlobalScopes()
                 ->lockForUpdate()
                 ->findOrFail($period->id);
+
+            $this->snapshots->assertNoLockedPayrollRun($period);
 
             if ($period->isOpen()) {
                 throw ValidationException::withMessages([

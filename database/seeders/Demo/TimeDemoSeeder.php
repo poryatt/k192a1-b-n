@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\PayPeriod;
 use App\Models\User;
+use App\Models\WorkweekDay;
 use App\Services\Time\AttendanceImportService;
 use App\Support\Jalali;
 use Illuminate\Database\Seeder;
@@ -21,6 +22,15 @@ class TimeDemoSeeder extends Seeder
             ->where('company_id', $company->id)
             ->where('email', 'owner@kabin.test')
             ->firstOrFail();
+
+        // Synthetic demo calendar: every weekday is working so the made-up demo
+        // rows stay calendar-neutral; this is not a real workweek rule.
+        foreach (range(0, 6) as $weekday) {
+            WorkweekDay::withoutGlobalScopes()->updateOrCreate(
+                ['company_id' => $company->id, 'weekday' => $weekday],
+                ['is_working' => true],
+            );
+        }
 
         // Synthetic attendance for a completed month. Times and days are made up
         // demo values, not a real shift calendar and not a legal rule.

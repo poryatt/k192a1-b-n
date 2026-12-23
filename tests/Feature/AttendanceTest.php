@@ -7,6 +7,7 @@ use App\Models\AttendanceImportBatch;
 use App\Models\AttendancePunch;
 use App\Models\Company;
 use App\Models\PayPeriod;
+use App\Models\WorkweekDay;
 use App\Services\Time\AttendancePreflight;
 use App\Support\Jalali;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +23,21 @@ class AttendanceTest extends TestCase
     {
         parent::setUp();
         $this->seedRoles();
+    }
+
+    protected function makeCompany(array $attributes = []): Company
+    {
+        $company = Company::factory()->create($attributes);
+
+        foreach (range(0, 6) as $weekday) {
+            WorkweekDay::withoutGlobalScopes()->create([
+                'company_id' => $company->id,
+                'weekday' => $weekday,
+                'is_working' => true,
+            ]);
+        }
+
+        return $company;
     }
 
     private function makePeriod(Company $company, int $year = 1405, int $month = 9): PayPeriod

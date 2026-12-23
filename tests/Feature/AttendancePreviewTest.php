@@ -9,6 +9,7 @@ use App\Models\AttendancePunch;
 use App\Models\Company;
 use App\Models\PayPeriod;
 use App\Models\User;
+use App\Models\WorkweekDay;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,21 @@ class AttendancePreviewTest extends TestCase
         $this->assertSame(storage_path('app/private'), config('filesystems.disks.local.root'));
         Storage::fake('local');
         Storage::fake('public');
+    }
+
+    protected function makeCompany(array $attributes = []): Company
+    {
+        $company = Company::factory()->create($attributes);
+
+        foreach (range(0, 6) as $weekday) {
+            WorkweekDay::withoutGlobalScopes()->create([
+                'company_id' => $company->id,
+                'weekday' => $weekday,
+                'is_working' => true,
+            ]);
+        }
+
+        return $company;
     }
 
     private function makePeriod(Company $company, int $year = 1405, int $month = 9, string $status = 'open'): PayPeriod
@@ -584,13 +600,17 @@ class AttendancePreviewTest extends TestCase
         $fileHash = hash('sha256', $contents);
 
         // An identical file in another tenant must not trigger this company's warning.
-        AttendanceImportBatch::withoutGlobalScopes()->create([
+        $otherBatch = AttendanceImportBatch::withoutGlobalScopes()->create([
             'company_id' => $otherCompany->id,
             'pay_period_id' => $otherPeriod->id,
             'original_name' => 'other-tenant.csv',
             'file_hash' => $fileHash,
             'total_rows' => 1,
         ]);
+        $otherBatch->forceFill([
+            'original_file_hash' => $fileHash,
+            'active_dedupe_key' => $fileHash,
+        ])->save();
 
         $this->preview($hr, $period, $contents)->assertSessionHasNoErrors();
         $preview = AttendanceImportPreview::withoutGlobalScopes()->sole();
@@ -603,7 +623,7 @@ class AttendancePreviewTest extends TestCase
 
         $this->assertSame(1, AttendanceImportBatch::withoutGlobalScopes()->count());
 
-        AttendanceImportBatch::withoutGlobalScopes()->create([
+        $ownBatch = AttendanceImportBatch::withoutGlobalScopes()->create([
             'company_id' => $company->id,
             'pay_period_id' => $period->id,
             'imported_by' => $hr->id,
@@ -612,6 +632,10 @@ class AttendancePreviewTest extends TestCase
             'total_rows' => 1,
             'accepted_rows' => 1,
         ]);
+        $ownBatch->forceFill([
+            'original_file_hash' => $fileHash,
+            'active_dedupe_key' => $fileHash,
+        ])->save();
 
         $this->actingAs($hr)
             ->get(route('attendance.import.preview.show', $preview))
@@ -646,8 +670,12 @@ class AttendancePreviewTest extends TestCase
             'total_rows' => 1,
             'accepted_rows' => 1,
         ]);
+        $batch->forceFill([
+            'original_file_hash' => hash('sha256', 'earlier-file'),
+            'active_dedupe_key' => hash('sha256', 'earlier-file'),
+        ])->save();
 
-        AttendancePunch::withoutGlobalScopes()->create([
+        $punch = AttendancePunch::withoutGlobalScopes()->create([
             'company_id' => $company->id,
             'attendance_import_batch_id' => $batch->id,
             'employee_id' => $employee->id,
@@ -659,6 +687,10 @@ class AttendancePreviewTest extends TestCase
             'status' => 'accepted',
             'row_number' => 2,
         ]);
+        $punch->forceFill([
+            'active_source_key' => hash('sha256', 'prior-source-hash'),
+            'active_punch_key' => hash('sha256', $employee->id.'|'.$punchAt->utc()->format('Y-m-d H:i:s').'|in'),
+        ])->save();
 
         $this->preview($hr, $period, $this->csv(
             "EMP-1001,1405/09/02,08:00,17:00\n".

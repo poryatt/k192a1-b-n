@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\LeaveEntry;
 use App\Models\LeaveType;
+use App\Models\PayPeriod;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,12 +19,16 @@ use Illuminate\Validation\ValidationException;
 /**
  * Leave type/entry rules on top of the company working-day calculator.
  *
- * No legal paid/unpaid, carry-over or entitlement rule lives here. Leave does
- * not mutate attendance punches in W1; that coupling is deferred.
+ * No legal paid/unpaid, carry-over or entitlement rule lives here. Leave
+ * entries snapshot the company calendar so attendance coupling stays
+ * reproducible even after later calendar edits.
  */
 class LeaveService
 {
-    public function __construct(private readonly WorkingDayCalculator $calculator) {}
+    public function __construct(
+        private readonly WorkingDayCalculator $calculator,
+        private readonly CalendarSnapshotService $snapshots,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -80,9 +85,11 @@ class LeaveService
         $startsOn = CarbonImmutable::parse((string) $data['starts_on']);
         $endsOn = CarbonImmutable::parse((string) $data['ends_on']);
         $employeeId = (int) $data['employee_id'];
-        $workingDays = $this->calculateWorkingDays($company, $startsOn, $endsOn);
 
-        return DB::transaction(function () use ($company, $data, $startsOn, $endsOn, $employeeId, $workingDays): LeaveEntry {
+        return DB::transaction(function () use ($company, $data, $startsOn, $endsOn, $employeeId): LeaveEntry {
+            $this->assertNoLockedPayrollForRange($company->id, $startsOn, $endsOn);
+            [$snapshot, $workingDays] = $this->resolveSnapshotAndWorkingDays($company, $startsOn, $endsOn);
+
             // Serialize per employee so concurrent requests cannot both pass
             // the overlap check on engines that support row locks.
             Employee::query()
@@ -94,7 +101,7 @@ class LeaveService
 
             $this->assertNoOverlap($company, $employeeId, $startsOn, $endsOn);
 
-            $entry = LeaveEntry::create([
+            $entry = new LeaveEntry([
                 'company_id' => $company->id,
                 'employee_id' => $employeeId,
                 'leave_type_id' => (int) $data['leave_type_id'],
@@ -104,6 +111,10 @@ class LeaveService
                 'status' => LeaveEntry::PENDING,
                 'reason' => $data['reason'] ?? null,
             ]);
+            $entry->forceFill([
+                'calendar_snapshot_json' => $this->encodeSnapshot($snapshot),
+            ]);
+            $entry->save();
 
             AuditLog::record(
                 action: 'leave.entry_created',
@@ -125,10 +136,14 @@ class LeaveService
         $company = Company::query()->findOrFail($entry->company_id);
         $startsOn = CarbonImmutable::parse((string) $data['starts_on']);
         $endsOn = CarbonImmutable::parse((string) $data['ends_on']);
-        $workingDays = $this->calculateWorkingDays($company, $startsOn, $endsOn);
 
-        return DB::transaction(function () use ($entry, $company, $data, $startsOn, $endsOn, $workingDays): LeaveEntry {
+        return DB::transaction(function () use ($entry, $company, $data, $startsOn, $endsOn): LeaveEntry {
             $locked = $this->lockEntry($entry);
+
+            $this->assertNoLockedPayrollForRange($company->id, $locked->starts_on, $locked->ends_on);
+            $this->assertNoLockedPayrollForRange($company->id, $startsOn, $endsOn);
+
+            [$snapshot, $workingDays] = $this->resolveSnapshotAndWorkingDays($company, $startsOn, $endsOn);
 
             if ($locked->status !== LeaveEntry::PENDING) {
                 throw ValidationException::withMessages([
@@ -146,6 +161,7 @@ class LeaveService
                 'ends_on' => $endsOn->toDateString(),
                 'working_days' => $workingDays,
                 'reason' => $data['reason'] ?? null,
+                'calendar_snapshot_json' => $this->encodeSnapshot($snapshot),
             ])->save();
 
             AuditLog::record(
@@ -175,6 +191,7 @@ class LeaveService
     {
         return DB::transaction(function () use ($entry, $reason): LeaveEntry {
             $locked = $this->lockEntry($entry);
+            $this->assertNoLockedPayrollForRange($locked->company_id, $locked->starts_on, $locked->ends_on);
 
             if (! in_array($locked->status, [LeaveEntry::PENDING, LeaveEntry::APPROVED], true)) {
                 throw ValidationException::withMessages([
@@ -206,6 +223,7 @@ class LeaveService
 
         return DB::transaction(function () use ($entry, $status, $action): LeaveEntry {
             $locked = $this->lockEntry($entry);
+            $this->assertNoLockedPayrollForRange($locked->company_id, $locked->starts_on, $locked->ends_on);
 
             if ($locked->status !== LeaveEntry::PENDING) {
                 throw ValidationException::withMessages([
@@ -244,13 +262,17 @@ class LeaveService
             ->firstOrFail();
     }
 
-    private function calculateWorkingDays(
+    /**
+     * @return array{0: array<string, mixed>, 1: int}
+     */
+    private function resolveSnapshotAndWorkingDays(
         Company $company,
         CarbonInterface $startsOn,
         CarbonInterface $endsOn,
-    ): int {
+    ): array {
         try {
-            $workingDays = $this->calculator->workingDaysBetween($company, $startsOn, $endsOn);
+            $snapshot = $this->snapshots->snapshot($company);
+            $workingDays = $this->calculator->workingDaysBetweenIn($snapshot, $startsOn, $endsOn);
         } catch (InvalidWorkingDayRange|WorkweekNotConfigured $exception) {
             throw ValidationException::withMessages([
                 'ends_on' => $exception->getMessage(),
@@ -263,7 +285,51 @@ class LeaveService
             ]);
         }
 
-        return $workingDays;
+        return [$snapshot, $workingDays];
+    }
+
+    private function assertNoLockedPayrollForRange(
+        int $companyId,
+        CarbonInterface $from,
+        CarbonInterface $to,
+    ): void {
+        $fromDate = CarbonImmutable::instance($from)->toDateString();
+        $toDate = CarbonImmutable::instance($to)->toDateString();
+
+        $periods = PayPeriod::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereDate('start_date', '<=', $toDate)
+            ->whereDate('end_date', '>=', $fromDate)
+            ->get();
+
+        foreach ($periods as $period) {
+            $this->snapshots->assertNoLockedPayrollRun($period);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function encodeSnapshot(array $snapshot): string
+    {
+        return json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+    }
+
+    private function snapshotChecksum(LeaveEntry $entry): ?string
+    {
+        $raw = $entry->getAttribute('calendar_snapshot_json');
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded) || ! isset($decoded['checksum']) || ! is_string($decoded['checksum'])) {
+            return null;
+        }
+
+        return $decoded['checksum'];
     }
 
     private function assertNoOverlap(
@@ -307,6 +373,7 @@ class LeaveService
             'reason' => $entry->reason,
             'decided_by' => $entry->decided_by,
             'decided_at' => $entry->decided_at?->toIso8601String(),
+            'calendar_checksum' => $this->snapshotChecksum($entry),
         ];
     }
 }

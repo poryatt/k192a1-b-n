@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * Append-only accepted-day correction. The latest correction is applied to the
@@ -24,6 +25,17 @@ class AttendanceDayCorrection extends Model
         'reason',
         'corrected_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $correction): void {
+            throw new LogicException('اصلاح روز کارکرد فقط افزودنی است و قابل ویرایش یا حذف نیست.');
+        });
+
+        static::deleting(function (self $correction): void {
+            throw new LogicException('اصلاح روز کارکرد فقط افزودنی است و قابل ویرایش یا حذف نیست.');
+        });
+    }
 
     protected function casts(): array
     {

@@ -2,6 +2,7 @@
 
 namespace App\Services\Time;
 
+use App\Exceptions\Time\WorkweekNotConfigured;
 use App\Models\AttendanceImportBatch;
 use App\Models\AttendanceImportPreview;
 use App\Models\AttendancePunch;
@@ -11,6 +12,7 @@ use App\Models\PayPeriod;
 use App\Models\User;
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -190,8 +192,6 @@ class AttendancePreviewService
                 abort(404);
             }
 
-            $mapping = $this->validateMapping($mappingInput, $locked->headers_json ?? []);
-
             $period = PayPeriod::withoutGlobalScopes()
                 ->lockForUpdate()
                 ->find($locked->pay_period_id);
@@ -202,6 +202,16 @@ class AttendancePreviewService
                 ]);
             }
 
+            app(CalendarSnapshotService::class)->assertNoLockedPayrollRun($period);
+
+            if ($locked->expires_at === null || $locked->expires_at->lessThanOrEqualTo(now())) {
+                throw ValidationException::withMessages([
+                    'file' => 'مهلت این پیش‌نمایش به پایان رسیده است.',
+                ]);
+            }
+
+            $mapping = $this->validateMapping($mappingInput, $locked->headers_json ?? []);
+
             $contents = Storage::disk('local')->get($locked->stored_path);
 
             if (! is_string($contents)) {
@@ -211,10 +221,24 @@ class AttendancePreviewService
             }
 
             $canonical = $this->buildCanonicalCsv($contents, $mapping);
+            $canonicalHash = hash('sha256', $canonical);
+            $originalHash = is_string($locked->file_hash) && $locked->file_hash !== ''
+                ? $locked->file_hash
+                : $canonicalHash;
 
             // Reuse the existing importer's validation, duplicate protection,
             // derived-day rebuild and attendance.imported audit event.
-            $batch = $this->importService->importContents($period, $canonical, $locked->original_name, $actor);
+            $batch = $this->importService->importContents(
+                $period,
+                $canonical,
+                $locked->original_name,
+                $actor,
+                [
+                    'original_file_hash' => $originalHash,
+                    'mapping_json' => $mapping,
+                    'source_preview_id' => (int) $locked->id,
+                ],
+            );
 
             $storedPath = $locked->stored_path;
             $locked->delete();
@@ -227,11 +251,68 @@ class AttendancePreviewService
         return $result['batch'];
     }
 
-    public function deletePreview(AttendanceImportPreview $preview): void
+    public function deletePreview(AttendanceImportPreview $preview, ?User $actor = null, string $reason = 'expired'): void
     {
-        $storedPath = $preview->stored_path;
-        $preview->delete();
-        Storage::disk('local')->delete($storedPath);
+        $storedPath = null;
+
+        DB::transaction(function () use ($preview, $reason, &$storedPath): void {
+            $locked = AttendanceImportPreview::withoutGlobalScopes()
+                ->whereKey($preview->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null) {
+                return;
+            }
+
+            $storedPath = $locked->stored_path;
+            $after = [
+                'original_name' => $locked->original_name,
+                'pay_period_id' => $locked->pay_period_id,
+                'expires_at' => $locked->expires_at?->toIso8601String(),
+                'reason' => $reason,
+            ];
+            $entityId = $locked->id;
+            $companyId = $locked->company_id;
+
+            $locked->delete();
+
+            AuditLog::record(
+                action: 'attendance.import_preview_deleted',
+                entityType: AttendanceImportPreview::class,
+                entityId: $entityId,
+                companyId: $companyId,
+                after: $after,
+                reason: $reason === 'expired'
+                    ? 'انقضای مهلت پیش‌نمایش ورود کارکرد'
+                    : 'حذف پیش‌نمایش ورود کارکرد',
+            );
+        });
+
+        if (is_string($storedPath) && $storedPath !== '') {
+            Storage::disk('local')->delete($storedPath);
+        }
+    }
+
+    public function purgeExpired(?CarbonInterface $now = null): int
+    {
+        $cutoff = $now ?? now();
+        $previews = AttendanceImportPreview::withoutGlobalScopes()
+            ->where(function ($query) use ($cutoff): void {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '<=', $cutoff);
+            })
+            ->orderBy('id')
+            ->get();
+
+        $deleted = 0;
+
+        foreach ($previews as $preview) {
+            $this->deletePreview($preview, null, 'expired');
+            $deleted++;
+        }
+
+        return $deleted;
     }
 
     /**
@@ -253,10 +334,18 @@ class AttendancePreviewService
             'unmatched_employees' => [],
         ];
 
-        if ($preview->file_hash !== null) {
+        if (is_string($preview->file_hash) && $preview->file_hash !== '') {
+            $previewHash = $preview->file_hash;
             $duplicateBatch = AttendanceImportBatch::withoutGlobalScopes()
                 ->where('company_id', $companyId)
-                ->where('file_hash', $preview->file_hash)
+                ->whereNull('voided_at')
+                ->where(function ($query) use ($previewHash): void {
+                    $query->where('original_file_hash', $previewHash)
+                        ->orWhere(function ($fallback) use ($previewHash): void {
+                            $fallback->whereNull('original_file_hash')
+                                ->where('file_hash', $previewHash);
+                        });
+                })
                 ->orderBy('id')
                 ->first();
 
@@ -323,7 +412,7 @@ class AttendancePreviewService
         $checkInIndex = $this->validMappingIndex($mapping, 'check_in', $columnCount);
         $checkOutIndex = $this->validMappingIndex($mapping, 'check_out', $columnCount);
 
-        if ($workDateIndex === null || $checkInIndex === null || $checkOutIndex === null) {
+        if ($workDateIndex === null || $checkInIndex === null) {
             return $analysis;
         }
 
@@ -346,7 +435,6 @@ class AttendancePreviewService
 
         $candidates = [];
         $allHashes = [];
-        $rowDates = [];
         $employeeIds = [];
 
         foreach ($rows as $row) {
@@ -380,7 +468,7 @@ class AttendancePreviewService
                 continue;
             }
 
-            $rawCheckOut = trim($this->cell($row['cells'], $checkOutIndex));
+            $rawCheckOut = $checkOutIndex === null ? '' : trim($this->cell($row['cells'], $checkOutIndex));
             $checkOut = null;
             $outDate = $date;
 
@@ -422,8 +510,6 @@ class AttendancePreviewService
                 ];
             }
 
-            $rowDates[$date] = true;
-
             if ($employeeId !== null) {
                 $employeeIds[(int) $employeeId] = true;
             }
@@ -439,8 +525,14 @@ class AttendancePreviewService
             return $analysis;
         }
 
+        $activeBatchIds = AttendanceImportBatch::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereNull('voided_at')
+            ->select('id');
+
         $existingHashes = AttendancePunch::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            ->whereIn('attendance_import_batch_id', $activeBatchIds)
             ->whereIn('source_hash', array_keys($allHashes))
             ->pluck('source_hash')
             ->flip();
@@ -448,17 +540,18 @@ class AttendancePreviewService
         $existingSemantic = [];
 
         if ($employeeIds !== []) {
+            $activeEmployeeBatchIds = AttendanceImportBatch::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->whereNull('voided_at')
+                ->select('id');
+
             $existing = AttendancePunch::withoutGlobalScopes()
                 ->where('company_id', $companyId)
+                ->whereIn('attendance_import_batch_id', $activeEmployeeBatchIds)
                 ->where('status', 'accepted')
                 ->whereNotNull('employee_id')
                 ->whereIn('employee_id', array_keys($employeeIds))
-                ->where(function ($query) use ($rowDates): void {
-                    foreach (array_keys($rowDates) as $date) {
-                        $query->orWhereDate('work_date', $date);
-                    }
-                })
-                ->get(['employee_id', 'work_date', 'punch_at', 'direction']);
+                ->get(['employee_id', 'punch_at', 'direction']);
 
             foreach ($existing as $punch) {
                 $key = $punch->employee_id.'|'
@@ -742,131 +835,51 @@ class AttendancePreviewService
     }
 
     /**
+     * Map each row through the suggested mapping and reuse the shared
+     * importer validator so preview and commit agree on row errors.
+     *
      * @param  list<array{line: int, cells: list<string>}>  $rows
      * @param  array<string, int|null>  $mapping
      * @return list<array{row: int, message: string}>
      */
     private function validateRows(array $rows, array $mapping, PayPeriod $period): array
     {
-        if (in_array(null, $mapping, true)) {
-            return [];
+        try {
+            $context = $this->importService->validationContext($period);
+        } catch (WorkweekNotConfigured $exception) {
+            throw ValidationException::withMessages([
+                'file' => $exception->getMessage(),
+            ]);
         }
 
         $errors = [];
-        $seenSignatures = [];
+        $seenHashes = [];
 
         foreach ($rows as $row) {
-            $checked = $this->inspectRow($row['cells'], $mapping, $period);
+            $normalized = [
+                'line' => $row['line'],
+                'employee_no' => $this->cell($row['cells'], $mapping['employee_no'] ?? null),
+                'work_date' => $this->cell($row['cells'], $mapping['work_date'] ?? null),
+                'check_in' => $this->cell($row['cells'], $mapping['check_in'] ?? null),
+                'check_out' => $this->cell($row['cells'], $mapping['check_out'] ?? null),
+            ];
 
-            if ($checked['error'] !== null) {
+            $checked = $this->importService->validateNormalizedRow(
+                $period,
+                $normalized,
+                $context['employees'],
+                $context['snapshot'],
+                $seenHashes,
+                $context['timezone'],
+                $context['leave_dates'],
+            );
+
+            if (isset($checked['error'])) {
                 $errors[] = ['row' => $row['line'], 'message' => $checked['error']];
-
-                continue;
-            }
-
-            $duplicate = false;
-
-            foreach ($checked['signatures'] as $signature) {
-                if (isset($seenSignatures[$signature])) {
-                    $duplicate = true;
-
-                    break;
-                }
-            }
-
-            if ($duplicate) {
-                $errors[] = [
-                    'row' => $row['line'],
-                    'message' => 'این ردیف تکراری است (همان کارمند، تاریخ، ساعت و جهت).',
-                ];
-
-                continue;
-            }
-
-            foreach ($checked['signatures'] as $signature) {
-                $seenSignatures[$signature] = true;
             }
         }
 
         return $errors;
-    }
-
-    /**
-     * @param  list<string>  $cells
-     * @param  array<string, int|null>  $mapping
-     * @return array{error: ?string, signatures: list<string>}
-     */
-    private function inspectRow(array $cells, array $mapping, PayPeriod $period): array
-    {
-        $signatures = [];
-        $employeeNo = trim(Jalali::toLatinDigits($this->cell($cells, $mapping['employee_no'])));
-
-        if ($employeeNo === '') {
-            return ['error' => 'شمارهٔ کارمندی خالی است.', 'signatures' => $signatures];
-        }
-
-        if (mb_strlen($employeeNo) > 40) {
-            return ['error' => 'شمارهٔ کارمندی نمی‌تواند بیش از ۴۰ نویسه باشد.', 'signatures' => $signatures];
-        }
-
-        $workDate = Jalali::parseDate($this->cell($cells, $mapping['work_date']));
-
-        if ($workDate === null) {
-            return [
-                'error' => 'تاریخ کارکرد شمسی معتبر نیست؛ قالب درست: ۱۴۰۵/۰۹/۰۱.',
-                'signatures' => $signatures,
-            ];
-        }
-
-        $date = $workDate->toDateString();
-
-        if ($date < $period->start_date->toDateString() || $date > $period->end_date->toDateString()) {
-            return ['error' => 'تاریخ کارکرد خارج از بازهٔ این دوره است.', 'signatures' => $signatures];
-        }
-
-        $checkIn = $this->parseTime($this->cell($cells, $mapping['check_in']));
-
-        if ($checkIn === null) {
-            return [
-                'error' => 'ساعت ورود معتبر نیست؛ قالب درست: 08:00.',
-                'signatures' => $signatures,
-            ];
-        }
-
-        $employeeKey = mb_strtolower($employeeNo);
-        $signatures[] = $this->punchSignature($employeeKey, $date, $checkIn, 'in');
-
-        $rawCheckOut = trim($this->cell($cells, $mapping['check_out']));
-
-        if ($rawCheckOut !== '') {
-            $checkOut = $this->parseTime($rawCheckOut);
-
-            if ($checkOut === null) {
-                return [
-                    'error' => 'ساعت خروج معتبر نیست؛ قالب درست: 17:00.',
-                    'signatures' => [],
-                ];
-            }
-
-            if ($checkOut === $checkIn) {
-                return [
-                    'error' => 'ساعت خروج باید با ساعت ورود متفاوت باشد.',
-                    'signatures' => [],
-                ];
-            }
-
-            $outDate = $checkOut < $checkIn
-                ? CarbonImmutable::parse($date)->addDay()->toDateString()
-                : $date;
-            $signatures[] = $this->punchSignature($employeeKey, $outDate, $checkOut, 'out');
-        }
-
-        return ['error' => null, 'signatures' => $signatures];
-    }
-
-    private function punchSignature(string $employeeKey, string $date, string $time, string $direction): string
-    {
-        return implode('|', [$employeeKey, $date, $time, $direction]);
     }
 
     /**
