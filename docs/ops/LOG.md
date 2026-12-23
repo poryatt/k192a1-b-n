@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S05 calendar, leave & attendance coupling, import integrity & totals
+Done: strict 7-weekday calendar + immutable snapshots; leave/period/attendance coupling; fail-closed non-working, inactive and approved-leave validation; active-only dedupe/provenance and voided release.
+Done (cont.): resolve/day rebuild/correction guards; stored-mapping preview analysis, locked expiry recheck, audited purge + hourly schedule; PII-free summary totals; locked-payroll guards; 27 tests; reviewer PASS; merged `1ca937a`.
+Decided (why): S05 spec correction logged in `docs/plan/12_SPEC_CHANGES.md`: S00-handoff `TimeDemoSeeder` seeds synthetic 7-day workweek so fail-closed import + clean seed/full suite coexist; §16 81-route count stale, kept 82 baseline.
+Health: 403 tests / 4,276 assertions / 402 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for remaining wave-2 `S06`; keep owner gates at safe defaults and preserve the known S08 skip.
+
 ## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S04 contracts, allowances & salary effective-dating
 Done: date-order/overlap/tenant-key guards; `allowances.manage` write split; allowance mode/precision/overlap-by-code rules; allowance-type transaction/window/taxable/immutable/frozen-flag rules.
 Done (cont.): locked salary approver/reason/audit `approved_at` + append-only guards; approved-only base salary; `CompensationResolver`; cancelled UI + `valueLabel`; idempotent service-routed demo seeder; 25 tests; reviewer PASS; merged `b0ba80a`.
