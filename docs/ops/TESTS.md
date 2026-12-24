@@ -15,7 +15,7 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-24 · commit: 81ef772 (S09 merged) · tests: 496 · assertions: 6624 · failures: 0 · skipped: 0 · duration: 418,252 ms · routes: 102 · pint: pass.
+Date: 2026-12-25 · commit: 019d5ba (S10 WIP) · tests: 496 · assertions: 6624 · failures: 0 · skipped: 0 · duration: 348,350 ms · routes: 102 · pint: pass.
 
 Wave 5 S08 added payroll calculation and run lifecycle services: DB-free `PayrollCalculator`/DTOs, `PayrollInputAssembler`,
 atomic `PayrollCalculationService` persistence, `PayrollRunService` guarded lifecycle transitions with owner-only `payroll.approve`,
@@ -24,6 +24,8 @@ Wave 6 S09 added the HTTP workspace: 10 `payroll.*` routes with inline write thr
 3 FormRequests, `PayrollRunPolicy`, additive owner-only `payroll.approve` seeder, Persian index/show views, nav link and
 `209-payroll.css`; 14 HTTP/UI tests, route baseline 102, no skipped tests; synthetic golden total checksum refreshed after
 S08 arithmetic verification (`2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda1934304570756d848d35`).
+S10 WIP (`019d5ba`) adds only the snapshot migration, immutable `PayslipSnapshot` model and `PayslipService`; no HTTP/UI or
+feature tests yet, so the suite and route baseline are unchanged.
 
 ## 3. Checkpoints
 

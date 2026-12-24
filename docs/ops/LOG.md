@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · opencode/deepseek-v4.1-flash-free · sync S10 WIP and update main
+Done: committed S10 WIP `019d5ba` (snapshot migration, immutable `PayslipSnapshot` model, `PayslipService` generate/print/batch/integrity), ROADMAP S10 → `building`.
+Done (cont.): removed `learn/index.html` `25a2f98`; changelog rotated 2 entries; oldest LOG entry rotated; `main` fast-forwarded to `feature-build` and pushed `origin/main`.
+Decided (why): owner asked to bring `main` up to date with the current tree; partial S10 kept as WIP so S10 stays `building` and nothing is lost.
+Health: 496 tests / 6,624 assertions / 496 passed / 0 failures / 0 skipped; routes 102; CSS/Pint/route-verify/ops lint pass; new S10 files have no feature tests yet.
+Next: continue S10 from committed WIP (controller, policy, routes, views, CSS, seeder, audit map, nav, `PayslipTest`); keep owner gates safe defaults.
+
 ## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S09 payroll workspace HTTP + UI
 Done: 10 `payroll.*` routes (8 writes inline `throttle:20,1`), thin `PayrollRunController` delegating to S08/S07 services, 3 FormRequests, `PayrollRunPolicy`, additive owner-only `payroll.approve` seeder, Persian index/show views, nav link, scoped `209-payroll.css`.
 Done (cont.): 14 exact `PayrollWorkspaceTest` tests; shared expectations/route baseline advanced (26 permissions, 102 routes); reviewer PASS, 0 findings; merged `81ef772`.
@@ -35,10 +42,3 @@ Done (cont.): SoD approval guard, synthetic env guard, admin CRUD/approve HTTP+B
 Decided (why): logged 3 S06 spec corrections in `docs/plan/12_SPEC_CHANGES.md` (ADR-033 §14 path; conditional validation message keys; ParallelSafety permission/route count refresh).
 Health: 431 tests / 4,835 assertions / 430 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 89; CSS/Pint/route-verify/ops lint pass.
 Next: fresh `BUILD` session for wave-4 `S07`; keep owner gates at safe defaults and preserve the known S08 skip.
-
-## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S05 calendar, leave & attendance coupling, import integrity & totals
-Done: strict 7-weekday calendar + immutable snapshots; leave/period/attendance coupling; fail-closed non-working, inactive and approved-leave validation; active-only dedupe/provenance and voided release.
-Done (cont.): resolve/day rebuild/correction guards; stored-mapping preview analysis, locked expiry recheck, audited purge + hourly schedule; PII-free summary totals; locked-payroll guards; 27 tests; reviewer PASS; merged `1ca937a`.
-Decided (why): S05 spec correction logged in `docs/plan/12_SPEC_CHANGES.md`: S00-handoff `TimeDemoSeeder` seeds synthetic 7-day workweek so fail-closed import + clean seed/full suite coexist; §16 81-route count stale, kept 82 baseline.
-Health: 403 tests / 4,276 assertions / 402 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for remaining wave-2 `S06`; keep owner gates at safe defaults and preserve the known S08 skip.

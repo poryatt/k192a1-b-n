@@ -35,7 +35,7 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F13 | Payslip | none | No payslip route, service, model, migration, view, or test found. |
+| F13 | Payslip | service | `App\Services\Payroll\PayslipService` (generate/printData/batchData/snapshots/assertIntegrity, 250/page), immutable `App\Models\PayslipSnapshot`, `2026_12_20_100100_create_payslip_snapshots_table.php`; S10 WIP `019d5ba` — no HTTP/UI/tests yet. |
 
 ### F14
 
