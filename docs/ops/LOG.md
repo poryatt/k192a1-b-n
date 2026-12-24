@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build offline backend course learning app
+Done: standalone learn/index.html (Persian RTL, offline): 26 lessons, 8 modules, 8-day plan, 89 quiz questions, flashcards with spaced review, glossary, cheat sheet, final quiz, progress backup, explain-back, mastery, adaptive next steps, interactive lab.
+Decided (why): single-file no-CDN/no-dependency app avoids build drift; repo-inspired active-learning elements (explain-back self-check, weighted mastery, spaced-review due cards, adaptive next step, guided request/rate-limit/tx lab) added while keeping Kabin concepts mapped.
+Health: headless Edge checks 150+396 passed, 0 console errors, 0 a11y findings, 16 scripts parse, 0 external requests; project PHPUnit suite not rerun; feat commit `622f5c8`.
+Next: review `learn/index.html`; merge/session-end reviewed uncommitted S09 workspace slice, then S10; keep owner gates safe defaults.
+
 ## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S07 payroll basis confirmation & preflight
 Done: pack-driven basis options + deterministic explicit snapshot/checksum; locked idempotent/superseding confirmation with immutable audit history and company columns.
 Done (cont.): 12-code fail-closed preflight check/evaluate/warning-ack/export gate; 3 thin readiness routes + Persian UI/nav, additive payroll permissions, 24 tests; reviewer PASS; merged `9f99ad4`.
@@ -36,16 +42,3 @@ Done (cont.): encrypted documents + guarded audited download; policy wiring; inl
 Decided (why): F1 fixed by canonicalizing pagination query to filter flag only before `withQueryString` so raw `?q=` never leaks into list HTML; route baseline refreshed to 82 and `ParallelSafetyTest` count bumped for the §9-declared route + throttles.
 Health: 351 tests / 3,301 assertions / 350 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
 Next: fresh `BUILD` session for a remaining wave-2 slice (S04 or S06); S05 dependencies are now met.
-
-## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S02 organization setup & onboarding
-Done: onboarding creates company + HQ branch + root department + owner via OrganizationService/UserService with transactional audit; min-two unit invariant; department parent cycle/name rules; RESTRICT FKs + virtual parent_key unique.
-Done (cont.): normalized transactional company identity; org parent selector/column; home guest link + F03/F04 copy, HR guide, dashboard contract step; reviewer PASS; merged `a889210`.
-Decided (why): no spec changes; accepted reviewer notes (grep count 2 because unchanged accountant copy also has the phrase; `@guest` per §10; partial-update parent uniqueness fallback; §8 null normalization).
-Health: 326 tests / 2,731 assertions / 325 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for a remaining wave-2 slice (S03/S04/S06); S02 is merged.
-
-## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S01 access, tenancy, audit & security
-Done: fail-closed tenancy, audit context/redaction/append-only/scope, bell gate, failed-login audit + limiter, write 429, owner idle timeout, headers/CSP, 500 correlation id, domain 422 mapping, last-owner guard, dead policy removal; reviewer PASS; merged `4543171`.
-Decided (why): clarified S01 spec wording in `docs/plan/12_SPEC_CHANGES.md` (per-account cross-IP login limiter plus route IP throttle; companyless null-company logout audit exception and 403 copy; HR dashboard heading substring).
-Health: 304 tests / 2,394 assertions / 303 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for a wave-2 slice (S02/S03/S04/S06); S01 unblocks them.
