@@ -49,5 +49,3 @@ Done: fail-closed tenancy, audit context/redaction/append-only/scope, bell gate,
 Decided (why): clarified S01 spec wording in `docs/plan/12_SPEC_CHANGES.md` (per-account cross-IP login limiter plus route IP throttle; companyless null-company logout audit exception and 403 copy; HR dashboard heading substring).
 Health: 304 tests / 2,394 assertions / 303 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
 Next: fresh `BUILD` session for a wave-2 slice (S02/S03/S04/S06); S01 unblocks them.
-
-
