@@ -19,7 +19,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S04 | Contracts, allowances & salary effective-dating | 2 | merged | S00, S01 | `docs/plan/03_SLICES/S04-contracts-allowances-effective-dating.md` | G-LEGAL |
 | S05 | Calendar, leave & attendance coupling, import integrity & totals | 3 | merged | S00, S01, S03 | `docs/plan/03_SLICES/S05-calendar-leave-attendance-coupling.md` | G-XLSX, G-LEGAL |
 | S06 | Rule-pack registry hardening & approval admin | 2 | merged | S00, S01 | `docs/plan/03_SLICES/S06-rule-pack-hardening-admin.md` | G-LEGAL |
-| S07 | Payroll basis confirmation & preflight | 4 | specd | S00, S01, S04, S05, S06 | `docs/plan/03_SLICES/S07-basis-confirmation-preflight.md` | G-LEGAL |
+| S07 | Payroll basis confirmation & preflight | 4 | review | S00, S01, S04, S05, S06 | `docs/plan/03_SLICES/S07-basis-confirmation-preflight.md` | G-LEGAL |
 | S08 | Payroll calculation & run lifecycle services | 5 | specd | S00, S01, S04, S05, S06, S07 | `docs/plan/03_SLICES/S08-payroll-calculation-run-lifecycle.md` | G-LEGAL |
 | S09 | Payroll workspace HTTP + UI | 6 | specd | S00, S01, S07, S08 | `docs/plan/03_SLICES/S09-payroll-workspace-http-ui.md` | G-LEGAL |
 | S10 | Payslips: snapshots, A4 print & 250 batch | 6 | specd | S00, S01, S03, S04, S05, S06, S07, S08 | `docs/plan/03_SLICES/S10-payslips-snapshots-print-batch.md` | G-LEGAL |

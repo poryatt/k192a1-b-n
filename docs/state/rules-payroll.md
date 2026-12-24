@@ -11,13 +11,13 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F09 | Basis confirmation | none | No route, service, model, migration, or test. Only a `basis` array on `App\DTO\Payroll\PayrollCalculationInput`; no confirmation workflow. |
+| F09 | Basis confirmation | tested | Routes `payroll.readiness.index/show/confirm`; `App\Http\Controllers\Payroll\ReadinessController`, `App\Http\Requests\Payroll\ConfirmBasisRequest`, `App\Services\Payroll\BasisService`; `App\Models\PayrollBasisConfirmation`; `PayrollReadinessPermissionsSeeder`; `resources/views/payroll/readiness.blade.php`, nav partial; `tests/Feature/PayrollReadinessTest.php`; `2026_12_20_070100_create_payroll_basis_confirmations_table.php` |
 
 ### F10
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F10 | Preflight | schema | `payroll_preflight_issues` migration; `App\Models\PayrollPreflightIssue` (comment says checks belong to W2-PAY-03, absent); `tests/Feature/PayrollSchemaTest.php`. Attendance close has a separate `AttendancePreflight` under F04/F05. |
+| F10 | Preflight | tested | `App\Services\Payroll\PreflightService`, `App\Models\PayrollPreflightIssue`; preview wired into `ReadinessController` + readiness view; `tests/Feature/PayrollReadinessTest.php`; `2026_12_20_070100_create_payroll_basis_confirmations_table.php`. Attendance close has a separate `AttendancePreflight` under F04/F05. |
 
 ### F11
 

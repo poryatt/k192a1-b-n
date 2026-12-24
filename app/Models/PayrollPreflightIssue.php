@@ -20,16 +20,23 @@ class PayrollPreflightIssue extends Model
     protected $fillable = [
         'payroll_run_id',
         'employee_id',
+        'entity_type',
+        'entity_id',
         'code',
         'severity',
         'message_fa',
         'resolved_at',
+        'acknowledged_by',
+        'acknowledged_at',
+        'acknowledgement_reason',
     ];
 
     protected function casts(): array
     {
         return [
+            'entity_id' => 'integer',
             'resolved_at' => 'datetime',
+            'acknowledged_at' => 'datetime',
         ];
     }
 
@@ -56,5 +63,22 @@ class PayrollPreflightIssue extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function acknowledgedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'acknowledged_by');
+    }
+
+    public static function entityLabel(?string $type): string
+    {
+        return match ($type) {
+            Employee::class => 'کارمند',
+            PayPeriod::class => 'دورهٔ کارکرد',
+            RulePack::class => 'بستهٔ قواعد',
+            PayrollRun::class => 'دورهٔ حقوق',
+            SalaryChange::class => 'تغییر مزد',
+            default => 'موجودیت',
+        };
     }
 }

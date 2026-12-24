@@ -26,6 +26,8 @@ GET leave/entries/{leaveEntry}/edit | leave.entries.edit | web,auth,active
 GET login | login | web,guest
 GET onboarding | onboarding.create | web,auth,active,guest
 GET organization | organization.index | web,auth,active
+GET payroll/readiness | payroll.readiness.index | web,auth,active
+GET payroll/readiness/{period} | payroll.readiness.show | web,auth,active
 GET reset-password/{token} | password.reset | web,guest
 GET settings/allowance-types | settings.allowance-types.index | web,auth,active
 GET settings/company | settings.company.edit | web,auth,active
@@ -66,6 +68,7 @@ POST onboarding | onboarding.store | web,auth,active,guest,throttle:5,1
 POST organization/branches | organization.branches.store | web,auth,active
 POST organization/departments | organization.departments.store | web,auth,active
 POST organization/positions | organization.positions.store | web,auth,active
+POST payroll/readiness/{period}/confirm | payroll.readiness.confirm | web,auth,active,throttle:20,1
 POST reset-password | password.store | web,guest,throttle:5,1
 POST settings/allowance-types | settings.allowance-types.store | web,auth,active
 POST settings/rule-packs | settings.rule-packs.store | web,auth,active,throttle:10,1

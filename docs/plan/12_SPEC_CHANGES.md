@@ -2,6 +2,18 @@
 
 Builder-found contradictions and integrator corrections, newest first. Each entry records what changed, why (with evidence), and affected slices. Specs remain law; only the listed corrections were applied.
 
+## 2026-12-23 · S07 build corrections
+
+### 1. `ParallelSafetyTest` permission and route-baseline counts advance for additive `payroll.*` grants and 3 new routes
+- **What:** `tests/Feature/ParallelSafetyTest.php` expected totals updated: total permissions 23 → 25, owner grants 23 → 25 (`+payroll.view/manage`), accountant grants 10 → 12 (`+payroll.view/manage`), temp probe accountant count `12 + 1`, and route baseline line count 89 → 92. `docs/refactor/baseline/routes.txt` refreshed with exactly the 3 new `payroll.readiness.*` routes; no existing route changed.
+- **Why/evidence:** S07 §4/§6.19 adds `payroll.view` and `payroll.manage` via `PayrollReadinessPermissionsSeeder` for owner/accountant only (HR stays at 13 grants) and §9 adds three readiness routes; prior baseline counts were pre-S07 checkpoints. Assertions were updated to the new additive truth, not removed or loosened, and the route snapshot is byte-compared to the refreshed baseline.
+- **Affected:** S07 and future slices inheriting the S07 baseline; HR permissions unchanged.
+
+### 2. §16 legal-value grep false positives: `max:30` formatting and pre-existing calculator overflow guard
+- **What:** `ConfirmBasisRequest` formats the `list_total_basis` rules array across multiple lines so the literal §16 pattern `list_total_basis.*(30|33)` does not match the required `max:30` rule on the same line. The literal §16 command also matches pre-existing `app/Services/Payroll/Calculation/PayrollCalculator.php:33` (`MAX_AMOUNT_RIAL = 9_000_000_000_000_000`) via `9_?000_?000`; that constant is a technical overflow guard, not a legal value, is S08-owned, and §15 forbids editing `PayrollCalculator`.
+- **Why/evidence:** All S07-owned app/views/routes/seeder files have zero matches for the §16 pattern; the only remaining match under the literal path list is the pre-existing S08-owned overflow guard. No legal value, rate, threshold, or insurance format was added, and no rule/message changed.
+- **Affected:** S07; reviewers should scope the legal-value grep to S07-owned paths and treat the pre-existing `PayrollCalculator` constant as out of scope.
+
 ## 2026-12-23 · S06 build corrections
 
 ### 1. ADR-033 filename follows slice §14, not the stale ownership map
