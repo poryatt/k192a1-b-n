@@ -15,13 +15,15 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-24 · commit: 9f99ad4 (S07 merged) · tests: 455 · assertions: 5301 · failures: 0 · skipped: 1 · duration: 326,849 ms · routes: 92 · pint: pass.
+Date: 2026-12-24 · commit: 81ef772 (S09 merged) · tests: 496 · assertions: 6624 · failures: 0 · skipped: 0 · duration: 418,252 ms · routes: 102 · pint: pass.
 
-Wave 4 S07 added payroll basis confirmation and preflight: pack-driven option catalogue with explicit choices, deterministic
-snapshot/checksum, locked idempotent/superseding confirmation with immutable audit history and company column updates,
-12-code fail-closed preflight with evaluate/warning acknowledgment/export gate, 3 thin readiness routes + Persian UI/nav,
-and additive owner/accountant `payroll.view`/`payroll.manage` permissions; only the pre-existing `PayrollSchemaTest` S08 skip
-remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee`).
+Wave 5 S08 added payroll calculation and run lifecycle services: DB-free `PayrollCalculator`/DTOs, `PayrollInputAssembler`,
+atomic `PayrollCalculationService` persistence, `PayrollRunService` guarded lifecycle transitions with owner-only `payroll.approve`,
+immutable run guards, audit map entries and additive line-category migration; 27 tests and the `PayrollSchemaTest` skip resolved.
+Wave 6 S09 added the HTTP workspace: 10 `payroll.*` routes with inline write throttles, thin `PayrollRunController`,
+3 FormRequests, `PayrollRunPolicy`, additive owner-only `payroll.approve` seeder, Persian index/show views, nav link and
+`209-payroll.css`; 14 HTTP/UI tests, route baseline 102, no skipped tests; synthetic golden total checksum refreshed after
+S08 arithmetic verification (`2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda1934304570756d848d35`).
 
 ## 3. Checkpoints
 
@@ -46,6 +48,8 @@ remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079
 | W3-S05 | S05 merged (Wave 3) | 1ca937a | 403 | 4276 | 0 | 82 | pass |
 | W2-S06 | S06 merged (Wave 2) | 9cdee4d | 431 | 4835 | 0 | 89 | pass |
 | W4-S07 | S07 merged (Wave 4) | 9f99ad4 | 455 | 5301 | 0 | 92 | pass |
+| W5-S08 | S08 merged (Wave 5) | 5cbd62c | 482 | 6008 | 0 | 92 | pass |
+| W6-S09 | S09 merged (Wave 6) | 81ef772 | 496 | 6624 | 0 | 102 | pass |
 
 ## 4. Known failures and skips
 
@@ -53,14 +57,11 @@ remains; synthetic golden checksum unchanged (`cae286a89d56859372e9fd4222f0ae079
 - Status: **resolved by S01** on 2026-12-22 — the bell/audit map no longer leaks to roles without `audit.view`, and the assertion is scoped to `<main>` per S01 §12; `LeaveTest` passes 13/13.
 
 **SKIP-1** · `Tests\Feature\PayrollSchemaTest::test_duplicate_active_run_for_the_same_period_is_refused`
-- Symptom: marked skipped at `tests/Feature/PayrollSchemaTest.php:254` (`markTestSkipped`, line 256).
-- Root cause: pending W2-PAY-05 `PayrollRunService`: one active run per company/period not enforced yet.
-- Fix owner: S08 (W2-PAY-05).
-- Safe to ignore? Yes for unrelated slices.
+- Status: **resolved by S08** on 2026-12-24 — the duplicate active run test is implemented (service message + raw unique-key `QueryException`) and passing; no skipped tests remain.
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for S07; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for S09; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
@@ -74,6 +75,7 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for 
 | F08 | RulePackTest (12), RulePackAdminTest (28) | 40 |
 | F09, F10 | PayrollReadinessTest (24) | 24 |
 | F10, F12, A6 | PayrollSchemaTest (10) | 10 |
+| F11, F12, A6 | PayrollCalculationPipelineTest (13), PayrollLifecycleTest (14), PayrollWorkspaceTest (14) | 41 |
 | F11, A6 | PayrollCalculationTest (16), Unit/Payroll/GoldenTest (3) | 19 |
 | F16, A2 | UserManagementTest (10), ReadOnlyAccessTest (3) | 13 |
 | F16, A1 | AuthenticationTest (8), PasswordResetTest (6) | 14 |

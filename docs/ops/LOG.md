@@ -2,11 +2,25 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S09 payroll workspace HTTP + UI
+Done: 10 `payroll.*` routes (8 writes inline `throttle:20,1`), thin `PayrollRunController` delegating to S08/S07 services, 3 FormRequests, `PayrollRunPolicy`, additive owner-only `payroll.approve` seeder, Persian index/show views, nav link, scoped `209-payroll.css`.
+Done (cont.): 14 exact `PayrollWorkspaceTest` tests; shared expectations/route baseline advanced (26 permissions, 102 routes); reviewer PASS, 0 findings; merged `81ef772`.
+Decided (why): logged 5 S09 clarifications in `docs/plan/12_SPEC_CHANGES.md` (permission/route counts + lifecycle revoke setup; supersede expected-version/redirect and reviewed void gating; `@method('POST')`; fail-closed read copy; persisted preflight reads).
+Health: 496 tests / 6,624 assertions / 496 passed / 0 failures / 0 skipped; routes 102; CSS/Pint/route-verify/ops lint pass; golden checksum verified (`2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda1934304570756d848d35`); full suite 418,252 ms.
+Next: fresh `BUILD` session for `S10` payslips snapshots, A4 print & 250 batch; keep owner gates safe defaults and locked-run guarantees.
+
 ## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build offline backend course learning app
 Done: standalone learn/index.html (Persian RTL, offline): 26 lessons, 8 modules, 8-day plan, 89 quiz questions, flashcards with spaced review, glossary, cheat sheet, final quiz, progress backup, explain-back, mastery, adaptive next steps, interactive lab.
 Decided (why): single-file no-CDN/no-dependency app avoids build drift; repo-inspired active-learning elements (explain-back self-check, weighted mastery, spaced-review due cards, adaptive next step, guided request/rate-limit/tx lab) added while keeping Kabin concepts mapped.
 Health: headless Edge checks 150+396 passed, 0 console errors, 0 a11y findings, 16 scripts parse, 0 external requests; project PHPUnit suite not rerun; feat commit `622f5c8`.
 Next: review `learn/index.html`; merge/session-end reviewed uncommitted S09 workspace slice, then S10; keep owner gates safe defaults.
+
+## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S08 payroll calculation & run lifecycle services
+Done: DB-free `PayrollCalculator` with canonical checksums/DTOs, `PayrollInputAssembler`, atomic `PayrollCalculationService` run/item/line persistence, `PayrollRunService` guarded create/calculate/review/approve/lock/void/supersede with owner-only `payroll.approve`.
+Done (cont.): immutable approved/locked/void model guards, audit map actions, additive line-category migration, 27 exact tests (`PayrollCalculationPipelineTest`, `PayrollLifecycleTest`), `PayrollSchemaTest` skip resolved; merged `5cbd62c`.
+Decided (why): logged 4 S08 clarifications in `docs/plan/12_SPEC_CHANGES.md` (factories untouched, immutability boundaries/`PayrollItem` omission, calculator/DTO constants and checksum rules, pre-increment run checksum and lock derivation).
+Health: 482 tests / 6,008 assertions / 482 passed / 0 failures / 0 skipped; routes 92; CSS/Pint/route-verify/ops lint pass; golden total checksum refreshed after arithmetic verification.
+Next: fresh `BUILD` session for `S09` payroll workspace HTTP + UI; keep owner gates safe defaults.
 
 ## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S07 payroll basis confirmation & preflight
 Done: pack-driven basis options + deterministic explicit snapshot/checksum; locked idempotent/superseding confirmation with immutable audit history and company columns.
@@ -28,17 +42,3 @@ Done (cont.): resolve/day rebuild/correction guards; stored-mapping preview anal
 Decided (why): S05 spec correction logged in `docs/plan/12_SPEC_CHANGES.md`: S00-handoff `TimeDemoSeeder` seeds synthetic 7-day workweek so fail-closed import + clean seed/full suite coexist; §16 81-route count stale, kept 82 baseline.
 Health: 403 tests / 4,276 assertions / 402 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
 Next: fresh `BUILD` session for remaining wave-2 `S06`; keep owner gates at safe defaults and preserve the known S08 skip.
-
-## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S04 contracts, allowances & salary effective-dating
-Done: date-order/overlap/tenant-key guards; `allowances.manage` write split; allowance mode/precision/overlap-by-code rules; allowance-type transaction/window/taxable/immutable/frozen-flag rules.
-Done (cont.): locked salary approver/reason/audit `approved_at` + append-only guards; approved-only base salary; `CompensationResolver`; cancelled UI + `valueLabel`; idempotent service-routed demo seeder; 25 tests; reviewer PASS; merged `b0ba80a`.
-Decided (why): spec §16 counts `81 routes` and `271/1903` were stale after S03, so kept the byte-identical 82-route baseline and actual base 351/3301; `Contract::baseSalaryOn()` moved to line 89 with the new tenant-key guard; no spec change or deviation.
-Health: 376 tests / 3,672 assertions / 375 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82 unchanged; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for remaining wave-2 `S06` or wave-3 `S05`; keep owner gates at safe defaults and preserve the known S08 skip.
-
-## 2026-12-22 · opencode/deepseek-v4.1-flash-free · build S03 employee file hardening
-Done: POST search with session hash-only criteria and no raw echo; status/termination + bank/Sheba rules with `isActiveOn`; dependent domain hash/duplicate/10-cap.
-Done (cont.): encrypted documents + guarded audited download; policy wiring; inline throttles; factory PII-safe states; migration uniques/re-encryption; reviewer PASS after F1 fix; merged `9155248`.
-Decided (why): F1 fixed by canonicalizing pagination query to filter flag only before `withQueryString` so raw `?q=` never leaks into list HTML; route baseline refreshed to 82 and `ParallelSafetyTest` count bumped for the §9-declared route + throttles.
-Health: 351 tests / 3,301 assertions / 350 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 82; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for a remaining wave-2 slice (S04 or S06); S05 dependencies are now met.

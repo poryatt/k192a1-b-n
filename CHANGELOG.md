@@ -3,7 +3,9 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-24 · feat(S09) · payroll workspace HTTP/UI: 10 routes, thin controller, 3 requests/policy, 2 views+nav/CSS, owner approve seeder, 14 tests · 81ef772
 - 2026-12-24 · feat(learn) · offline Persian RTL backend course: 26 lessons/8 modules, quizzes, flashcards, glossary, cheat sheet, final quiz, explain-back, mastery, lab, progress backup · 622f5c8
+- 2026-12-24 · feat(S08) · payroll calculation/lifecycle: DB-free calculator, assembler, atomic run persistence, guarded transitions with owner approve, audit map, 27 tests · 5cbd62c
 - 2026-12-24 · feat(S07) · payroll basis confirmation/preflight: snapshots, locked confirm/supersede, 12-code preflight/warning ack/export gate, 3 routes+UI, payroll permissions, 24 tests · 9f99ad4
 - 2026-12-23 · feat(S06) · rule-pack checksum/SoD hardening and approval admin, resolver fail-closed, additive rules permissions, 28 tests · 9cdee4d
 - 2026-12-23 · feat(S05) · calendar/leave/attendance coupling, snapshots, active-only import provenance/dedupe, preview purge, summary totals, 27 tests · 1ca937a
@@ -61,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part2) · rewrite readme · 480557e
 - 2026-12-18 · refactor(part2) · rewrite agents · 5f4b3f9
 - 2026-12-18 · refactor(part2) · decisions record · 014205f
-- 2026-12-18 · refactor(part2) · write state · 9b31a41
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).
