@@ -15,14 +15,14 @@ final class PayrollLineResult
         public readonly string $category,
         public readonly int $amountRial,
         public readonly array $basis,
-        public readonly int $ruleValueId,
+        public readonly ?int $ruleValueId,
         public readonly int $sortOrder,
     ) {}
 
     /**
      * Canonical, order-independent representation used by the run checksum.
      *
-     * @return array{0: int, 1: string, 2: string, 3: int, 4: mixed, 5: int}
+     * @return array{0: int, 1: string, 2: string, 3: int, 4: mixed, 5: int|null}
      */
     public function canonical(): array
     {

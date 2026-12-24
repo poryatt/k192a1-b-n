@@ -4,6 +4,7 @@ namespace App\Services\Payroll\Calculation;
 
 use App\DTO\Payroll\PayrollCalculationInput;
 use App\DTO\Payroll\PayrollCalculationResult;
+use App\DTO\Payroll\PayrollLineRequest;
 use App\DTO\Payroll\PayrollLineResult;
 use App\Exceptions\Payroll\InvalidPayrollRuleValue;
 use App\Exceptions\Payroll\PayrollAmountOutOfRange;
@@ -18,11 +19,11 @@ use LogicException;
 /**
  * Deterministic, database-free payroll calculation.
  *
- * All numbers come from the supplied RulePack. Arithmetic is performed with
- * bcmath at scale 6 and rounded to integer Rial only at the line boundary,
- * using half-up rounding. The rounding mode is an explicit synthetic candidate
- * pending accountant approval, not a claim of legal correctness; its decision
- * record is owned by W2-PAY-09.
+ * All numbers come from the supplied RulePack or explicit direct amount lines.
+ * Arithmetic is performed with bcmath at scale 6 and rounded to integer Rial
+ * only at the line boundary, using half-up rounding. The rounding mode is an
+ * explicit synthetic candidate pending accountant approval, not a claim of
+ * legal correctness; its decision record is owned by W2-PAY-09.
  */
 final class PayrollCalculator
 {
@@ -30,7 +31,7 @@ final class PayrollCalculator
      * A single line may not exceed this many Rial. The limit leaves a wide
      * margin below PHP_INT_MAX so sums cannot overflow silently.
      */
-    public const MAX_AMOUNT_RIAL = 9_000_000_000_000_000;
+    public const MAX_AMOUNT_RIAL = 9 * 1_000_000_000_000_000;
 
     public function calculate(PayrollCalculationInput $input, RulePack $pack): PayrollCalculationResult
     {
@@ -50,6 +51,21 @@ final class PayrollCalculator
         $lines = [];
 
         foreach ($input->lines as $request) {
+            if ($request->directAmountRial !== null) {
+                $amount = $this->directAmountFor($request);
+
+                $lines[] = new PayrollLineResult(
+                    ruleKey: $request->ruleKey,
+                    category: $request->category,
+                    amountRial: $amount,
+                    basis: $request->basis,
+                    ruleValueId: null,
+                    sortOrder: $request->sortOrder,
+                );
+
+                continue;
+            }
+
             $value = $values->get($request->ruleKey);
 
             if (! $value instanceof RuleValue) {
@@ -66,7 +82,27 @@ final class PayrollCalculator
             );
         }
 
-        return PayrollCalculationResult::fromLines($input->employeeId, $lines);
+        return PayrollCalculationResult::fromLines(
+            $input->employeeId,
+            $lines,
+            $input->packId,
+            $input->basis,
+        );
+    }
+
+    private function directAmountFor(PayrollLineRequest $request): int
+    {
+        if ($request->quantity !== '1') {
+            throw new InvalidArgumentException('ضریب ردیف مبلغ مستقیم باید «1» باشد.');
+        }
+
+        $amount = (int) $request->directAmountRial;
+
+        if ($amount < 0 || $amount > self::MAX_AMOUNT_RIAL) {
+            throw PayrollAmountOutOfRange::forAmount((string) $amount);
+        }
+
+        return $amount;
     }
 
     private function amountFor(RuleValue $value, string $quantity): int
@@ -76,6 +112,10 @@ final class PayrollCalculator
             'decimal' => (string) $value->value_decimal,
             default => throw InvalidPayrollRuleValue::forType((string) $value->key, (string) $value->value_type),
         };
+
+        if ($unit === '' || ! is_numeric($unit)) {
+            throw InvalidPayrollRuleValue::forType((string) $value->key, (string) $value->value_type);
+        }
 
         if (bccomp($unit, '0', 6) < 0) {
             throw PayrollAmountOutOfRange::forAmount($unit);

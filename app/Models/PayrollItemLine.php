@@ -18,7 +18,7 @@ class PayrollItemLine extends Model
 {
     use HasFactory;
 
-    public const CATEGORIES = ['earning', 'deduction', 'employer_cost'];
+    public const CATEGORIES = ['earning', 'deduction', 'employer_cost', 'statutory', 'employer_statutory'];
 
     protected $fillable = [
         'payroll_item_id',
@@ -51,6 +51,10 @@ class PayrollItemLine extends Model
             $builder->whereHas('item.run', function (Builder $query) use ($companyId): void {
                 $query->withoutGlobalScopes()->where('company_id', $companyId);
             });
+        });
+
+        static::saving(function (PayrollItemLine $line): void {
+            $line->guardParentRun();
         });
 
         static::updating(function (PayrollItemLine $line): void {

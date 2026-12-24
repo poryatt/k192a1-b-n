@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * W2 produces synthetic runs only. Status transitions are owned by
  * App\Services\Payroll\PayrollRunService (W2-PAY-05); this model only enforces
- * that a locked or voided run can never be edited or deleted.
+ * that an approved, locked or voided run can never be edited or deleted.
  */
 class PayrollRun extends Model
 {
@@ -30,15 +30,27 @@ class PayrollRun extends Model
         'void',
     ];
 
-    public const IMMUTABLE_STATUSES = ['locked', 'void'];
+    public const ACTIVE_STATUSES = [
+        'draft',
+        'preflight_failed',
+        'calculated',
+        'reviewed',
+        'approved',
+        'locked',
+    ];
+
+    public const IMMUTABLE_STATUSES = ['approved', 'locked', 'void'];
 
     /**
-     * Checksum, calculation timestamps and approval fields are intentionally
-     * absent: services set them explicitly, never through mass assignment.
+     * Checksum, active key, calculation timestamps and approval fields are
+     * intentionally absent: services set them explicitly, never through mass
+     * assignment.
      */
     protected $fillable = [
         'company_id',
         'pay_period_id',
+        'run_no',
+        'version',
         'rule_pack_id',
         'status',
         'is_synthetic',
@@ -48,6 +60,8 @@ class PayrollRun extends Model
     protected function casts(): array
     {
         return [
+            'run_no' => 'integer',
+            'version' => 'integer',
             'is_synthetic' => 'boolean',
             'calculated_at' => 'datetime',
             'reviewed_at' => 'datetime',
@@ -65,12 +79,45 @@ class PayrollRun extends Model
                 return;
             }
 
-            // The only permitted change to a locked run is recording its
-            // successor. Voided runs accept no change at all.
-            $allowed = $original === 'locked' ? ['superseded_by_run_id'] : [];
+            // Approved runs may only become locked; locked runs may only
+            // record their successor (and release the active slot); voided
+            // runs accept no change at all.
+            $allowed = match ($original) {
+                'approved' => ['status', 'locked_at', 'version'],
+                'locked' => ['superseded_by_run_id', 'active_key', 'version'],
+                default => [],
+            };
 
-            if (array_diff(array_keys($run->getDirty()), $allowed) !== []) {
+            $dirty = array_keys($run->getDirty());
+
+            if (array_diff($dirty, $allowed) !== []) {
                 throw LockedPayrollRunImmutable::forRun($run);
+            }
+
+            if ($original === 'approved') {
+                if (
+                    $dirty !== []
+                    && (
+                        ! in_array('status', $dirty, true)
+                        || $run->status !== 'locked'
+                    )
+                ) {
+                    throw LockedPayrollRunImmutable::forRun($run);
+                }
+
+                return;
+            }
+
+            if ($dirty !== []) {
+                if (
+                    (! in_array('active_key', $dirty, true)
+                        && ! in_array('superseded_by_run_id', $dirty, true))
+                    || (in_array('active_key', $dirty, true) && $run->active_key !== null)
+                    || (in_array('superseded_by_run_id', $dirty, true)
+                        && $run->getOriginal('superseded_by_run_id') !== null)
+                ) {
+                    throw LockedPayrollRunImmutable::forRun($run);
+                }
             }
         });
 

@@ -20,7 +20,7 @@ return [
         'notice' => 'همهٔ سنجه‌ها ساختگی و دستی محاسبه شده‌اند؛ این مجموعه سنجهٔ طلایی تأییدشدهٔ حسابدار (W5-GOLDEN-01 / G4) نیست.',
         'rounding' => 'half-up at the line boundary (candidate, pending accountant approval)',
     ],
-    'total_checksum' => 'cae286a89d56859372e9fd4222f0ae079c797e2f7cfaa66c2ae1331f7ecc4eee',
+    'total_checksum' => '2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda1934304570756d848d35',
     'cases' => [
         [
             'id' => 'G01',

@@ -23,13 +23,13 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F11 | Payroll calculation | service | `App\Services\Payroll\Calculation\PayrollCalculator`; `tests/Feature/PayrollCalculationTest.php`, `tests/Unit/Payroll/GoldenTest.php`; no route/controller/view |
+| F11 | Payroll calculation | service | `App\Services\Payroll\Calculation\PayrollCalculator` (DB-free, canonical checksums), `PayrollInputAssembler`, `PayrollCalculationService`, `App\DTO\Payroll\{PayrollCalculationResult,PayrollLineRequest,PayrollLineResult}`; `tests/Feature/PayrollCalculationPipelineTest.php`, `PayrollCalculationTest.php`, `tests/Unit/Payroll/GoldenTest.php`; no route/controller/view |
 
 ### F12
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F12 | Review, approval, lock | schema | `payroll_runs` migration; `App\Models\PayrollRun` enforces locked/void immutability; `PayrollSchemaTest.php`. `PayrollRunService` (status transitions) is absent. |
+| F12 | Review, approval, lock | service | `App\Services\Payroll\PayrollRunService` (guarded create/calculate/review/approve/lock/void/supersede with owner-only `payroll.approve`), `InvalidPayrollTransition`, `App\Services\Payroll\PreflightService`; `tests/Feature/PayrollLifecycleTest.php`, `PayrollSchemaTest.php`; `2026_12_20_080100_widen_payroll_item_line_category.php`; no route/controller/view |
 
 ### F13
 

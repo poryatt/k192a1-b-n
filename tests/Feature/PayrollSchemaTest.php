@@ -5,14 +5,18 @@ namespace Tests\Feature;
 use App\Exceptions\Payroll\LockedPayrollRunImmutable;
 use App\Models\Contract;
 use App\Models\Employee;
+use App\Models\PayPeriod;
 use App\Models\PayrollItem;
 use App\Models\PayrollItemLine;
 use App\Models\PayrollPreflightIssue;
 use App\Models\PayrollRun;
+use App\Models\RulePack;
+use App\Services\Payroll\PayrollRunService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
@@ -131,9 +135,12 @@ class PayrollSchemaTest extends TestCase
 
     public function test_locked_item_and_line_cannot_be_deleted_or_updated(): void
     {
-        $run = PayrollRun::factory()->locked()->create();
+        $run = PayrollRun::factory()->create();
         $item = PayrollItem::factory()->create(['payroll_run_id' => $run->id]);
         $line = PayrollItemLine::factory()->create(['payroll_item_id' => $item->id]);
+
+        $run->status = 'locked';
+        $run->save();
 
         try {
             $line->amount_rial = 1;
@@ -253,8 +260,56 @@ class PayrollSchemaTest extends TestCase
 
     public function test_duplicate_active_run_for_the_same_period_is_refused(): void
     {
-        $this->markTestSkipped(
-            'One active run per company/period is enforced by W2-PAY-05 PayrollRunService.',
-        );
+        $company = $this->makeCompany();
+        $owner = $this->makeUser($company, 'owner');
+        $period = PayPeriod::factory()->create([
+            'company_id' => $company->id,
+            'status' => 'closed',
+        ]);
+        $pack = RulePack::query()->create([
+            'company_id' => null,
+            'code' => 'synthetic.schema.duplicate',
+            'title_fa' => 'بستهٔ قواعد آزمایشی تکرار دورهٔ حقوق',
+            'effective_from' => '2020-01-01',
+            'effective_to' => null,
+            'status' => 'approved',
+            'is_synthetic' => true,
+            'source_note' => 'Synthetic fixture — not a legal rule.',
+        ]);
+        $pack->recalculateChecksum();
+
+        $service = app(PayrollRunService::class);
+        $first = $service->create($company, $period, $owner);
+
+        try {
+            $service->create($company, $period, $owner);
+            $this->fail('ایجاد دورهٔ حقوق فعال دوم برای همان دوره باید رد شود.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'برای این شرکت و دوره از قبل یک دورهٔ حقوق فعال وجود دارد.',
+                $exception->errors()['period'][0] ?? null,
+            );
+        }
+
+        $this->assertDatabaseCount('payroll_runs', 1);
+
+        try {
+            $duplicate = new PayrollRun([
+                'company_id' => $company->id,
+                'pay_period_id' => $period->id,
+                'run_no' => 2,
+                'version' => 1,
+                'rule_pack_id' => $pack->id,
+                'status' => 'draft',
+                'is_synthetic' => true,
+            ]);
+            $duplicate->forceFill(['active_key' => $first->active_key]);
+            $duplicate->save();
+            $this->fail('کلید فعال تکراری باید توسط قید پایگاه داده رد شود.');
+        } catch (QueryException) {
+            // expected
+        }
+
+        $this->assertDatabaseCount('payroll_runs', 1);
     }
 }

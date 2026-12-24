@@ -2,7 +2,9 @@
 
 namespace App\DTO\Payroll;
 
+use App\Exceptions\Payroll\PayrollAmountOutOfRange;
 use App\Models\PayrollItemLine;
+use App\Services\Payroll\Calculation\PayrollCalculator;
 use InvalidArgumentException;
 
 /**
@@ -10,7 +12,8 @@ use InvalidArgumentException;
  *
  * The rule key is supplied by the caller and resolved from the pack; no rule
  * key is hard-coded in the engine. Quantity is a decimal string with at most
- * six fractional digits, so no float ever enters the calculation.
+ * six fractional digits, so no float ever enters the calculation. A line with
+ * a direct amount bypasses rule-value lookup and uses quantity exactly 1.
  */
 final class PayrollLineRequest
 {
@@ -20,6 +23,7 @@ final class PayrollLineRequest
         public readonly string $quantity = '1',
         public readonly array $basis = [],
         public readonly int $sortOrder = 0,
+        public readonly ?int $directAmountRial = null,
     ) {
         if ($this->ruleKey === '') {
             throw new InvalidArgumentException('کلید قاعده برای ردیف محاسبه الزامی است.');
@@ -37,6 +41,19 @@ final class PayrollLineRequest
 
         if ($this->sortOrder < 0) {
             throw new InvalidArgumentException('ترتیب ردیف نمی‌تواند منفی باشد.');
+        }
+
+        if ($this->directAmountRial !== null) {
+            if ($this->quantity !== '1') {
+                throw new InvalidArgumentException('ضریب ردیف مبلغ مستقیم باید «1» باشد.');
+            }
+
+            if (
+                $this->directAmountRial < 0
+                || $this->directAmountRial > PayrollCalculator::MAX_AMOUNT_RIAL
+            ) {
+                throw PayrollAmountOutOfRange::forAmount((string) $this->directAmountRial);
+            }
         }
     }
 }

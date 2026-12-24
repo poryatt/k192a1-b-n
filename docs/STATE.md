@@ -25,7 +25,7 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F09 | tested | Basis confirmation | [evidence](state/rules-payroll.md#f09) |
 | F10 | tested | Preflight | [evidence](state/rules-payroll.md#f10) |
 | F11 | service | Payroll calculation | [evidence](state/rules-payroll.md#f11) |
-| F12 | schema | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
+| F12 | service | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
 | F13 | none | Payslip | [evidence](state/rules-payroll.md#f13) |
 | F14 | none | Insurance list | [evidence](state/rules-payroll.md#f14) |
 | F15 | none | Payroll tax | [evidence](state/rules-payroll.md#f15) |
