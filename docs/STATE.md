@@ -24,8 +24,8 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F08 | tested | Versioned rule pack | [evidence](state/rules-payroll.md#f08) |
 | F09 | tested | Basis confirmation | [evidence](state/rules-payroll.md#f09) |
 | F10 | tested | Preflight | [evidence](state/rules-payroll.md#f10) |
-| F11 | service | Payroll calculation | [evidence](state/rules-payroll.md#f11) |
-| F12 | service | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
+| F11 | tested | Payroll calculation | [evidence](state/rules-payroll.md#f11) |
+| F12 | tested | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
 | F13 | none | Payslip | [evidence](state/rules-payroll.md#f13) |
 | F14 | none | Insurance list | [evidence](state/rules-payroll.md#f14) |
 | F15 | none | Payroll tax | [evidence](state/rules-payroll.md#f15) |
@@ -37,7 +37,7 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | A3 | tested | Audit log | [evidence](state/platform-security.md#a3) |
 | A4 | tested | Company calendar | [evidence](state/leave-calendar.md#a4) |
 | A5 | tested | Leave | [evidence](state/leave-calendar.md#a5) |
-| A6 | service | Payroll mechanism (merged, not wired) | [evidence](state/rules-payroll.md#a6) |
+| A6 | tested | Payroll mechanism | [evidence](state/rules-payroll.md#a6) |
 
 Connection Matrix: [state/connections.md](state/connections.md) · Tenancy coverage: [state/tenancy.md](state/tenancy.md)
 

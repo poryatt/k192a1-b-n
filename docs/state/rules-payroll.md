@@ -23,13 +23,13 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F11 | Payroll calculation | service | `App\Services\Payroll\Calculation\PayrollCalculator` (DB-free, canonical checksums), `PayrollInputAssembler`, `PayrollCalculationService`, `App\DTO\Payroll\{PayrollCalculationResult,PayrollLineRequest,PayrollLineResult}`; `tests/Feature/PayrollCalculationPipelineTest.php`, `PayrollCalculationTest.php`, `tests/Unit/Payroll/GoldenTest.php`; no route/controller/view |
+| F11 | Payroll calculation | tested | `App\Services\Payroll\Calculation\PayrollCalculator` (DB-free, canonical checksums), `PayrollInputAssembler`, `PayrollCalculationService`, `App\DTO\Payroll\{PayrollCalculationResult,PayrollLineRequest,PayrollLineResult}`; HTTP/UI `payroll.runs.*` routes, `App\Http\Controllers\Payroll\PayrollRunController`, `StorePayrollRunRequest`/`TransitionPayrollRunRequest`/`PreflightAckRequest`, `PayrollRunPolicy`, `resources/views/payroll/{index,show}.blade.php`; `tests/Feature/PayrollCalculationPipelineTest.php`, `PayrollWorkspaceTest.php`, `PayrollCalculationTest.php`, `tests/Unit/Payroll/GoldenTest.php` |
 
 ### F12
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F12 | Review, approval, lock | service | `App\Services\Payroll\PayrollRunService` (guarded create/calculate/review/approve/lock/void/supersede with owner-only `payroll.approve`), `InvalidPayrollTransition`, `App\Services\Payroll\PreflightService`; `tests/Feature/PayrollLifecycleTest.php`, `PayrollSchemaTest.php`; `2026_12_20_080100_widen_payroll_item_line_category.php`; no route/controller/view |
+| F12 | Review, approval, lock | tested | `App\Services\Payroll\PayrollRunService` (guarded create/calculate/review/approve/lock/void/supersede with owner-only `payroll.approve`), `InvalidPayrollTransition`, `App\Services\Payroll\PreflightService`; HTTP/UI routes `payroll.index`/`payroll.runs.*`/`payroll.warnings.acknowledge`, `PayrollRunController`, three payroll FormRequests, `PayrollRunPolicy`, `PayrollRunPermissionsSeeder`, `resources/views/payroll/{index,show}.blade.php`, nav partial, `resources/css/209-payroll.css`; `tests/Feature/PayrollLifecycleTest.php`, `PayrollWorkspaceTest.php`, `PayrollSchemaTest.php`; `2026_12_20_080100_widen_payroll_item_line_category.php` |
 
 ### F13
 
@@ -59,4 +59,4 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| A6 | Payroll mechanism (merged in Part 1, not wired) | service | `PayrollCalculator`, `PayrollRun`/`PayrollItem`/`PayrollItemLine`/`PayrollPreflightIssue`, payroll migrations; `GoldenTest.php`, `PayrollSchemaTest.php`; no route/controller/view |
+| A6 | Payroll mechanism (merged in Part 1, wired in S09) | tested | `PayrollCalculator`, `PayrollRun`/`PayrollItem`/`PayrollItemLine`/`PayrollPreflightIssue`, payroll migrations; HTTP workspace routes/controller/requests/policy/views + `PayrollRunPermissionsSeeder`; `GoldenTest.php`, `PayrollSchemaTest.php`, `PayrollWorkspaceTest.php` |

@@ -2,6 +2,33 @@
 
 Builder-found contradictions and integrator corrections, newest first. Each entry records what changed, why (with evidence), and affected slices. Specs remain law; only the listed corrections were applied.
 
+## 2026-12-24 · S09 build clarifications
+
+### 1. Shared permission/route expectations advance for additive `payroll.approve` and 10 workspace routes
+- **What:** `PayrollRunPermissionsSeeder` adds owner-only `payroll.approve`; `tests/Feature/ParallelSafetyTest.php` now expects 26 total permissions and 26 owner grants (accountant stays 12 incl. probe `12 + 1`, HR stays 13) and a 102-route baseline; `tests/Feature/PayrollReadinessTest.php` expects 26 permissions; `docs/refactor/baseline/routes.txt` was refreshed with exactly the 10 S09 routes (92 → 102). In `PayrollLifecycleTest::test_approve_requires_owner_permission_and_no_unacknowledged_warning` the owner role's `payroll.approve` grant (introduced by the S09 seeder) is revoked before asserting that an owner lacking the permission is denied, then `grantPayrollApprove($owner)` gives the permission directly so the existing owner-approval assertions run unchanged.
+- **Why/evidence:** S09 §4/§5/§9 add one permission and ten routes; prior counts were pre-S09 checkpoints. The lifecycle test's assertion that an owner without `payroll.approve` cannot approve is preserved (not removed or weakened); only the setup accounts for the new default role grant. `routes/modules/payroll.php` adds no other routes and no existing route changes.
+- **Affected:** S09 and later slices inheriting the additive permission/route baseline; owner-only approval remains enforced.
+
+### 2. Supersede expected-version/redirect and reviewed void-form gating
+- **What:** Every transition form on `payroll/runs/{run}` renders hidden `expected_version` equal to `$run->version` per §9, including supersede; the controller forwards `expected_version` to `calculate`/`review`/`approve`/`lock`/`void`, while S08 `PayrollRunService::supersede(PayrollRun $lockedRun, User $actor)` takes no expected-version parameter and is called with its existing signature. A successful supersede redirects to the original locked run's `payroll.runs.show` with the exact flash; the locked run remains visible with the successor link «مشاهدهٔ نسخهٔ جایگزین» and unchanged old checksum. The reviewed-state void form is rendered whenever the viewer has `payroll.manage` (the §4 owner/accountant roles that can view also have `payroll.manage`), rather than for a hypothetical view-only user, so no forbidden action form is shown to an unauthorized role.
+- **Why/evidence:** §7 requires all write methods to redirect to `payroll.runs.show`; S08 §7 fixes the supersede signature without `expectedVersion`, and §15 forbids changing S08 services or showing forbidden buttons. The wiring test asserts the original-run redirect, flash, successor link, old checksum visibility, and role-gated controls.
+- **Affected:** S09 supersede/reviewed views and controller; no service signature change.
+
+### 3. Literal `@method('POST')` on every POST form
+- **What:** All S09 POST forms use `method="POST"` plus both `@csrf` and `@method('POST')`, including the create, transition, void, supersede, and warning-acknowledgment forms.
+- **Why/evidence:** §9 line 83 explicitly requires all POST forms to include `@csrf` and `@method('POST')`; Laravel ignores the redundant hidden `_method=POST` and `PayrollWorkspaceTest` test 14 verifies both tokens/forms.
+- **Affected:** S09 views only.
+
+### 4. Fail-closed read-error copy on payroll detail
+- **What:** When `show` cannot resolve the company/period, effective rule pack, current confirmed basis, or preflight issues, the controller records visible Persian read-error strings and still renders the 200 detail view with the error state instead of 500: «اطلاعات این دورهٔ حقوق در دسترس نیست.»، «بستهٔ قواعد مؤثر برای این دوره یافت نشد یا نامعین است.»، «خواندن مبنای قانونی دورهٔ حقوق ممکن نیست.»، «مبناهای قانونی این دوره برای همین دوره تأیید نشده‌اند.»، «خواندن پیش‌بررسی دورهٔ حقوق ممکن نیست.».
+- **Why/evidence:** §6 rule 5 requires missing pack/basis/preflight reads to fail closed to a visible Persian error state, never 500, without prescribing copy; these are new S09 read-error notices only, not rewordings of existing UI strings, and no PII or legal values are shown.
+- **Affected:** S09 detail controller/view error state only.
+
+### 5. Detail reads persisted preflight findings, not live `PreflightService::check`
+- **What:** `PayrollRunController::show` loads the run's persisted `PayrollPreflightIssue` rows (ordered error first then code, with `entity_label`) and `BasisService::current($company, $period)`; it does not call live `PreflightService::check` (which computes period-preview issues not tied to a run and would show findings absent from the persisted detail list). `PreflightService` remains injected for `acknowledgeWarning`.
+- **Why/evidence:** §7 line 58 mentions `PreflightService::check` in `show`, while §6 rule 5/§10 require unresolved and resolved persisted preflight issues and no warning-ack form on a fresh draft before preflight runs (test 5). Persisted issue reading satisfies §6/§10 and keeps write/ack rules in the S07 service.
+- **Affected:** S09 detail read model; no S07 service change.
+
 ## 2026-12-24 · S08 build clarifications
 
 ### 1. Factories stay untouched; lifecycle services write run numbering, versions and active keys

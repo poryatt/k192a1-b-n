@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
@@ -684,6 +685,20 @@ class PayrollLifecycleTest extends TestCase
         $runs = app(PayrollRunService::class);
 
         $hr = $this->makeUser($company, 'hr');
+
+        // S09's additive PayrollRunPermissionsSeeder grants payroll.approve to
+        // the owner role. Revoke it here to keep asserting that an owner
+        // without the owner-only permission cannot approve; grantPayrollApprove()
+        // below restores it directly on this user.
+        $ownerRole = Role::findByName('owner', 'web');
+        $approvePermission = Permission::findOrCreate('payroll.approve', 'web');
+
+        if ($ownerRole->hasPermissionTo($approvePermission)) {
+            $ownerRole->revokePermissionTo($approvePermission);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $owner->refresh();
 
         foreach ([$accountant, $hr, $owner] as $unauthorized) {
             $this->authorizationMessage(
