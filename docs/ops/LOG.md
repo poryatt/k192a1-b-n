@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S07 payroll basis confirmation & preflight
+Done: pack-driven basis options + deterministic explicit snapshot/checksum; locked idempotent/superseding confirmation with immutable audit history and company columns.
+Done (cont.): 12-code fail-closed preflight check/evaluate/warning-ack/export gate; 3 thin readiness routes + Persian UI/nav, additive payroll permissions, 24 tests; reviewer PASS; merged `9f99ad4`.
+Decided (why): logged 2 S07 spec corrections in `docs/plan/12_SPEC_CHANGES.md` (ParallelSafety permission/route baseline advance; §16 legal grep formatting/pre-existing calculator overflow constant).
+Health: 455 tests / 5,301 assertions / 454 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 92; CSS/Pint/route-verify/ops lint pass.
+Next: fresh `BUILD` session for `S08` payroll calculation & run lifecycle services; keep owner gates safe defaults.
+
 ## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S06 rule-pack registry hardening & approval admin
 Done: canonical metadata/value checksums, fail-closed resolver, draft-only transactional registry mutations, approved/retired immutability, scoped overlap/duplicate guards.
 Done (cont.): SoD approval guard, synthetic env guard, admin CRUD/approve HTTP+Blade, exact Persian copy, additive rules permissions, ADR-033, route baseline 89, 28 tests; reviewer PASS; merged `9cdee4d`.
@@ -43,8 +50,4 @@ Decided (why): clarified S01 spec wording in `docs/plan/12_SPEC_CHANGES.md` (per
 Health: 304 tests / 2,394 assertions / 303 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; CSS/Pint/route-verify/ops lint pass.
 Next: fresh `BUILD` session for a wave-2 slice (S02/S03/S04/S06); S01 unblocks them.
 
-## 2026-12-22 · opencode · build S00 parallel-safety split
-Done: split base permissions/demo seeders, added sorted loaders/nav/dashboard/public routes, extracted audit bell and onboarding partials, added 8 `ParallelSafetyTest` tests; reviewer verdict PASS; merged `52242c1`.
-Decided (why): fixed 9 spec contradictions in `docs/plan/12_SPEC_CHANGES.md` (hr grant count 13, Spatie `findByName`, prefix regex/class naming, SQLite date-key idempotency, parent `$activeEmployees`, temp names/grep/line ref).
-Health: 279 tests / 2,070 assertions / 277 passed / 1 known LeaveTest failure / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 81 unchanged; pint/assets/route-verify/ops lint pass.
-Next: fresh session with `BUILD` for S01 (wave 1); S00 is merged and unblocks S01.
+

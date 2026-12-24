@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-24 · feat(S07) · payroll basis confirmation/preflight: snapshots, locked confirm/supersede, 12-code preflight/warning ack/export gate, 3 routes+UI, payroll permissions, 24 tests · 9f99ad4
 - 2026-12-23 · feat(S06) · rule-pack checksum/SoD hardening and approval admin, resolver fail-closed, additive rules permissions, 28 tests · 9cdee4d
 - 2026-12-23 · feat(S05) · calendar/leave/attendance coupling, snapshots, active-only import provenance/dedupe, preview purge, summary totals, 27 tests · 1ca937a
 - 2026-12-22 · feat(S04) · contracts, allowances & salary effective-dating: invariants, resolver, frozen flags, cancelled UI, idempotent seeder, 25 tests · b0ba80a
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part2) · write state · 9b31a41
 - 2026-12-18 · refactor(part2) · write scope · 6f3e8d2
 - 2026-12-18 · refactor(part2) · move product and design docs · 28bb9c3
-- 2026-12-18 · refactor(part2) · archive moves · 7cc68b7
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).

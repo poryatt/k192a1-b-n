@@ -19,7 +19,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S04 | Contracts, allowances & salary effective-dating | 2 | merged | S00, S01 | `docs/plan/03_SLICES/S04-contracts-allowances-effective-dating.md` | G-LEGAL |
 | S05 | Calendar, leave & attendance coupling, import integrity & totals | 3 | merged | S00, S01, S03 | `docs/plan/03_SLICES/S05-calendar-leave-attendance-coupling.md` | G-XLSX, G-LEGAL |
 | S06 | Rule-pack registry hardening & approval admin | 2 | merged | S00, S01 | `docs/plan/03_SLICES/S06-rule-pack-hardening-admin.md` | G-LEGAL |
-| S07 | Payroll basis confirmation & preflight | 4 | review | S00, S01, S04, S05, S06 | `docs/plan/03_SLICES/S07-basis-confirmation-preflight.md` | G-LEGAL |
+| S07 | Payroll basis confirmation & preflight | 4 | merged | S00, S01, S04, S05, S06 | `docs/plan/03_SLICES/S07-basis-confirmation-preflight.md` | G-LEGAL |
 | S08 | Payroll calculation & run lifecycle services | 5 | specd | S00, S01, S04, S05, S06, S07 | `docs/plan/03_SLICES/S08-payroll-calculation-run-lifecycle.md` | G-LEGAL |
 | S09 | Payroll workspace HTTP + UI | 6 | specd | S00, S01, S07, S08 | `docs/plan/03_SLICES/S09-payroll-workspace-http-ui.md` | G-LEGAL |
 | S10 | Payslips: snapshots, A4 print & 250 batch | 6 | specd | S00, S01, S03, S04, S05, S06, S07, S08 | `docs/plan/03_SLICES/S10-payslips-snapshots-print-batch.md` | G-LEGAL |
@@ -33,7 +33,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S18 | Employee self-service PWA | 9 | specd | S00, S01, S02, S03, S05, S10, S14, S17 tolerant | `docs/plan/03_SLICES/S18-self-service-pwa.md` | G-PUSH |
 | S19 | Management dashboard & reporting | 9 | specd | S00, S01, S02, S03, S05, S07, S08, S10, S12, S14 | `docs/plan/03_SLICES/S19-management-dashboard-reporting.md` | — |
 
-Wave policy and exact symbols are canonical in `docs/plan/04_DEPENDENCY_AND_WAVES.md`; cross-slice signatures are canonical in `docs/plan/05_CONTRACTS.md`. Merged: S00 `52242c1` · S01 `4543171` · S02 `a889210` · S03 `9155248` · S04 `b0ba80a` · S05 `1ca937a` · S06 `9cdee4d`.
+Wave policy and exact symbols are canonical in `docs/plan/04_DEPENDENCY_AND_WAVES.md`; cross-slice signatures are canonical in `docs/plan/05_CONTRACTS.md`. Merged: S00 `52242c1` · S01 `4543171` · S02 `a889210` · S03 `9155248` · S04 `b0ba80a` · S05 `1ca937a` · S06 `9cdee4d` · S07 `9f99ad4`.
 
 ## 3. Owner gates
 
