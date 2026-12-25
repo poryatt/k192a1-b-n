@@ -31,6 +31,8 @@ S11 (`8cfdfef`) and S12 (`1db9c74`) merged on `a30c56c` and verified on PHP 8.4:
 permission-scoped notifications; 28 slice tests (14 + 14) pass; route baseline 113, 31 permissions. Fixed stale expected counts in
 `ParallelSafetyTest` and `PayrollReadinessTest` (`eea3150`); no test skipped or weakened.
 
+S13 (uncommitted): 20 tests written in `BackupRestoreHardeningTest` and `DataExportTest`; **not run** (PHP 8.3, no `vendor/`). Route baseline edited by hand to 115 and permission counts to 32; verify both with the first run. The totals above predate S13.
+
 ## 3. Checkpoints
 
 | ID | After | Commit | Tests | Assertions | Failures | Routes | Pint |

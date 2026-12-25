@@ -50,6 +50,7 @@ class ParallelSafetyTest extends TestCase
             'payslips.view',
             'filings.view', 'filings.export',
             'deadlines.view', 'deadlines.manage',
+            'exports.run',
         ];
     }
 
@@ -191,7 +192,7 @@ class ParallelSafetyTest extends TestCase
         sort($actualPermissionNames, SORT_STRING);
 
         $this->assertSame($expectedPermissionNames, $actualPermissionNames);
-        $this->assertSame(31, Permission::query()->count());
+        $this->assertSame(32, Permission::query()->count());
 
         $actualGrants = $this->sortedRolePermissions();
 
@@ -203,7 +204,7 @@ class ParallelSafetyTest extends TestCase
             $this->assertCount(count($expected), $actualGrants[$role]);
         }
 
-        $this->assertCount(31, $actualGrants['owner']);
+        $this->assertCount(32, $actualGrants['owner']);
         $this->assertCount(16, $actualGrants['accountant']);
         // The existing base grant list for hr has 13 permissions (unchanged from baseline).
         $this->assertCount(13, $actualGrants['hr']);
@@ -756,7 +757,7 @@ PHP;
 
             $baseline = (string) file_get_contents(base_path('docs/refactor/baseline/routes.txt'));
             $this->assertSame($baseline, $this->routeSnapshot(), 'Route snapshot changed from the committed baseline.');
-            $this->assertCount(113, array_filter(explode("\n", $baseline)));
+            $this->assertCount(115, array_filter(explode("\n", $baseline)));
         } finally {
             $this->cleanupTempPaths([$fileA, $fileB], $createdDirectories);
         }
