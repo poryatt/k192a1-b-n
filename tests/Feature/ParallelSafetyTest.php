@@ -267,7 +267,7 @@ PHP;
             $this->assertSame($hrExpected, $grants['hr']);
             $this->assertSame($ownerExpected, $grants['owner']);
             $this->assertTrue(Permission::query()->where('name', 's00.temp.probe')->exists());
-            $this->assertCount(13 + 1, $grants['accountant']);
+            $this->assertCount(16 + 1, $grants['accountant']);
 
             $offenders = [];
             $iterator = new \RecursiveIteratorIterator(
