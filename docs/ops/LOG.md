@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · claude-code · S11 filings: tables, models and services only
+Done: S11 migration (3 tables), immutable `StatutoryFiling`/`StatutoryFilingLine`/`FilingError`, `StatutoryFilingService`, `CsvExportWriter`.
+Not done: S11 permissions, request, controller, routes, view, audit labels, ADR-035, tests; S12–S19 not started.
+Decided (why): annual filings also record `identity.missing_national_id`, because their CSV has the same national ID column; confirm against spec rule 4.
+Health: `php -l` clean on the 6 new files; CSV writer checked with one direct script; suite, migration, Pint and ops lint not run (no `vendor/`, owner asked for no installs).
+Next: finish S11 from its HTTP layer.
+
 ## 2026-12-25 · opencode/deepseek-v4.1-flash-free · merge S10 payslips snapshots, print & batch
 Done: fast-forward merged Netlify PR #6 (`5471009`) into `main` and pushed `origin/main`; S10 adds `PayslipController`, `PayslipPolicy`, 4 routes, index/print views, nav, `210-payslips.css`, audit map, `payslips.view` seeder, route baseline 106 and 14 `PayslipTest` tests.
 Done (cont.): updated only expected permission/route counts in `ParallelSafetyTest` and `PayrollReadinessTest`; no test skipped, weakened, or deleted.
