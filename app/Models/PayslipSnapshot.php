@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Policies\PayslipPolicy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -11,6 +13,7 @@ use LogicException;
  * Immutable frozen evidence of one employee's payslip inside an
  * approved/locked payroll run.
  */
+#[UsePolicy(PayslipPolicy::class)]
 class PayslipSnapshot extends Model
 {
     use BelongsToCompany;

@@ -7059,3 +7059,111 @@ html[data-theme="dark"] .motion-notice {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+/*
+ * S10 — payslip list and A4 print. Scoped to .payslip-* classes.
+ */
+
+@page {
+    size: A4;
+    margin: 12mm;
+}
+
+.payslip-index {
+    display: grid;
+    gap: var(--space-5);
+}
+
+.payslip-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+}
+
+.payslip-table .table-actions form {
+    margin: 0;
+}
+
+.payslip-print {
+    background: #fff;
+    color: #111;
+    padding: var(--space-4);
+}
+
+.payslip-page {
+    max-inline-size: 186mm;
+    margin: 0 auto var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid #999;
+    break-after: page;
+}
+
+.payslip-page:last-child {
+    break-after: auto;
+}
+
+.payslip-print h1 {
+    font-size: 1.35rem;
+    color: #111;
+}
+
+.payslip-print .payslip-meta {
+    padding-inline: 0;
+}
+
+.payslip-print .payslip-table {
+    inline-size: 100%;
+    margin-block: var(--space-3);
+    border-collapse: collapse;
+}
+
+.payslip-print .payslip-table th,
+.payslip-print .payslip-table td {
+    border: 1px solid #999;
+    padding: var(--space-1) var(--space-2);
+    text-align: start;
+}
+
+.payslip-badge-synthetic {
+    justify-self: start;
+    white-space: normal;
+}
+
+.payslip-print .payslip-badge-synthetic,
+.payslip-negative {
+    display: inline-block;
+    border: 2px solid currentColor;
+    padding: var(--space-1) var(--space-2);
+    margin-inline-end: var(--space-2);
+    font-weight: var(--weight-semibold);
+}
+
+.payslip-checksum {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    direction: ltr;
+    unicode-bidi: isolate;
+    overflow-wrap: anywhere;
+}
+
+.payslip-footer {
+    font-size: var(--text-xs);
+    text-align: center;
+}
+
+@media print {
+    .payslip-print {
+        padding: 0;
+    }
+
+    .payslip-page {
+        margin: 0 auto;
+        border: 0;
+        padding: 0;
+    }
+
+    .payslip-hint {
+        display: none;
+    }
+}

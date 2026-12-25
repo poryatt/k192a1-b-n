@@ -30,6 +30,9 @@ GET payroll | payroll.index | web,auth,active
 GET payroll/readiness | payroll.readiness.index | web,auth,active
 GET payroll/readiness/{period} | payroll.readiness.show | web,auth,active
 GET payroll/runs/{run} | payroll.runs.show | web,auth,active
+GET payslips | payslips.index | web,auth,active
+GET payslips/runs/{run}/print | payslips.batch | web,auth,active,throttle:60,1
+GET payslips/{payslip}/print | payslips.print | web,auth,active,throttle:60,1
 GET reset-password/{token} | password.reset | web,guest
 GET settings/allowance-types | settings.allowance-types.index | web,auth,active
 GET settings/company | settings.company.edit | web,auth,active
@@ -79,6 +82,7 @@ POST payroll/runs/{run}/review | payroll.runs.review | web,auth,active,throttle:
 POST payroll/runs/{run}/supersede | payroll.runs.supersede | web,auth,active,throttle:20,1
 POST payroll/runs/{run}/void | payroll.runs.void | web,auth,active,throttle:20,1
 POST payroll/runs/{run}/warnings/{issue}/acknowledge | payroll.warnings.acknowledge | web,auth,active,throttle:20,1
+POST payslips/runs/{run}/generate | payslips.generate | web,auth,active,throttle:30,1
 POST reset-password | password.store | web,guest,throttle:5,1
 POST settings/allowance-types | settings.allowance-types.store | web,auth,active
 POST settings/rule-packs | settings.rule-packs.store | web,auth,active,throttle:10,1
