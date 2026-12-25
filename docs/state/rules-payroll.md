@@ -41,19 +41,19 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F14 | Insurance list | http+ui | `StatutoryFilingService`, `filings.*` routes, `filings/index` view, `InsuranceFilingTest` (6 methods, not yet run). Portal format unverified (ADR-035). |
+| F14 | Insurance list | tested | `StatutoryFilingService`, `filings.*` routes, `filings/index` view, `InsuranceFilingTest` (6 methods, passing in full suite). Portal format unverified (ADR-035). S11 `8cfdfef`. |
 
 ### F15
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F15 | Payroll tax | http+ui | Monthly and annual reports from frozen `tax.*` lines; `TaxFilingTest` (8 methods, not yet run). No tax rates or brackets are implemented. |
+| F15 | Payroll tax | tested | Monthly and annual reports from frozen `tax.*` lines; `TaxFilingTest` (8 methods, passing in full suite). No tax rates or brackets are implemented. S11 `8cfdfef`. |
 
 ### F18
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F18 | Deadlines and penalty visibility | http+ui | S12: routes `deadlines.*`, `notifications.read`; `DeadlineController`, `DeadlineService`, `NotificationService`; `DeadlineOccurrence`, `Notification`; `2026_12_20_120100_create_deadline_and_notification_tables.php`; `DeadlinePermissionsSeeder`; `tests/Feature/DeadlinesNotificationsTest.php` (written, not run). Penalty calculation gated (`G-DEADLINES`). |
+| F18 | Deadlines and penalty visibility | tested | S12: routes `deadlines.*`, `notifications.read`; `DeadlineController`, `DeadlineService`, `NotificationService`; `DeadlineOccurrence`, `Notification`; `2026_12_20_120100_create_deadline_and_notification_tables.php`; `DeadlinePermissionsSeeder`; `tests/Feature/DeadlinesNotificationsTest.php` (14 methods, passing in full suite, `1db9c74`). Penalty calculation gated (`G-DEADLINES`). |
 
 ### A6
 

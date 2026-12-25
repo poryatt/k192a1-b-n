@@ -2,6 +2,11 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · opencode/deepseek-v4.1-flash-free · verify S11/S12
+Done: pulled `a30c56c`; full gates and migration rollback pass; S11/S12 merged.
+Fixed: stale permission counts (`eea3150`).
+Next: `S13` via fresh `BUILD`; open questions in NOW.md.
+
 ## 2026-12-25 · claude-code · S12 deadlines and notifications written
 Done: migration, 2 models, 2 services, controller, 4 routes, 3 views, seeder, audit map, 14 tests; 31 permissions, 113 routes.
 Not done: only `php -l` ran; PHP 8.3 and no `vendor/` (owner asked for no installs).

@@ -1,6 +1,6 @@
 # Project state
 
-Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the old `docs/STATE.md`; `git show pre-ops:docs/STATE.md`). Numbers live in `docs/ops/TESTS.md`.
+Date: 2026-12-25 · Evidence lives in `docs/state/*.md` (moved verbatim from the old `docs/STATE.md`; `git show pre-ops:docs/STATE.md`). Numbers live in `docs/ops/TESTS.md`.
 
 ## Status vocabulary
 
@@ -27,11 +27,11 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F11 | tested | Payroll calculation | [evidence](state/rules-payroll.md#f11) |
 | F12 | tested | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
 | F13 | tested | Payslip | [evidence](state/rules-payroll.md#f13) |
-| F14 | http+ui | Insurance list | [evidence](state/rules-payroll.md#f14) |
-| F15 | http+ui | Payroll tax | [evidence](state/rules-payroll.md#f15) |
+| F14 | tested | Insurance list | [evidence](state/rules-payroll.md#f14) |
+| F15 | tested | Payroll tax | [evidence](state/rules-payroll.md#f15) |
 | F16 | tested | Roles, permissions, audit | [evidence](state/platform-security.md#f16) |
 | F17 | service | Backup and restore | [evidence](state/platform-security.md#f17) |
-| F18 | http+ui | Deadlines and penalty visibility | [evidence](state/rules-payroll.md#f18) |
+| F18 | tested | Deadlines and penalty visibility | [evidence](state/rules-payroll.md#f18) |
 | A1 | tested | Authentication | [evidence](state/platform-security.md#a1) |
 | A2 | tested | User admin | [evidence](state/platform-security.md#a2) |
 | A3 | tested | Audit log | [evidence](state/platform-security.md#a3) |

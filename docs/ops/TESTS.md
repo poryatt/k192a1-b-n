@@ -15,7 +15,7 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-25 · commit: 5471009 (S10 merged) · tests: 510 · assertions: 6812 · failures: 0 · skipped: 0 · duration: 437,043 ms · routes: 106 · pint: pass.
+Date: 2026-12-25 · commit: eea3150 (S11 `8cfdfef` + S12 `1db9c74` merged on `a30c56c`, verified) · tests: 538 · assertions: 6978 · failures: 0 · skipped: 0 · duration: 424,854 ms · routes: 113 · pint: pass.
 
 Wave 5 S08 added payroll calculation and run lifecycle services: DB-free `PayrollCalculator`/DTOs, `PayrollInputAssembler`,
 atomic `PayrollCalculationService` persistence, `PayrollRunService` guarded lifecycle transitions with owner-only `payroll.approve`,
@@ -27,6 +27,9 @@ S08 arithmetic verification (`2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda193430
 S10 (`5471009`, merged from PR #6) adds the payslip surfaces: thin `PayslipController`, `PayslipPolicy`, 4 `payslips.*` routes
 with inline throttles, Persian index/A4 print views, nav partial, scoped `210-payslips.css`, audit map, additive `payslips.view`
 seeder (27 permissions), route baseline 106 and 14 `PayslipTest` tests (188 assertions); no tests skipped; Pint/CSS/route-verify pass.
+S11 (`8cfdfef`) and S12 (`1db9c74`) merged on `a30c56c` and verified on PHP 8.4: filings HTTP/UI/permissions/ADR-035 plus rule-pack deadlines and
+permission-scoped notifications; 28 slice tests (14 + 14) pass; route baseline 113, 31 permissions. Fixed stale expected counts in
+`ParallelSafetyTest` and `PayrollReadinessTest` (`eea3150`); no test skipped or weakened.
 
 ## 3. Checkpoints
 
@@ -54,6 +57,7 @@ seeder (27 permissions), route baseline 106 and 14 `PayslipTest` tests (188 asse
 | W5-S08 | S08 merged (Wave 5) | 5cbd62c | 482 | 6008 | 0 | 92 | pass |
 | W6-S09 | S09 merged (Wave 6) | 81ef772 | 496 | 6624 | 0 | 102 | pass |
 | W6-S10 | S10 merged (Wave 6) | 5471009 | 510 | 6812 | 0 | 106 | pass |
+| W6-S11/S12 | S11 + S12 merged & verified (Wave 6) | eea3150 | 538 | 6978 | 0 | 113 | pass |
 
 ## 4. Known failures and skips
 
@@ -82,6 +86,8 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-25 for 
 | F11, F12, A6 | PayrollCalculationPipelineTest (13), PayrollLifecycleTest (14), PayrollWorkspaceTest (14) | 41 |
 | F11, A6 | PayrollCalculationTest (16), Unit/Payroll/GoldenTest (3) | 19 |
 | F13 | PayslipTest (14) | 14 |
+| F14, F15 | InsuranceFilingTest (6), TaxFilingTest (8) | 14 |
+| F18 | DeadlinesNotificationsTest (14) | 14 |
 | F16, A2 | UserManagementTest (10), ReadOnlyAccessTest (3) | 13 |
 | F16, A1 | AuthenticationTest (8), PasswordResetTest (6) | 14 |
 | F16, A3 | DashboardAndAuditTest (5) | 5 |
@@ -93,5 +99,5 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-25 for 
 
 ## 6. Features without tests
 
-F14 (insurance list), F15 (payroll tax), F17 (backup/restore, shell scripts only).
-S11 and S12 test files (`InsuranceFilingTest`, `TaxFilingTest`, `DeadlinesNotificationsTest`) are written but have never run.
+F17 (backup/restore, shell scripts only).
+S11 and S12 test files ran green in the 538-test suite on 2026-12-25.

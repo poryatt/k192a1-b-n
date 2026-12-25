@@ -3,8 +3,9 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
-- 2026-12-25 · feat(S12) · rule-pack deadlines, permission-scoped notices and mail, 4 routes, dashboard section, nav, `deadlines.*` permissions, 14 tests (not run) · uncommitted
-- 2026-12-25 · feat(S11) · filings controller, request, 3 routes, view, permissions, audit map, ADR-035, 14 tests (not run) · uncommitted
+- 2026-12-25 · test(S11-S12) · verify suite 538 tests / 6,978 assertions green; update stale permission counts · eea3150
+- 2026-12-25 · feat(S12) · rule-pack deadlines, permission-scoped notices and mail, 4 routes, dashboard section, nav, `deadlines.*` permissions, 14 tests · 1db9c74
+- 2026-12-25 · feat(S11) · filings controller, request, 3 routes, view, permissions, audit map, ADR-035, 14 tests · 8cfdfef
 - 2026-12-25 · feat(S10) · payslip snapshots: controller, policy, 4 routes, A4 print/batch views, 210 CSS, nav, audit map, payslips.view seeder, 14 tests; 510 total · 5471009
 - 2026-12-24 · chore(learn) · remove offline backend course page (learn/index.html); recoverable at 622f5c8 · 25a2f98
 - 2026-12-24 · feat(S10) · WIP payslip snapshots: immutable model, PayslipService (generate/print/batch/integrity), migration; S10 building · 019d5ba
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part3) · changelog · da9d8f7
 - 2026-12-18 · refactor(part3) · checkpoint D · 1e053be
 - 2026-12-18 · refactor(part3) · docs · aabb3f8
-- 2026-12-18 · refactor(part3) · route snapshot · 90bcaeb
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).
