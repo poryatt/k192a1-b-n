@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · claude-code · S11 filings: HTTP, UI, permissions and tests written
+Done: request, controller, 3 routes, view, `filings.*` seeder, audit map, ADR-035, 14 tests; counts 29 permissions, 109 routes.
+Not done: nothing executed beyond `php -l` — suite, migration, Pint and route scripts need `vendor/` (owner asked for no installs).
+Decided (why): annual filings keep the national ID check, because their CSV carries it.
+Next: run the gates on PHP 8.4.1+, fix failures, then mark S11 merged.
+
 ## 2026-12-25 · claude-code · S11 filings: tables, models and services only
 Done: S11 migration (3 tables), immutable `StatutoryFiling`/`StatutoryFilingLine`/`FilingError`, `StatutoryFilingService`, `CsvExportWriter`.
 Not done: S11 permissions, request, controller, routes, view, audit labels, ADR-035, tests; S12–S19 not started.
@@ -43,16 +49,3 @@ Decided (why): logged 4 S08 clarifications in `docs/plan/12_SPEC_CHANGES.md` (fa
 Health: 482 tests / 6,008 assertions / 482 passed / 0 failures / 0 skipped; routes 92; CSS/Pint/route-verify/ops lint pass; golden total checksum refreshed after arithmetic verification.
 Next: fresh `BUILD` session for `S09` payroll workspace HTTP + UI; keep owner gates safe defaults.
 
-## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S07 payroll basis confirmation & preflight
-Done: pack-driven basis options + deterministic explicit snapshot/checksum; locked idempotent/superseding confirmation with immutable audit history and company columns.
-Done (cont.): 12-code fail-closed preflight check/evaluate/warning-ack/export gate; 3 thin readiness routes + Persian UI/nav, additive payroll permissions, 24 tests; reviewer PASS; merged `9f99ad4`.
-Decided (why): logged 2 S07 spec corrections in `docs/plan/12_SPEC_CHANGES.md` (ParallelSafety permission/route baseline advance; §16 legal grep formatting/pre-existing calculator overflow constant).
-Health: 455 tests / 5,301 assertions / 454 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 92; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for `S08` payroll calculation & run lifecycle services; keep owner gates safe defaults.
-
-## 2026-12-23 · opencode/deepseek-v4.1-flash-free · build S06 rule-pack registry hardening & approval admin
-Done: canonical metadata/value checksums, fail-closed resolver, draft-only transactional registry mutations, approved/retired immutability, scoped overlap/duplicate guards.
-Done (cont.): SoD approval guard, synthetic env guard, admin CRUD/approve HTTP+Blade, exact Persian copy, additive rules permissions, ADR-033, route baseline 89, 28 tests; reviewer PASS; merged `9cdee4d`.
-Decided (why): logged 3 S06 spec corrections in `docs/plan/12_SPEC_CHANGES.md` (ADR-033 §14 path; conditional validation message keys; ParallelSafety permission/route count refresh).
-Health: 431 tests / 4,835 assertions / 430 passed / 0 failures / 1 known PayrollSchemaTest skip; golden checksum unchanged; routes 89; CSS/Pint/route-verify/ops lint pass.
-Next: fresh `BUILD` session for wave-4 `S07`; keep owner gates at safe defaults and preserve the known S08 skip.

@@ -20,6 +20,8 @@ GET employees/{employee} | employees.show | web,auth,active
 GET employees/{employee}/contracts/create | contracts.create | web,auth,active
 GET employees/{employee}/documents/{document}/download | documents.download | web,auth,active
 GET employees/{employee}/edit | employees.edit | web,auth,active
+GET filings | filings.index | web,auth,active
+GET filings/{filing}/export | filings.export | web,auth,active,throttle:30,1
 GET forgot-password | password.request | web,guest
 GET leave | leave.index | web,auth,active
 GET leave/entries/{leaveEntry}/edit | leave.entries.edit | web,auth,active
@@ -61,6 +63,7 @@ POST employees/search | employees.search | web,auth,active,throttle:10,1
 POST employees/{employee}/contracts | contracts.store | web,auth,active
 POST employees/{employee}/dependents | dependents.store | web,auth,active,throttle:10,1
 POST employees/{employee}/documents | documents.store | web,auth,active,throttle:10,1
+POST filings | filings.store | web,auth,active
 POST forgot-password | password.email | web,guest,throttle:5,1
 POST leave/entries | leave.entries.store | web,auth,active,throttle:10,1
 POST leave/entries/{leaveEntry}/approve | leave.entries.approve | web,auth,active,throttle:10,1
