@@ -15,7 +15,7 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 ## 2. Latest run
 
-Date: 2026-12-25 · commit: 019d5ba (S10 WIP) · tests: 496 · assertions: 6624 · failures: 0 · skipped: 0 · duration: 348,350 ms · routes: 102 · pint: pass.
+Date: 2026-12-25 · commit: 5471009 (S10 merged) · tests: 510 · assertions: 6812 · failures: 0 · skipped: 0 · duration: 437,043 ms · routes: 106 · pint: pass.
 
 Wave 5 S08 added payroll calculation and run lifecycle services: DB-free `PayrollCalculator`/DTOs, `PayrollInputAssembler`,
 atomic `PayrollCalculationService` persistence, `PayrollRunService` guarded lifecycle transitions with owner-only `payroll.approve`,
@@ -24,8 +24,9 @@ Wave 6 S09 added the HTTP workspace: 10 `payroll.*` routes with inline write thr
 3 FormRequests, `PayrollRunPolicy`, additive owner-only `payroll.approve` seeder, Persian index/show views, nav link and
 `209-payroll.css`; 14 HTTP/UI tests, route baseline 102, no skipped tests; synthetic golden total checksum refreshed after
 S08 arithmetic verification (`2e7ea6e1a7ce22b0f7e67cdad710194668fe74926eda1934304570756d848d35`).
-S10 WIP (`019d5ba`) adds only the snapshot migration, immutable `PayslipSnapshot` model and `PayslipService`; no HTTP/UI or
-feature tests yet, so the suite and route baseline are unchanged.
+S10 (`5471009`, merged from PR #6) adds the payslip surfaces: thin `PayslipController`, `PayslipPolicy`, 4 `payslips.*` routes
+with inline throttles, Persian index/A4 print views, nav partial, scoped `210-payslips.css`, audit map, additive `payslips.view`
+seeder (27 permissions), route baseline 106 and 14 `PayslipTest` tests (188 assertions); no tests skipped; Pint/CSS/route-verify pass.
 
 ## 3. Checkpoints
 
@@ -52,6 +53,7 @@ feature tests yet, so the suite and route baseline are unchanged.
 | W4-S07 | S07 merged (Wave 4) | 9f99ad4 | 455 | 5301 | 0 | 92 | pass |
 | W5-S08 | S08 merged (Wave 5) | 5cbd62c | 482 | 6008 | 0 | 92 | pass |
 | W6-S09 | S09 merged (Wave 6) | 81ef772 | 496 | 6624 | 0 | 102 | pass |
+| W6-S10 | S10 merged (Wave 6) | 5471009 | 510 | 6812 | 0 | 106 | pass |
 
 ## 4. Known failures and skips
 
@@ -63,7 +65,7 @@ feature tests yet, so the suite and route baseline are unchanged.
 
 ## 5. Coverage map
 
-Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for S09; some tests use data providers so PHPUnit test totals can exceed method counts).
+Counts from `grep -c "function test_"` per file (static, updated 2026-12-25 for S10; some tests use data providers so PHPUnit test totals can exceed method counts).
 
 | Feature | test files (methods) | test count |
 |---|---|---|
@@ -79,6 +81,7 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for 
 | F10, F12, A6 | PayrollSchemaTest (10) | 10 |
 | F11, F12, A6 | PayrollCalculationPipelineTest (13), PayrollLifecycleTest (14), PayrollWorkspaceTest (14) | 41 |
 | F11, A6 | PayrollCalculationTest (16), Unit/Payroll/GoldenTest (3) | 19 |
+| F13 | PayslipTest (14) | 14 |
 | F16, A2 | UserManagementTest (10), ReadOnlyAccessTest (3) | 13 |
 | F16, A1 | AuthenticationTest (8), PasswordResetTest (6) | 14 |
 | F16, A3 | DashboardAndAuditTest (5) | 5 |
@@ -90,4 +93,4 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-24 for 
 
 ## 6. Features without tests
 
-F13 (payslip), F14 (insurance list), F15 (payroll tax), F17 (backup/restore, shell scripts only), F18 (deadlines/penalties).
+F14 (insurance list), F15 (payroll tax), F17 (backup/restore, shell scripts only), F18 (deadlines/penalties).

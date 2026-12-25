@@ -26,7 +26,7 @@ Date: 2026-12-20 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F10 | tested | Preflight | [evidence](state/rules-payroll.md#f10) |
 | F11 | tested | Payroll calculation | [evidence](state/rules-payroll.md#f11) |
 | F12 | tested | Review, approval, lock | [evidence](state/rules-payroll.md#f12) |
-| F13 | service | Payslip | [evidence](state/rules-payroll.md#f13) |
+| F13 | tested | Payslip | [evidence](state/rules-payroll.md#f13) |
 | F14 | none | Insurance list | [evidence](state/rules-payroll.md#f14) |
 | F15 | none | Payroll tax | [evidence](state/rules-payroll.md#f15) |
 | F16 | tested | Roles, permissions, audit | [evidence](state/platform-security.md#f16) |
@@ -46,13 +46,12 @@ Connection Matrix: [state/connections.md](state/connections.md) · Tenancy cover
 1. Payroll run lifecycle service absent and one active run per period not enforced (W2-PAY-05) → S08
 2. Basis confirmation (F09) and payroll preflight checks (W2-PAY-03) are absent → S07
 3. Payroll is synthetic-only and unwired to HTTP/UI (no routes, controllers, or views) → S09
-4. Payslip (F13) has service/model/migration only (S10 WIP `019d5ba`); HTTP/UI/tests absent → S10
-5. Insurance list (F14) and tax report (F15) have no implementation → S11
-6. Deadline and penalty visibility (F18) has no implementation → S12
-7. Rule packs: synthetic/unverified legal rates, unapproved rounding (W2-PAY-09), no HTTP admin/approval, no audit → S06
-8. Leave balances/entitlements and payroll coupling are absent → S14
-9. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
-10. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
-11. Backup/restore exists only as shell scripts; no automated restore drill → S13
-12. Tenancy findings: `RulePack` and `RuleValue` rely on explicit company filtering → S06; `User` lookups stay explicit by design (login/reset/owner checks)
-13. `RulePackResolver` is not composed with `PayrollCalculator` at runtime → S08
+4. Insurance list (F14) and tax report (F15) have no implementation → S11
+5. Deadline and penalty visibility (F18) has no implementation → S12
+6. Rule packs: synthetic/unverified legal rates, unapproved rounding (W2-PAY-09), no HTTP admin/approval, no audit → S06
+7. Leave balances/entitlements and payroll coupling are absent → S14
+8. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
+9. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
+10. Backup/restore exists only as shell scripts; no automated restore drill → S13
+11. Tenancy findings: `RulePack` and `RuleValue` rely on explicit company filtering → S06; `User` lookups stay explicit by design (login/reset/owner checks)
+12. `RulePackResolver` is not composed with `PayrollCalculator` at runtime → S08

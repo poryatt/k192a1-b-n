@@ -22,7 +22,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S07 | Payroll basis confirmation & preflight | 4 | merged | S00, S01, S04, S05, S06 | `docs/plan/03_SLICES/S07-basis-confirmation-preflight.md` | G-LEGAL |
 | S08 | Payroll calculation & run lifecycle services | 5 | merged | S00, S01, S04, S05, S06, S07 | `docs/plan/03_SLICES/S08-payroll-calculation-run-lifecycle.md` | G-LEGAL |
 | S09 | Payroll workspace HTTP + UI | 6 | merged | S00, S01, S07, S08 | `docs/plan/03_SLICES/S09-payroll-workspace-http-ui.md` | G-LEGAL |
-| S10 | Payslips: snapshots, A4 print & 250 batch | 6 | building | S00, S01, S03, S04, S05, S06, S07, S08 | `docs/plan/03_SLICES/S10-payslips-snapshots-print-batch.md` | G-LEGAL |
+| S10 | Payslips: snapshots, A4 print & 250 batch | 6 | merged | S00, S01, S03, S04, S05, S06, S07, S08 | `docs/plan/03_SLICES/S10-payslips-snapshots-print-batch.md` | G-LEGAL |
 | S11 | Statutory filings: insurance list, tax monthly/annual reports & CSV export | 6 | specd | S00, S01, S03, S04, S07, S08 | `docs/plan/03_SLICES/S11-statutory-filings-insurance-tax-csv.md` | G-LEGAL, G-ACCT-FMT |
 | S12 | Statutory deadlines & permission-scoped notifications | 4 | specd | S00, S01, S05, S06 | `docs/plan/03_SLICES/S12-deadlines-notifications.md` | G-DEADLINES |
 | S13 | Backup/restore, private files & authorized data exports | 7 | specd | S00, S01, S03, S04, S08, S11, S12 | `docs/plan/03_SLICES/S13-backup-restore-private-files-exports.md` | G-BACKUP-ENC, G-ACCT-FMT |
@@ -34,7 +34,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S19 | Management dashboard & reporting | 9 | specd | S00, S01, S02, S03, S05, S07, S08, S10, S12, S14 | `docs/plan/03_SLICES/S19-management-dashboard-reporting.md` | — |
 
 Wave policy and exact symbols are canonical in `docs/plan/04_DEPENDENCY_AND_WAVES.md`; cross-slice signatures are canonical in `docs/plan/05_CONTRACTS.md`.
-Merged: S00 `52242c1` · S01 `4543171` · S02 `a889210` · S03 `9155248` · S04 `b0ba80a` · S05 `1ca937a` · S06 `9cdee4d` · S07 `9f99ad4` · S08 `5cbd62c` · S09 `81ef772`.
+Merged: S00 `52242c1` · S01 `4543171` · S02 `a889210` · S03 `9155248` · S04 `b0ba80a` · S05 `1ca937a` · S06 `9cdee4d` · S07 `9f99ad4` · S08 `5cbd62c` · S09 `81ef772` · S10 `5471009`.
 
 ## 3. Owner gates
 

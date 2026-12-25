@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-25 · feat(S10) · payslip snapshots: controller, policy, 4 routes, A4 print/batch views, 210 CSS, nav, audit map, payslips.view seeder, 14 tests; 510 total · 5471009
 - 2026-12-24 · chore(learn) · remove offline backend course page (learn/index.html); recoverable at 622f5c8 · 25a2f98
 - 2026-12-24 · feat(S10) · WIP payslip snapshots: immutable model, PayslipService (generate/print/batch/integrity), migration; S10 building · 019d5ba
 - 2026-12-24 · feat(S09) · payroll workspace HTTP/UI: 10 routes, thin controller, 3 requests/policy, 2 views+nav/CSS, owner approve seeder, 14 tests · 81ef772
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part3) · route snapshot · 90bcaeb
 - 2026-12-18 · refactor(part3) · remove progress dashboard and motion lab · 29a55af
 - 2026-12-18 · refactor(part2) · verify and checkpoint · fa2bb56
-- 2026-12-18 · refactor(part2) · rewrite readme · 480557e
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).

@@ -2,6 +2,13 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · opencode/deepseek-v4.1-flash-free · merge S10 payslips snapshots, print & batch
+Done: fast-forward merged Netlify PR #6 (`5471009`) into `main` and pushed `origin/main`; S10 adds `PayslipController`, `PayslipPolicy`, 4 routes, index/print views, nav, `210-payslips.css`, audit map, `payslips.view` seeder, route baseline 106 and 14 `PayslipTest` tests.
+Done (cont.): updated only expected permission/route counts in `ParallelSafetyTest` and `PayrollReadinessTest`; no test skipped, weakened, or deleted.
+Decided (why): PR branch checks were green and local payslip tests plus the full suite passed, so PR #6 superseded the local ChatGPT/DeepSeek-web attempt.
+Health: 510 tests / 6,812 assertions / 0 failures / 0 skipped; routes 106; Pint/CSS/route-verify/ops lint pass; full suite 437,043 ms.
+Next: fresh `BUILD` session for S11 statutory filings (insurance list, tax reports, CSV export); keep owner gates safe defaults.
+
 ## 2026-12-25 · opencode/deepseek-v4.1-flash-free · sync S10 WIP and update main
 Done: committed S10 WIP `019d5ba` (snapshot migration, immutable `PayslipSnapshot` model, `PayslipService` generate/print/batch/integrity), ROADMAP S10 → `building`.
 Done (cont.): removed `learn/index.html` `25a2f98`; changelog rotated 2 entries; oldest LOG entry rotated; `main` fast-forwarded to `feature-build` and pushed `origin/main`.
