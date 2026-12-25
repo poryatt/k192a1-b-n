@@ -93,4 +93,5 @@ Counts from `grep -c "function test_"` per file (static, updated 2026-12-25 for 
 
 ## 6. Features without tests
 
-F14 (insurance list), F15 (payroll tax), F17 (backup/restore, shell scripts only), F18 (deadlines/penalties).
+F14 (insurance list), F15 (payroll tax), F17 (backup/restore, shell scripts only).
+S11 and S12 test files (`InsuranceFilingTest`, `TaxFilingTest`, `DeadlinesNotificationsTest`) are written but have never run.

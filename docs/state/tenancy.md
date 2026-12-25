@@ -20,6 +20,8 @@ Inventory of every Eloquent model whose table has a `company_id` column (from `d
 | `Employee` | `employees` | non-null | yes | `app/Models/Employee.php` |
 | `Holiday` | `holidays` | non-null | yes | `app/Models/Holiday.php` |
 | `LeaveEntry` | `leave_entries` | non-null | yes | `app/Models/LeaveEntry.php` |
+| `DeadlineOccurrence` | `deadline_occurrences` | non-null | yes | `app/Models/DeadlineOccurrence.php` |
+| `Notification` | `notifications` | non-null | yes | `app/Models/Notification.php`; reads also filtered by recipient |
 | `LeaveType` | `leave_types` | non-null | yes | `app/Models/LeaveType.php` |
 | `PayPeriod` | `pay_periods` | non-null | yes | `app/Models/PayPeriod.php` |
 | `PayrollRun` | `payroll_runs` | non-null | yes | `app/Models/PayrollRun.php` |
