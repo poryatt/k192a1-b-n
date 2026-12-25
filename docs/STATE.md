@@ -32,6 +32,7 @@ Date: 2026-12-25 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F16 | tested | Roles, permissions, audit | [evidence](state/platform-security.md#f16) |
 | F17 | service | Backup and restore | [evidence](state/platform-security.md#f17) |
 | F22 | http+ui | Leave workflow and balances (tests not run) | [evidence](state/leave-calendar.md#f22) |
+| F20 | http+ui | Attendance device push endpoint (tests not run; API only) | [evidence](state/time-attendance.md#f20) |
 | F18 | tested | Deadlines and penalty visibility | [evidence](state/rules-payroll.md#f18) |
 | A1 | tested | Authentication | [evidence](state/platform-security.md#a1) |
 | A2 | tested | User admin | [evidence](state/platform-security.md#a2) |

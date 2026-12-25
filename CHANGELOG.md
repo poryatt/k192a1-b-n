@@ -3,6 +3,7 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 
 ## Entries
 
+- 2026-12-25 · feat(S15) · attendance device tokens, push endpoint, adapter, CLI, ADR-030, 14 tests (not run) · uncommitted
 - 2026-12-25 · feat(S14) · leave workflow, append-only balance ledger, type toggle, 3 routes, `leave.balances.manage`, nav, 14 tests (not run) · uncommitted
 - 2026-12-25 · test(S11-S12) · verify suite 538 tests / 6,978 assertions green; update stale permission counts · eea3150
 - 2026-12-25 · feat(S12) · rule-pack deadlines, permission-scoped notices and mail, 4 routes, dashboard section, nav, `deadlines.*` permissions, 14 tests · 1db9c74
@@ -62,6 +63,5 @@ Newest first. One line per change: `- YYYY-MM-DD · type(scope) · what · sha7`
 - 2026-12-18 · refactor(part4) · split css sources · f6d97b4
 - 2026-12-18 · refactor(part4) · css build command · 8dc5950
 - 2026-12-18 · refactor(part3) · changelog · da9d8f7
-- 2026-12-18 · refactor(part3) · checkpoint D · 1e053be
 
 Older history: `docs/archive/changelog/` (pre-ops file `2026-12-before-ops.md` plus rotated `YYYY-MM.md` files).

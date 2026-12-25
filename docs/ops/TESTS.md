@@ -34,6 +34,9 @@ S11 (`8cfdfef`) and S12 (`1db9c74`) merged on `a30c56c` and verified on PHP 8.4:
 permission-scoped notifications; 28 slice tests (14 + 14) pass; route baseline 113, 31 permissions. Fixed stale expected counts in
 `ParallelSafetyTest` and `PayrollReadinessTest` (`eea3150`); no test skipped or weakened.
 
+S15 is **not** covered either: `AttendanceDeviceAdapterTest` (14 tests) has never executed, and its route-baseline line was
+added by hand (117 routes expected).
+
 ## 3. Checkpoints
 
 | ID | After | Commit | Tests | Assertions | Failures | Routes | Pint |

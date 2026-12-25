@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · claude-code · S15 attendance device push written
+Done: migration, model, factory, token service, adapter, middleware, request, controller, route, command, audit map, ADR-030, 14 tests.
+Not done: only `php -l` and ops lint ran; PHP 8.3, no `vendor/` (owner asked for no installs). Route baseline line added by hand.
+Decided (why): the route drops the `web` group, else CSRF blocks devices in production while tests still pass.
+Next: run all gates on PHP 8.4.1+ for S14 and S15.
+
 ## 2026-12-25 · claude-code · S14 leave workflow and balances written
 Done: migration, ledger model, 2 services, 2 requests, controller, 3 routes, view, nav, seeder, audit map, 14 tests; 32 permissions, 116 routes.
 Not done: only `php -l` ran; PHP 8.3 and no `vendor/` (owner asked for no installs). S13 still not started.
