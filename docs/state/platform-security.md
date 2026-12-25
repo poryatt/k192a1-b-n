@@ -29,4 +29,4 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F17 | Backup and restore | service | Operational scripts `scripts/db-backup`, `scripts/db-restore-check` (shell; no HTTP or feature test). |
+| F17 | Backup and restore | http+ui | `scripts/db-backup` (policy gate, private files, manifest), `scripts/db-restore-check` (required checksum, all-table parity), `app/Services/Ops/*`, `backup:run`, `backup:verify-restore`, `/exports`; `BackupRestoreHardeningTest` and `DataExportTest` written, not run. |

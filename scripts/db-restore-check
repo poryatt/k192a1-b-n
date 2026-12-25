@@ -1,6 +1,6 @@
 #!/bin/sh
 # Restore a compressed backup into the scratch database kabin_restore_check,
-# then compare table and key row counts with the source database.
+# then compare the table list and every table's row count with the source.
 # Never restores into kabin_payroll or kabin_payroll_test.
 set -eu
 
@@ -35,20 +35,60 @@ case "$DUMP_BASE" in
         ;;
 esac
 
-if [ -f "$DUMP_DIR/$DUMP_BASE.sha256" ]; then
-    (cd "$DUMP_DIR" && sha256sum -c "$DUMP_BASE.sha256") >/dev/null
-    echo "checksum: verified"
-else
-    echo "checksum: not present (skipped)"
+# A backup without a verifiable checksum is never restored.
+if [ ! -f "$DUMP_DIR/$DUMP_BASE.sha256" ]; then
+    echo "refuse: checksum file missing: $DUMP_BASE.sha256" >&2
+    exit 1
 fi
+if ! (cd "$DUMP_DIR" && sha256sum -c "$DUMP_BASE.sha256") >/dev/null; then
+    echo "refuse: checksum mismatch: $DUMP_BASE" >&2
+    exit 1
+fi
+echo "checksum: verified"
 
 gzip -t "$DUMP"
 
 TMP_SQL=$(mktemp "${TMPDIR:-/tmp}/kabin-restore.XXXXXX")
+TMP_FILES=$(mktemp -d "${TMPDIR:-/tmp}/kabin-restore-files.XXXXXX")
 cleanup() {
     rm -f "$TMP_SQL"
+    rm -rf "$TMP_FILES"
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+NAME=${DUMP_BASE%.sql.gz}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+
+# Dumps made before manifests existed have none; when present it must verify.
+if [ -f "$DUMP_DIR/$NAME.manifest.json" ]; then
+    if [ ! -f "$DUMP_DIR/$NAME.manifest.json.sha256" ] \
+        || ! (cd "$DUMP_DIR" && sha256sum -c "$NAME.manifest.json.sha256") >/dev/null; then
+        echo "refuse: manifest checksum missing or mismatched" >&2
+        exit 1
+    fi
+
+    tar -xzf "$DUMP_DIR/$NAME.files.tar.gz" -C "$TMP_FILES"
+
+    # Verifies warning/encrypted flags, both archive digests and every file.
+    (cd "$ROOT" && php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+[, $dir, $name, $files] = $argv;
+$manifest = json_decode((string) file_get_contents($dir."/".$name.".manifest.json"), true);
+if (! is_array($manifest) || ($manifest["backup_base"] ?? null) !== $name) {
+    fwrite(STDERR, "refuse: manifest.invalid\n");
+    exit(1);
+}
+$result = $app->make(App\Services\Ops\BackupService::class)->verifyManifest($manifest, $dir, $files);
+if (! $result["ok"]) {
+    fwrite(STDERR, "refuse: ".implode(",", $result["errors"])."\n");
+    exit(1);
+}
+echo "manifest: verified (".$result["files_checked"]." files)\n";
+' -- "$DUMP_DIR" "$NAME" "$TMP_FILES")
+fi
 
 START=$(date +%s)
 
@@ -66,34 +106,49 @@ if ! mariadb --user=root "$TARGET" < "$TMP_SQL"; then
     exit 1
 fi
 
-table_count() {
+table_names() {
     mariadb --user=root -N -B -e \
-        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$1' AND table_type='BASE TABLE';"
+        "SELECT table_name FROM information_schema.tables WHERE table_schema='$1' AND table_type='BASE TABLE' ORDER BY table_name;"
 }
 
 row_count() {
     mariadb --user=root -N -B -e "SELECT COUNT(*) FROM \`$1\`.\`$2\`;"
 }
 
-SOURCE_TABLES=$(table_count "$SOURCE")
-TARGET_TABLES=$(table_count "$TARGET")
+SOURCE_NAMES=$(table_names "$SOURCE")
+TARGET_NAMES=$(table_names "$TARGET")
 
-STATUS=0
-printf '%-24s %-16s %-20s %s\n' "metric" "$SOURCE" "$TARGET" "match"
-if [ "$SOURCE_TABLES" = "$TARGET_TABLES" ]; then
-    printf '%-24s %-16s %-20s %s\n' "tables" "$SOURCE_TABLES" "$TARGET_TABLES" "yes"
-else
-    printf '%-24s %-16s %-20s %s\n' "tables" "$SOURCE_TABLES" "$TARGET_TABLES" "NO"
-    STATUS=1
+if [ -z "$SOURCE_NAMES" ]; then
+    echo "restore check: FAILED (source has no tables)" >&2
+    exit 1
 fi
 
-for table in companies employees contracts attendance_punches audit_logs; do
+SOURCE_TABLES=$(printf '%s\n' "$SOURCE_NAMES" | grep -c .)
+TARGET_TABLES=$(printf '%s\n' "$TARGET_NAMES" | grep -c . || true)
+
+STATUS=0
+if [ "$SOURCE_TABLES" != "$TARGET_TABLES" ] || [ "$SOURCE_NAMES" != "$TARGET_NAMES" ]; then
+    echo "tables $SOURCE_TABLES/$TARGET_TABLES match NO"
+    STATUS=1
+else
+    echo "tables $SOURCE_TABLES/$TARGET_TABLES match yes"
+fi
+
+# Every base table, including any present on only one side.
+for table in $(printf '%s\n%s\n' "$SOURCE_NAMES" "$TARGET_NAMES" | sort -u); do
+    if ! printf '%s\n' "$SOURCE_NAMES" | grep -qx "$table" \
+        || ! printf '%s\n' "$TARGET_NAMES" | grep -qx "$table"; then
+        echo "table $table match NO"
+        STATUS=1
+        continue
+    fi
+
     SOURCE_ROWS=$(row_count "$SOURCE" "$table")
     TARGET_ROWS=$(row_count "$TARGET" "$table")
     if [ "$SOURCE_ROWS" = "$TARGET_ROWS" ]; then
-        printf '%-24s %-16s %-20s %s\n' "$table" "$SOURCE_ROWS" "$TARGET_ROWS" "yes"
+        echo "table $table match yes"
     else
-        printf '%-24s %-16s %-20s %s\n' "$table" "$SOURCE_ROWS" "$TARGET_ROWS" "NO"
+        echo "table $table match NO ($SOURCE_ROWS/$TARGET_ROWS)"
         STATUS=1
     fi
 done

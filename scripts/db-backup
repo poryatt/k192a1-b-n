@@ -1,7 +1,11 @@
 #!/bin/sh
-# Create a compressed logical backup of a local Kabin payroll database.
+# Back up a local Kabin payroll database and the private files.
 # Refuses databases other than kabin_payroll / kabin_payroll_test.
-# Writes storage/backups/<db>-<UTC timestamp>.sql.gz and .sha256.
+# Writes storage/backups/<db>-<UTC timestamp>{.sql.gz,.files.tar.gz,.manifest.json}
+# plus one .sha256 file for each.
+#
+# Encryption is an open owner decision (G-BACKUP-ENC): nothing is encrypted, so
+# this refuses production and requires KABIN_ALLOW_UNENCRYPTED=1 elsewhere.
 set -eu
 
 usage() {
@@ -20,17 +24,59 @@ case "$DB" in
         ;;
 esac
 
+if [ -n "${KABIN_BACKUP_KEY_FILE:-}" ]; then
+    echo "refuse: encryption is not implemented (G-BACKUP-ENC); unset KABIN_BACKUP_KEY_FILE" >&2
+    exit 2
+fi
+
 cd "$(dirname "$0")/.."
+
+# APP_ENV comes from the Laravel configuration, so .env values count.
+if ! php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$allowed = (string) env("KABIN_ALLOW_UNENCRYPTED") === "1";
+exit(config("app.env") !== "production" && $allowed && (string) env("KABIN_BACKUP_KEY_FILE") === "" ? 0 : 2);
+'; then
+    echo "refuse: unencrypted backup needs a non-production environment and KABIN_ALLOW_UNENCRYPTED=1 (G-BACKUP-ENC)" >&2
+    exit 2
+fi
+
+umask 077
 
 OUT_DIR=storage/backups
 mkdir -p "$OUT_DIR"
 
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+GENERATED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+NAME="${DB}-${TS}"
+BASE="$OUT_DIR/$NAME"
+OUT="$BASE.sql.gz"
+FILES="$BASE.files.tar.gz"
+MANIFEST="$BASE.manifest.json"
+
+for existing in "$OUT" "$FILES" "$MANIFEST"; do
+    if [ -e "$existing" ]; then
+        echo "refuse: a backup with this timestamp already exists: $existing" >&2
+        exit 1
+    fi
+done
+
 TMP_CNF=$(mktemp "${TMPDIR:-/tmp}/kabin-db.XXXXXX")
 TMP_SQL=$(mktemp "${TMPDIR:-/tmp}/kabin-dump.XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/kabin-files.XXXXXX")
+DONE=0
 cleanup() {
     rm -f "$TMP_CNF" "$TMP_SQL"
+    rm -rf "$STAGE"
+    rm -f "$OUT.partial" "$FILES.partial" "$MANIFEST.partial"
+    if [ "$DONE" -ne 1 ]; then
+        rm -f "$OUT" "$OUT.sha256" "$FILES" "$FILES.sha256" "$MANIFEST" "$MANIFEST.sha256"
+    fi
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 chmod 600 "$TMP_CNF"
 
@@ -59,8 +105,6 @@ if (! empty($c["socket"])) {
 }
 ' > "$TMP_CNF"
 
-TS=$(date -u +%Y%m%dT%H%M%SZ)
-OUT="$OUT_DIR/${DB}-${TS}.sql.gz"
 START=$(date +%s)
 
 if ! mariadb-dump --defaults-extra-file="$TMP_CNF" \
@@ -69,18 +113,56 @@ if ! mariadb-dump --defaults-extra-file="$TMP_CNF" \
     exit 1
 fi
 
-gzip -c "$TMP_SQL" > "$OUT"
+gzip -c "$TMP_SQL" > "$OUT.partial"
+mv "$OUT.partial" "$OUT"
+
+# Archive and hash the same staged copy so the manifest cannot drift from it.
+# cp -P keeps symlinks as links; the manifest step then rejects them.
+if [ -d storage/app/private ]; then
+    cp -RP storage/app/private/. "$STAGE/"
+fi
+
+tar -czf "$FILES.partial" -C "$STAGE" .
+mv "$FILES.partial" "$FILES"
 
 (
     cd "$OUT_DIR"
-    sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256"
+    sha256sum "$NAME.sql.gz" > "$NAME.sql.gz.sha256"
+    sha256sum "$NAME.files.tar.gz" > "$NAME.files.tar.gz.sha256"
 )
+
+DB_SHA=$(awk '{print $1}' "$OUT.sha256")
+FILES_SHA=$(awk '{print $1}' "$FILES.sha256")
+
+php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+[, $stage, $name, $dbSha, $filesSha, $generatedAt, $database] = $argv;
+$manifest = $app->make(App\Services\Ops\BackupService::class)->buildManifest(
+    $stage,
+    ["backup_base" => $name, "sha256" => $dbSha],
+    ["sha256" => $filesSha],
+    $generatedAt,
+    $database,
+);
+echo json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+' -- "$STAGE" "$NAME" "$DB_SHA" "$FILES_SHA" "$GENERATED_AT" "$DB" > "$MANIFEST.partial"
+mv "$MANIFEST.partial" "$MANIFEST"
+
+(
+    cd "$OUT_DIR"
+    sha256sum "$NAME.manifest.json" > "$NAME.manifest.json.sha256"
+)
+
+DONE=1
 
 END=$(date +%s)
 DURATION=$((END - START))
 SIZE=$(wc -c < "$OUT" | tr -d ' ')
 
+echo "warning: UNENCRYPTED_LOCAL_ONLY"
 echo "backup: $OUT"
 echo "size: $SIZE bytes"
 echo "duration: ${DURATION}s"
-echo "sha256: $(awk '{print $1}' "$OUT.sha256")"
+echo "sha256: $DB_SHA"

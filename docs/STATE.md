@@ -30,7 +30,7 @@ Date: 2026-12-25 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F14 | tested | Insurance list | [evidence](state/rules-payroll.md#f14) |
 | F15 | tested | Payroll tax | [evidence](state/rules-payroll.md#f15) |
 | F16 | tested | Roles, permissions, audit | [evidence](state/platform-security.md#f16) |
-| F17 | service | Backup and restore | [evidence](state/platform-security.md#f17) |
+| F17 | http+ui | Backup and restore | [evidence](state/platform-security.md#f17) |
 | F18 | tested | Deadlines and penalty visibility | [evidence](state/rules-payroll.md#f18) |
 | A1 | tested | Authentication | [evidence](state/platform-security.md#a1) |
 | A2 | tested | User admin | [evidence](state/platform-security.md#a2) |
@@ -52,6 +52,6 @@ Connection Matrix: [state/connections.md](state/connections.md) · Tenancy cover
 7. Leave balances/entitlements and payroll coupling are absent → S14
 8. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
 9. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
-10. Backup/restore exists only as shell scripts; no automated restore drill → S13
+10. S13 backup/restore hardening and CSV exports are written but their tests have not been run → S13
 11. Tenancy findings: `RulePack` and `RuleValue` rely on explicit company filtering → S06; `User` lookups stay explicit by design (login/reset/owner checks)
 12. `RulePackResolver` is not composed with `PayrollCalculator` at runtime → S08
