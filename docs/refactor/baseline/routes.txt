@@ -14,6 +14,7 @@ GET audit-logs | audit.index | web,auth,active
 GET contracts/{contract} | contracts.show | web,auth,active
 GET contracts/{contract}/edit | contracts.edit | web,auth,active
 GET dashboard | dashboard | web,auth,active
+GET deadlines | deadlines.index | web,auth,active
 GET employees | employees.index | web,auth,active
 GET employees/create | employees.create | web,auth,active
 GET employees/{employee} | employees.show | web,auth,active
@@ -58,6 +59,8 @@ POST attendance/periods/{period}/reopen | attendance.periods.reopen | web,auth,a
 POST attendance/punches/{punch}/resolve | attendance.punches.resolve | web,auth,active,throttle:attendance-resolve
 POST contracts/{contract}/allowances | contracts.allowances.store | web,auth,active
 POST contracts/{contract}/salary-changes | contracts.salary-changes.store | web,auth,active
+POST deadlines/sync | deadlines.sync | web,auth,active,throttle:10,1
+POST deadlines/{deadline}/complete | deadlines.complete | web,auth,active,throttle:20,1
 POST employees | employees.store | web,auth,active,throttle:10,1
 POST employees/search | employees.search | web,auth,active,throttle:10,1
 POST employees/{employee}/contracts | contracts.store | web,auth,active
@@ -72,6 +75,7 @@ POST leave/entries/{leaveEntry}/reject | leave.entries.reject | web,auth,active,
 POST leave/types | leave.types.store | web,auth,active,throttle:10,1
 POST login | login.store | web,guest,throttle:5,1
 POST logout | logout | web,auth,active
+POST notifications/{notification}/read | notifications.read | web,auth,active,throttle:60,1
 POST onboarding | onboarding.store | web,auth,active,guest,throttle:5,1
 POST organization/branches | organization.branches.store | web,auth,active
 POST organization/departments | organization.departments.store | web,auth,active

@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · claude-code · S12 deadlines and notifications written
+Done: migration, 2 models, 2 services, controller, 4 routes, 3 views, seeder, audit map, 14 tests; 31 permissions, 113 routes.
+Not done: only `php -l` ran; PHP 8.3 and no `vendor/` (owner asked for no installs).
+Decided (why): mail sends after commit; tests read the array mailer, as the mail fake ignores raw mail.
+Next: run all gates on PHP 8.4.1+ for S11 and S12.
+
 ## 2026-12-25 · claude-code · S11 filings: HTTP, UI, permissions and tests written
 Done: request, controller, 3 routes, view, `filings.*` seeder, audit map, ADR-035, 14 tests; counts 29 permissions, 109 routes.
 Not done: nothing executed beyond `php -l` — suite, migration, Pint and route scripts need `vendor/` (owner asked for no installs).

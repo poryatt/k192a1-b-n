@@ -53,7 +53,7 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F18 | Deadlines and penalty visibility | none | No deadline/penalty route, service, model, migration, view, or test. Attendance preview expiry is unrelated. |
+| F18 | Deadlines and penalty visibility | http+ui | S12: routes `deadlines.*`, `notifications.read`; `DeadlineController`, `DeadlineService`, `NotificationService`; `DeadlineOccurrence`, `Notification`; `2026_12_20_120100_create_deadline_and_notification_tables.php`; `DeadlinePermissionsSeeder`; `tests/Feature/DeadlinesNotificationsTest.php` (written, not run). Penalty calculation gated (`G-DEADLINES`). |
 
 ### A6
 
