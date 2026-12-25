@@ -48,6 +48,7 @@ GET storage/{path} | storage.local |
 GET time/holidays | time.holidays.index | web,auth,active
 GET time/workweek | time.workweek.edit | web,auth,active
 GET up | - | 
+POST api/attendance/push | attendance.device.push | web,api,App\Http\Middleware\AssignRequestContext,throttle:60,1,App\Http\Middleware\AuthenticateAttendanceDevice
 POST attendance/batches/{batch}/void | attendance.batches.void | web,auth,active,throttle:attendance-admin
 POST attendance/import/preview | attendance.import.preview.store | web,auth,active,throttle:10,1
 POST attendance/import/preview/{preview}/commit | attendance.import.preview.commit | web,auth,active,throttle:10,1

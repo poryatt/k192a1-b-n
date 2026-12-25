@@ -24,3 +24,9 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
 | F07 | Jalali pay period | tested | Routes `attendance.periods.store`, `.close`, `.reopen`; `Attendance\PeriodController`, `App\Models\PayPeriod`, `App\Services\Time\PayPeriodService`, `CalendarSnapshotService`; `AttendanceAdministrationTest.php`, `AttendanceCalendarLeaveTest.php` |
+
+### F20
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F20 | Attendance device push | http+ui (tests not run) | Route `attendance.device.push` (`routes/public/device_api.php`); command `attendance:device-token`; `DeviceTokenService`, `HttpPushAttendanceDeviceAdapter`; `AttendanceDeviceAdapterTest.php`; ADR-030; vendor protocols gated (`G-DEVICE`) |

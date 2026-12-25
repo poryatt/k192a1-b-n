@@ -22,6 +22,7 @@ Inventory of every Eloquent model whose table has a `company_id` column (from `d
 | `LeaveEntry` | `leave_entries` | non-null | yes | `app/Models/LeaveEntry.php` |
 | `DeadlineOccurrence` | `deadline_occurrences` | non-null | yes | `app/Models/DeadlineOccurrence.php` |
 | `Notification` | `notifications` | non-null | yes | `app/Models/Notification.php`; reads also filtered by recipient |
+| `AttendanceDeviceToken` | `attendance_device_tokens` | non-null | yes | `app/Models/AttendanceDeviceToken.php`; `DeviceTokenService::verify` looks up by hash without the scope (no user exists) and returns the token's company |
 | `LeaveType` | `leave_types` | non-null | yes | `app/Models/LeaveType.php` |
 | `PayPeriod` | `pay_periods` | non-null | yes | `app/Models/PayPeriod.php` |
 | `PayrollRun` | `payroll_runs` | non-null | yes | `app/Models/PayrollRun.php` |

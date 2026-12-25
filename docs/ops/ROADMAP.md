@@ -27,7 +27,7 @@ Status vocabulary: `plan-missing · specd · todo · building · review · merge
 | S12 | Statutory deadlines & permission-scoped notifications | 4 | merged | S00, S01, S05, S06 | `docs/plan/03_SLICES/S12-deadlines-notifications.md` | G-DEADLINES |
 | S13 | Backup/restore, private files & authorized data exports | 7 | specd | S00, S01, S03, S04, S08, S11, S12 | `docs/plan/03_SLICES/S13-backup-restore-private-files-exports.md` | G-BACKUP-ENC, G-ACCT-FMT |
 | S14 | Leave workflow & balances | 8 | review | S00, S01, S05, S06 | `docs/plan/03_SLICES/S14-leave-workflow-balances.md` | G-LEGAL |
-| S15 | Attendance device adapter + authenticated push endpoint | 8 | specd | S00, S01, S05 | `docs/plan/03_SLICES/S15-attendance-device-adapter.md` | G-DEVICE |
+| S15 | Attendance device adapter + authenticated push endpoint | 8 | review | S00, S01, S05 | `docs/plan/03_SLICES/S15-attendance-device-adapter.md` | G-DEVICE |
 | S16 | Accounting journal export & company mapping | 8 | specd | S00, S01, S03, S05, S08, S11 | `docs/plan/03_SLICES/S16-accounting-journal-export.md` | G-ACCT-FMT |
 | S17 | Lightweight performance review | 8 | specd | S00, S01, S02, S03 | `docs/plan/03_SLICES/S17-performance-review.md` | — |
 | S18 | Employee self-service PWA | 9 | specd | S00, S01, S02, S03, S05, S10, S14, S17 tolerant | `docs/plan/03_SLICES/S18-self-service-pwa.md` | G-PUSH |
