@@ -45,10 +45,8 @@
     <div class="alert alert--info" role="note">
         <span class="alert__icon"><x-icon name="info" :size="18" /></span>
         <span class="alert__content">
-            <span class="alert__title">مرخصی هنوز روی کارکرد و حقوق اثر نمی‌گذارد</span>
             <span class="alert__body">
-                این گام فقط ثبت و گردش تأیید درخواست‌های مرخصی است. اتصال مرخصی به کارکرد یا محاسبهٔ حقوق
-                در گام‌های بعدی بررسی و مستند می‌شود.
+                گردش تأیید، ماندهٔ مرخصی و اتصال به روزهای کاری این شرکت؛ هیچ نرخ یا حق مرخصی قانونی در کد ثابت نشده است و مانده فقط از بستهٔ قواعد تأییدشده یا اصلاح دستی می‌آید.
             </span>
         </span>
     </div>
@@ -165,7 +163,12 @@
                     </h2>
                 </div>
                 <div class="card__body">
-                    @if ($employees->isEmpty() || $leaveTypes->isEmpty())
+                    @if ($leaveTypes->isNotEmpty() && $activeTypes->isEmpty())
+                        <div class="empty-state">
+                            <span class="empty-state__icon"><x-icon name="alert" :size="22" /></span>
+                            <p>نوع مرخصی فعالی وجود ندارد؛ ابتدا یک نوع مرخصی فعال تعریف کنید.</p>
+                        </div>
+                    @elseif ($employees->isEmpty() || $activeTypes->isEmpty())
                         <div class="empty-state">
                             <span class="empty-state__icon"><x-icon name="alert" :size="22" /></span>
                             <h2>برای ثبت درخواست مرخصی ابتدا کارمند و نوع مرخصی لازم است</h2>
@@ -203,10 +206,11 @@
                                     @error('leave_type_id') aria-invalid="true" aria-describedby="leave_type_id-error" @enderror
                                 >
                                     <option value="">انتخاب کنید</option>
-                                    @foreach ($leaveTypes as $leaveType)
+                                    @foreach ($activeTypes as $leaveType)
                                         <option value="{{ $leaveType->id }}" @selected((string) old('leave_type_id') === (string) $leaveType->id)>{{ $leaveType->name_fa }}</option>
                                     @endforeach
                                 </select>
+                                <p class="field__hint">نوع مرخصی غیرفعال برای درخواست جدید قابل انتخاب نیست.</p>
                                 @error('leave_type_id')
                                     <p class="field__error" id="leave_type_id-error">{{ $message }}</p>
                                 @enderror
@@ -306,6 +310,9 @@
                                 <th scope="col">وضعیت حقوقی مرخصی</th>
                                 <th scope="col">نیاز به تأیید</th>
                                 <th scope="col">وضعیت</th>
+                                @if ($canManage)
+                                    <th scope="col">عملیات</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -325,6 +332,117 @@
                                             <span class="status__dot" aria-hidden="true"></span>
                                             {{ $leaveType->is_active ? 'فعال' : 'غیرفعال' }}
                                         </span>
+                                    </td>
+                                    @if ($canManage)
+                                        <td role="cell" class="table-actions-cell">
+                                            <form method="POST" action="{{ route('leave.types.toggle', $leaveType) }}">
+                                                @csrf
+                                                <input type="hidden" name="active" value="{{ $leaveType->is_active ? '0' : '1' }}">
+                                                <button type="submit" class="btn btn--secondary btn--sm">{{ $leaveType->is_active ? 'غیرفعال‌سازی نوع مرخصی' : 'فعال‌سازی نوع مرخصی' }}</button>
+                                            </form>
+                                        </td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        <section class="card" aria-labelledby="leave-balances-title">
+            <div class="card__header">
+                <h2 class="card__title" id="leave-balances-title">
+                    <x-icon name="file" :size="18" />
+                    ماندهٔ مرخصی کارکنان
+                </h2>
+                <span class="card__meta">مانده از دفتر افزودنی محاسبه می‌شود؛ پیش‌فرض بدون بستهٔ قواعد، مانده‌ای ساخته نمی‌شود.</span>
+            </div>
+
+            @if ($canManageBalances)
+                <div class="card__body">
+                    <form method="POST" action="{{ route('leave.balances.accrue') }}" class="filter-bar">
+                        @csrf
+                        <div class="field">
+                            <label class="field__label" for="jalali_year">سال شمسی برای accrued مانده</label>
+                            <input id="jalali_year" name="jalali_year" type="text" inputmode="numeric" dir="ltr" class="input ltr" value="{{ old('jalali_year', $currentJalaliYear) }}" required>
+                        </div>
+                        <button type="submit" class="btn btn--secondary">ثبت ماندهٔ سالانه</button>
+                    </form>
+                </div>
+
+                <div class="card__body">
+                    <form method="POST" action="{{ route('leave.balances.adjust') }}" class="form-grid form-grid--2">
+                        @csrf
+                        <div class="field">
+                            <label class="field__label" for="adjust-employee">کارمند برای اصلاح مانده</label>
+                            <select id="adjust-employee" name="employee_id" class="select" required>
+                                <option value="">انتخاب کنید</option>
+                                @foreach ($employees as $employee)
+                                    <option value="{{ $employee->id }}">{{ $employee->full_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="adjust-type">نوع مرخصی (اختیاری)</label>
+                            <select id="adjust-type" name="leave_type_id" class="select">
+                                <option value="">بدون نوع</option>
+                                @foreach ($leaveTypes as $leaveType)
+                                    <option value="{{ $leaveType->id }}">{{ $leaveType->name_fa }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="days_x100">تغییر روز (بر حسب صدم روز؛ مثلاً ۱۵۰ = ۱٫۵ روز)</label>
+                            <input id="days_x100" name="days_x100" type="text" inputmode="numeric" dir="ltr" class="input ltr" value="{{ old('days_x100') }}" required>
+                        </div>
+                        <div class="field form-grid__full">
+                            <label class="field__label" for="adjust-reason">دلیل اصلاح</label>
+                            <textarea id="adjust-reason" name="reason" class="textarea" rows="2" maxlength="500" required></textarea>
+                        </div>
+                        <div class="form-grid__full">
+                            <button type="submit" class="btn btn--primary">ثبت اصلاح مانده</button>
+                        </div>
+                    </form>
+                </div>
+            @endif
+
+            @if ($balances === [])
+                <div class="card__body">
+                    <div class="empty-state">
+                        <span class="empty-state__icon"><x-icon name="file" :size="22" /></span>
+                        <p>هنوز ماندهٔ مرخصی ثبت نشده است — با ثبت مانده یا تأیید مرخصی دفتر تشکیل می‌شود.</p>
+                    </div>
+                </div>
+            @else
+                <div class="table-wrap">
+                    <table class="data-table" role="table">
+                        <caption class="visually-hidden">ماندهٔ مرخصی کارکنان</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">کارمند</th>
+                                <th scope="col">کد پرسنلی</th>
+                                <th scope="col">مانده (روز)</th>
+                                <th scope="col">جزئیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($balances as $balance)
+                                <tr>
+                                    <td role="cell"><span class="cell-label">کارمند</span>{{ $balance['name'] }}</td>
+                                    <td role="cell" class="num"><span class="cell-label">کد پرسنلی</span><x-fa-num :value="$balance['employee_no']" /></td>
+                                    <td role="cell" class="num">
+                                        <span class="cell-label">مانده (روز)</span>
+                                        <span class="ltr"><x-fa-num :value="$balance['days']" /></span>
+                                        @if ($balance['negative'])
+                                            <span class="field__hint">کسری مانده — قواعد مرخصی تأییدنشده</span>
+                                        @endif
+                                    </td>
+                                    <td role="cell">
+                                        <span class="cell-label">جزئیات</span>
+                                        @foreach ($balance['details'] as $detail)
+                                            <span>{{ $detail['label'] }}: <span class="ltr"><x-fa-num :value="$detail['days']" /></span></span>
+                                        @endforeach
                                     </td>
                                 </tr>
                             @endforeach
@@ -456,6 +574,12 @@
                                             <span class="status__dot" aria-hidden="true"></span>
                                             {{ $entryStatusLabels[$entry->status] ?? $entry->status }}
                                         </span>
+                                        @if ($entry->decided_at !== null)
+                                            <span class="field__hint">
+                                                تصمیم‌گیرنده: {{ $entry->decidedBy?->name ?? '—' }} ·
+                                                <x-fa-num :value="\App\Support\Jalali::dateTime($entry->decided_at, $timezone)" />
+                                            </span>
+                                        @endif
                                     </td>
                                     <td role="cell">
                                         <span class="cell-label">توضیح</span>
@@ -475,6 +599,8 @@
                                                         @submit="if (!window.confirm(@js('درخواست مرخصی '.($entry->employee?->full_name ?? '').' تأیید شود؟'))) $event.preventDefault()"
                                                     >
                                                         @csrf
+                                                        <label class="field__label" for="approve-reason-{{ $entry->id }}">یادداشت تصمیم (اختیاری)</label>
+                                                        <input id="approve-reason-{{ $entry->id }}" name="reason" type="text" class="input" maxlength="500">
                                                         <button type="submit" class="btn btn--primary btn--sm">تأیید</button>
                                                     </form>
                                                     <form
@@ -483,6 +609,8 @@
                                                         @submit="if (!window.confirm(@js('درخواست مرخصی '.($entry->employee?->full_name ?? '').' رد شود؟'))) $event.preventDefault()"
                                                     >
                                                         @csrf
+                                                        <label class="field__label" for="reject-reason-{{ $entry->id }}">یادداشت تصمیم (اختیاری)</label>
+                                                        <input id="reject-reason-{{ $entry->id }}" name="reason" type="text" class="input" maxlength="500">
                                                         <button type="submit" class="btn btn--danger btn--sm">رد</button>
                                                     </form>
                                                 @endif
@@ -493,6 +621,8 @@
                                                         @submit="if (!window.confirm(@js('درخواست مرخصی '.($entry->employee?->full_name ?? '').' لغو شود؟ این اقدام در سابقهٔ حسابرسی ثبت می‌شود.'))) $event.preventDefault()"
                                                     >
                                                         @csrf
+                                                        <label class="field__label" for="cancel-reason-{{ $entry->id }}">دلیل لغو (اختیاری)</label>
+                                                        <input id="cancel-reason-{{ $entry->id }}" name="reason" type="text" class="input" maxlength="500">
                                                         <button type="submit" class="btn btn--secondary btn--sm">لغو</button>
                                                     </form>
                                                 @endif

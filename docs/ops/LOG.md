@@ -2,6 +2,12 @@
 
 Newest first; each entry ≤8 lines; keep the last 12 entries (older ones rotate to `docs/archive/log/YYYY-MM.md`).
 
+## 2026-12-25 · claude-code · S14 leave workflow and balances written
+Done: migration, ledger model, 2 services, 2 requests, controller, 3 routes, view, nav, seeder, audit map, 14 tests; 32 permissions, 116 routes.
+Not done: only `php -l` ran; PHP 8.3 and no `vendor/` (owner asked for no installs). S13 still not started.
+Decided (why): workflow writes entries itself, as `LeaveService` rejects non-working-day adjacency; reversal only follows a recorded usage.
+Next: run all gates on PHP 8.4.1+, then mark S14 merged.
+
 ## 2026-12-25 · opencode/deepseek-v4.1-flash-free · verify S11/S12
 Done: pulled `a30c56c`; full gates and migration rollback pass; S11/S12 merged.
 Fixed: stale permission counts (`eea3150`).
@@ -52,11 +58,3 @@ Done: standalone learn/index.html (Persian RTL, offline): 26 lessons, 8 modules,
 Decided (why): single-file no-CDN/no-dependency app avoids build drift; repo-inspired active-learning elements (explain-back self-check, weighted mastery, spaced-review due cards, adaptive next step, guided request/rate-limit/tx lab) added while keeping Kabin concepts mapped.
 Health: headless Edge checks 150+396 passed, 0 console errors, 0 a11y findings, 16 scripts parse, 0 external requests; project PHPUnit suite not rerun; feat commit `622f5c8`.
 Next: review `learn/index.html`; merge/session-end reviewed uncommitted S09 workspace slice, then S10; keep owner gates safe defaults.
-
-## 2026-12-24 · opencode/deepseek-v4.1-flash-free · build S08 payroll calculation & run lifecycle services
-Done: DB-free `PayrollCalculator` with canonical checksums/DTOs, `PayrollInputAssembler`, atomic `PayrollCalculationService` run/item/line persistence, `PayrollRunService` guarded create/calculate/review/approve/lock/void/supersede with owner-only `payroll.approve`.
-Done (cont.): immutable approved/locked/void model guards, audit map actions, additive line-category migration, 27 exact tests (`PayrollCalculationPipelineTest`, `PayrollLifecycleTest`), `PayrollSchemaTest` skip resolved; merged `5cbd62c`.
-Decided (why): logged 4 S08 clarifications in `docs/plan/12_SPEC_CHANGES.md` (factories untouched, immutability boundaries/`PayrollItem` omission, calculator/DTO constants and checksum rules, pre-increment run checksum and lock derivation).
-Health: 482 tests / 6,008 assertions / 482 passed / 0 failures / 0 skipped; routes 92; CSS/Pint/route-verify/ops lint pass; golden total checksum refreshed after arithmetic verification.
-Next: fresh `BUILD` session for `S09` payroll workspace HTTP + UI; keep owner gates safe defaults.
-

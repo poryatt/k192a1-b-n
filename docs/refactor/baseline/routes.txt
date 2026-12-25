@@ -68,11 +68,14 @@ POST employees/{employee}/dependents | dependents.store | web,auth,active,thrott
 POST employees/{employee}/documents | documents.store | web,auth,active,throttle:10,1
 POST filings | filings.store | web,auth,active
 POST forgot-password | password.email | web,guest,throttle:5,1
+POST leave/balances/accrue | leave.balances.accrue | web,auth,active,throttle:5,1
+POST leave/balances/adjust | leave.balances.adjust | web,auth,active,throttle:10,1
 POST leave/entries | leave.entries.store | web,auth,active,throttle:10,1
 POST leave/entries/{leaveEntry}/approve | leave.entries.approve | web,auth,active,throttle:10,1
 POST leave/entries/{leaveEntry}/cancel | leave.entries.cancel | web,auth,active,throttle:10,1
 POST leave/entries/{leaveEntry}/reject | leave.entries.reject | web,auth,active,throttle:10,1
 POST leave/types | leave.types.store | web,auth,active,throttle:10,1
+POST leave/types/{leaveType}/toggle | leave.types.toggle | web,auth,active,throttle:10,1
 POST login | login.store | web,guest,throttle:5,1
 POST logout | logout | web,auth,active
 POST notifications/{notification}/read | notifications.read | web,auth,active,throttle:60,1

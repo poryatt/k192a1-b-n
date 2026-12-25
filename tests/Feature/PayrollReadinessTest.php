@@ -1640,6 +1640,6 @@ class PayrollReadinessTest extends TestCase
         $this->assertSame(1, Permission::query()->where('name', 'payroll.view')->count());
         $this->assertSame(1, Permission::query()->where('name', 'payroll.manage')->count());
         $this->assertSame(3, Role::query()->count());
-        $this->assertSame(31, Permission::query()->count());
+        $this->assertSame(32, Permission::query()->count());
     }
 }

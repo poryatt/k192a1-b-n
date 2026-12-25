@@ -17,6 +17,9 @@ C:\tools\php84\php.exe scripts/ops/ops.php lint
 
 Date: 2026-12-25 · commit: eea3150 (S11 `8cfdfef` + S12 `1db9c74` merged on `a30c56c`, verified) · tests: 538 · assertions: 6978 · failures: 0 · skipped: 0 · duration: 424,854 ms · routes: 113 · pint: pass.
 
+S14 (2026-12-25, uncommitted) is **not** covered by that run: `LeaveWorkflowBalanceTest` (14 tests) and the updated
+counts (32 permissions, 116 routes) have never executed.
+
 Wave 5 S08 added payroll calculation and run lifecycle services: DB-free `PayrollCalculator`/DTOs, `PayrollInputAssembler`,
 atomic `PayrollCalculationService` persistence, `PayrollRunService` guarded lifecycle transitions with owner-only `payroll.approve`,
 immutable run guards, audit map entries and additive line-category migration; 27 tests and the `PayrollSchemaTest` skip resolved.
