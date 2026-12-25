@@ -31,6 +31,7 @@ Date: 2026-12-25 · Evidence lives in `docs/state/*.md` (moved verbatim from the
 | F15 | tested | Payroll tax | [evidence](state/rules-payroll.md#f15) |
 | F16 | tested | Roles, permissions, audit | [evidence](state/platform-security.md#f16) |
 | F17 | service | Backup and restore | [evidence](state/platform-security.md#f17) |
+| F22 | http+ui | Leave workflow and balances (tests not run) | [evidence](state/leave-calendar.md#f22) |
 | F18 | tested | Deadlines and penalty visibility | [evidence](state/rules-payroll.md#f18) |
 | A1 | tested | Authentication | [evidence](state/platform-security.md#a1) |
 | A2 | tested | User admin | [evidence](state/platform-security.md#a2) |
@@ -49,7 +50,7 @@ Connection Matrix: [state/connections.md](state/connections.md) · Tenancy cover
 4. Insurance list (F14) and tax report (F15) are implemented but their tests have not been run → S11
 5. Deadline and penalty visibility (F18) has no implementation → S12
 6. Rule packs: synthetic/unverified legal rates, unapproved rounding (W2-PAY-09), no HTTP admin/approval, no audit → S06
-7. Leave balances/entitlements and payroll coupling are absent → S14
+7. Leave balance ledger and workflow are written but unverified (S14); no legal entitlement values (G-LEGAL)
 8. Attendance, leave, and holidays are not yet coupled to payroll totals → S05
 9. Contracts, allowances, and salary changes do not feed `PayrollCalculator` → S04
 10. Backup/restore exists only as shell scripts; no automated restore drill → S13

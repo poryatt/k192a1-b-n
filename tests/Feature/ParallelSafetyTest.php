@@ -50,6 +50,7 @@ class ParallelSafetyTest extends TestCase
             'payslips.view',
             'filings.view', 'filings.export',
             'deadlines.view', 'deadlines.manage',
+            'leave.balances.manage',
         ];
     }
 
@@ -85,6 +86,7 @@ class ParallelSafetyTest extends TestCase
             'attendance.view', 'attendance.manage',
             'time.view', 'time.manage',
             'leave.view', 'leave.manage',
+            'leave.balances.manage',
         ];
     }
 
@@ -191,7 +193,7 @@ class ParallelSafetyTest extends TestCase
         sort($actualPermissionNames, SORT_STRING);
 
         $this->assertSame($expectedPermissionNames, $actualPermissionNames);
-        $this->assertSame(31, Permission::query()->count());
+        $this->assertSame(32, Permission::query()->count());
 
         $actualGrants = $this->sortedRolePermissions();
 
@@ -203,10 +205,10 @@ class ParallelSafetyTest extends TestCase
             $this->assertCount(count($expected), $actualGrants[$role]);
         }
 
-        $this->assertCount(31, $actualGrants['owner']);
+        $this->assertCount(32, $actualGrants['owner']);
         $this->assertCount(16, $actualGrants['accountant']);
-        // The existing base grant list for hr has 13 permissions (unchanged from baseline).
-        $this->assertCount(13, $actualGrants['hr']);
+        // hr holds its 13 base permissions plus the additive leave.balances.manage.
+        $this->assertCount(14, $actualGrants['hr']);
     }
 
     public function test_permission_seeders_load_sorted_and_grant_additively_without_sync_permissions(): void
@@ -756,7 +758,7 @@ PHP;
 
             $baseline = (string) file_get_contents(base_path('docs/refactor/baseline/routes.txt'));
             $this->assertSame($baseline, $this->routeSnapshot(), 'Route snapshot changed from the committed baseline.');
-            $this->assertCount(113, array_filter(explode("\n", $baseline)));
+            $this->assertCount(116, array_filter(explode("\n", $baseline)));
         } finally {
             $this->cleanupTempPaths([$fileA, $fileB], $createdDirectories);
         }

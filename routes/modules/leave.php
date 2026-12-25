@@ -31,3 +31,15 @@ Route::post('/leave/entries/{leaveEntry}/reject', [LeaveController::class, 'reje
 Route::post('/leave/entries/{leaveEntry}/cancel', [LeaveController::class, 'cancel'])
     ->middleware('throttle:10,1')
     ->name('leave.entries.cancel');
+
+Route::post('/leave/types/{leaveType}/toggle', [LeaveController::class, 'toggleType'])
+    ->middleware('throttle:10,1')
+    ->name('leave.types.toggle');
+
+Route::post('/leave/balances/accrue', [LeaveController::class, 'accrueBalances'])
+    ->middleware('throttle:5,1')
+    ->name('leave.balances.accrue');
+
+Route::post('/leave/balances/adjust', [LeaveController::class, 'adjustBalance'])
+    ->middleware('throttle:10,1')
+    ->name('leave.balances.adjust');

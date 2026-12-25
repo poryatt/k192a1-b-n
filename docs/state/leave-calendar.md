@@ -12,3 +12,9 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
 | A5 | Leave | tested | Routes `leave.index`, `leave.entries.*`, `leave.types.store`; `LeaveController`, `App\Http\Requests\Leave\CancelLeaveEntryRequest`, `LeaveService` (stores calendar snapshot per entry), `LeaveEntryPolicy`; `LeaveTest.php`, `AttendanceCalendarLeaveTest.php` |
+
+### F22
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| F22 | Leave workflow and balances | http+ui | `LeaveWorkflowService`, `LeaveBalanceService`, `LeaveBalanceEntry`; routes `leave.types.toggle`, `leave.balances.*`; permission `leave.balances.manage`; `LeaveWorkflowBalanceTest.php` (written, not run) |

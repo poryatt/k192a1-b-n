@@ -8,11 +8,14 @@ return [
         'leave.entry_approved' => 'تأیید درخواست مرخصی',
         'leave.entry_rejected' => 'رد درخواست مرخصی',
         'leave.entry_cancelled' => 'لغو درخواست مرخصی',
+        'leave.type_toggled' => 'تغییر وضعیت نوع مرخصی',
+        'leave.balance_appended' => 'ثبت دفتر ماندهٔ مرخصی',
     ],
 
     'entities' => [
         'LeaveType' => 'نوع مرخصی',
         'LeaveEntry' => 'درخواست مرخصی',
+        'LeaveBalanceEntry' => 'دفتر ماندهٔ مرخصی',
     ],
 
     'fields' => [
@@ -28,5 +31,9 @@ return [
         'reason' => 'توضیح',
         'decided_by' => 'تصمیم‌گیرنده',
         'decided_at' => 'زمان تصمیم',
+        'entry_type' => 'نوع ثبت مانده',
+        'days_x100' => 'مقدار روز (صدم روز)',
+        'leave_entry_id' => 'درخواست مرخصی',
+        'rule_key' => 'کلید قاعده',
     ],
 ];
