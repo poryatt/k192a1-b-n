@@ -41,13 +41,13 @@ Evidence moved verbatim from `docs/STATE.md` on 2026-12-20.
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F14 | Insurance list | none | No insurance-list route, service, model, migration, view, or test. Only employee/company insurance identifiers and allowance flags exist. |
+| F14 | Insurance list | http+ui | `StatutoryFilingService`, `filings.*` routes, `filings/index` view, `InsuranceFilingTest` (6 methods, not yet run). Portal format unverified (ADR-035). |
 
 ### F15
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| F15 | Payroll tax | none | No tax calculation or report route, service, model, migration, view, or test. Only `taxable` flags on allowance types. |
+| F15 | Payroll tax | http+ui | Monthly and annual reports from frozen `tax.*` lines; `TaxFilingTest` (8 methods, not yet run). No tax rates or brackets are implemented. |
 
 ### F18
 
